@@ -29,6 +29,17 @@
     "semanticsSha256": "624dda3e240618b76e87f3d75af7aefe2c08d3e7fb9baf5ee092bfbecaeee147",
     "portMapSha256": "667ae9876bc330cc5e99c09570274dc9ce7a080c8593929e3158fcc2796fc7ca",
     "netlistSha256": "f2d666066eea675c7c4d097341525798573722cea5187ea2ee6f68ebea47608d",
+    "frontendSha256": {
+      "source.py": "8c4b2eb2bc5c019d63dfd7d4395299039c6b6b2122e8b8faa074fd3ba6936694",
+      "netlist.py": "4b21cd9ee52ece65c40eb1cd925628258a704d25181d7a14a52d73a3794ef8fb",
+      "lean.py": "5bf338d6529443f27fc3b1a72482f909918f8f084e2a0b478649aef1a4b322d7",
+      "errors.py": "27bc75d0b32dbb6810099bdbcc5a1ef8768af7145801aad1e595c84a8e10fc48",
+      "emit.py": "ae9a755974e306b24f748ecbd7b08ca07444c0fa0c89168d5771ba36f727587e",
+      "cli.py": "3f11490a189b481f8b84b5e7575b30c419fe4272f10f165bfb86cf0987ecb667",
+      "binding.py": "84da59c6bba357cf06ffeb3724a9f0ede4212dbc770e37407bd66e97a8198abf",
+      "__main__.py": "79ee6f134c5c5193377cf9b189cbdcc3e2095e49ba9cec310114441c15a917c4",
+      "__init__.py": "43f7b51a3fefd2aaf2a83b7e313b755f796f953ddea8c87e4913598493e6d162"
+    },
     "cells": 328,
     "mutantNetlistSha256": "8c58ac7f23198306a24c5c15dd124ed24c1043302e95ee1e005d2b5850e95104"
   },

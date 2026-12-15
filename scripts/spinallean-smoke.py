@@ -48,6 +48,9 @@ print("Ready:", ", ".join(key for key, deps in tasks.items() if not deps))
 
 contract = digest(sl / "contracts/rocket-v1.json")
 require(contract == "c3a197c9ff92f401273e63d2f5f14cfe7926dd5a4cb4c661bfc15c9641e2b46e", "Rocket v1 changed")
+frontend = json.loads((sl / "integration/evidence/rocket-rtl.json").read_bytes())["view"]["frontendSha256"]
+require(frontend == {p.name: digest(p) for p in (sl / "rtl/spinallean_rtl").glob("*.py")},
+        "RTL frontend changed. Review the recipient pins and reproduce the RTL evidence.")
 for result, case in (("accepted", "correct"), ("rejected", "mutant")):
     report = json.loads((sl / f"integration/evidence/rocket-{result}.json").read_bytes())
     rtl = sl / f"rocket/formal/spinallean/evidence/{case}/RocketALU.v"
