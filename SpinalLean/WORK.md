@@ -5,8 +5,10 @@ Start with [the contributor guide](CONTRIBUTING.md). Each row is one assignment.
 | ID | Prerequisite | Owned area | Deliverable and acceptance |
 |---|---|---|---|
 | RV1 | Ready | rvfi/scala | Add an explicit Scala binding builder that emits [the agreed format](rvfi/README.md). Round-trip two channels. Reject a missing field, no inference. |
+| API1 | RV1 | api/scala | Expose the [one-call API](README.md#processor-interface). Compile a typed explicit example. Reject absent RVFI and width mismatch. Return unsupported until a checked proof is available. |
 | RV2 | Ready | rvfi/trace | Define ordered Lean retirement traces. Check resets, stalls, simultaneous retirements and traps. Reject duplicate or skipped order numbers under the specified conventions. |
 | RV3 | RV1, RV2 | rvfi/refinement | Check a conditional RV64 ADD retirement theorem with pinned Sail input and independent state. Require a reachable event and reject a permanently stalled core. Report both assumptions. |
+| PORT | API1, RV3 | tests/portability | Prepare the [unseen-core test](../docs/SPINALLEAN_ACCEPTANCE.md#first-use-on-an-unseen-core). Run only after full profile support. Keep the reserved implementation out of development. |
 | B1-core | Ready | examples/borb | Pin Borb e9ebe4c and document its explicit map. Use Verilator to check compressed next PC, trap writes and stalls against the core. Preserve a reproducible counterexample or state unknown. |
 | A3 | Ready | backend | Support feedback that crosses a register boundary. Compare pre-edge outputs and post-edge registers. Reject a true combinational loop. |
 | A4 | A3 | backend | Add single-clock memory semantics. Check read latency, masks and collisions. Reject unspecified read-during-write behavior until modeled. |

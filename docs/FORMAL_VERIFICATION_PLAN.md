@@ -63,7 +63,7 @@ Start with the [execution plan](#execution-plan), [protected library](#protected
 
 ## Proof automation
 
-- Q51. Aim for zero required annotations beyond the design and specification. Accept optional mappings, invariants and lemmas. Check all supplied claims.
+- Q51. Aim for zero required proof annotations beyond the design, reviewed specification and explicit RVFI port binding for processors. Accept optional mappings, invariants and lemmas. Check all supplied claims.
 - Q52 and Q53. Build hardware tactics and route each obligation to a suitable proof technique. Examples include bit-vector reasoning for arithmetic and induction for sequential logic.
 - Q54 and Q55. Discover candidate invariants from structure, traces and counterexamples. Prove initial validity and preservation. Build a pattern library starting with common SpinalHDL primitives.
 - Q56 and Q57. [Separate proof discovery from checking](adr/0006-proof-discovery.md). Make AI assistance optional. Store proofs for deterministic offline replay.
@@ -84,6 +84,10 @@ Start with the [execution plan](#execution-plan), [protected library](#protected
 - Q77. Record artifact identities from the start. Defer comprehensive cryptographic binding of the certificate and dependency graph.
 
 ## Developer interface
+
+The [proposed Scala call](../SpinalLean/README.md#processor-interface) is the usability target. A single explicit typed RVFI bundle supplies all of its fields. Its reviewed type defines their layout. Reject ambiguous, absent or incompatible fields. A nonstandard layout requires an explicit adapter. Never search for matching signal names. Profile defaults must fully declare the execution environment. Require explicit choices where the configuration leaves them open.
+
+Make [first use on an unseen core](SPINALLEAN_ACCEPTANCE.md#first-use-on-an-unseen-core) a release test. Keep core-specific proof hints optional. A successful assisted proof remains valuable but cannot close this usability test.
 
 - Q78. Defer public import of third-party RTL. Independent parsing of generated RTL remains part of validation.
 - Q79 to Q81 and Q90. Name the project [SpinalLean](adr/0008-spinallean-boundaries.md). Target a native SpinalConfig.generateLean entry point. Separate generation, proof search and certificate checking, with a combined verified build. Keep hardware generation generic, proof automation reusable and Sail integration in a separate RISC-V package.

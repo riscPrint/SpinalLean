@@ -38,10 +38,12 @@ See the [Scala API](backend/README.md) for model generation. Generation alone ne
 The intended Scala API is shown below. It is a design proposal. Today use the [explicit binding validator](rvfi/README.md). No channel is inferred.
 
 ```scala
-SpinalLean.verify(new MyCore) { dut =>
-  RiscV.verify(profile = MyReviewedProfile, rvfi = dut.io.rvfi)
+SpinalLean(new MyCore(config)) { dut =>
+  dut.riscvVerify(profile = RiscV.RV64G, rvfi = dut.io.rvfi)
 }
 ```
+
+The [portability test](../docs/SPINALLEAN_ACCEPTANCE.md#first-use-on-an-unseen-core) requires a new contributor to run this on a previously unseen supported core without reading its internals or writing Lean. The profile must match the hardware. An RV32 VexRiscv configuration needs an RV32 profile. The current structural check only handles RV64.
 
 The processor target assumes faithful RVFI wiring and faithful SpinalHDL-to-Lean translation. A future proof establishes that the bound events are permitted by Sail under these assumptions. A separate progress obligation prevents a permanent stall from passing. See [the decision](../docs/adr/0010-explicit-rvfi.md). The original Rocket component proof checks its selected RTL results independently and uses no RVFI.
 

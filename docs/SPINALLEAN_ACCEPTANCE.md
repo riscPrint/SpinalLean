@@ -72,6 +72,16 @@ The pilot used the revisions in the [reproduction notes](../SpinalLean/README.md
 | Substitute RTL, change Sail or reuse an obsolete component contract | Reject stale evidence for the requested claim. |
 | Use sorry, an unapproved axiom or an unchecked solver verdict | Reject the proof dependency. |
 
+## First use on an unseen core
+
+This is an open release criterion for the processor API. A successful demonstration on a known fixture does not establish portability.
+
+- [ ] Freeze the public package, profile, environment, proof automation and resource budget first. Reserve a supported core and configuration outside development fixtures. A separate reviewer supplies the generator and its existing typed RVFI interface. If VexRiscv is used for development, reserve a different implementation such as NaxRiscv after confirming profile and interface support.
+- [ ] Give a new contributor only public setup instructions, generator configuration, target profile and port documentation. Start with empty proof caches. Require one verification call with an explicit RVFI argument. No reading pipeline internals, editing the core, new core-specific lemmas, manual tactics, proof annotations or ELF inputs.
+- [ ] Check the entire requested profile, reachability and progress. Replay the certificate independently. Record tool versions, elapsed time, peak memory, assumptions, user code and intervention count. The two declared fidelity assumptions must stay visible. No extra assumptions or silently reduced profile.
+- [ ] Reject a width mismatch and omitted binding. Test a deliberate execution fault with faithful RVFI and a permanently stalled core. Require a validated witness for a disproof. Report incomplete proof search as unknown or timeout. A timeout cannot pass the release test.
+- [ ] If a fix uses knowledge of the reserved core, keep that case as a regression and repeat the portability test on a fresh implementation.
+
 ## Processor regressions
 
 Start whole-core bug finding with Borb. Evaluate VexRiscv for the first complete certificate. Keep suspected defects separate from validated failures. For historical bug pairs, check the same property before and after the fix. A passing replay alone does not prove the corrected property.
