@@ -7,7 +7,7 @@ Checked items record completed tests for the stated scope. Open items still need
 - Before implementation, specify the exact claim, inputs, assumptions, permitted dependencies and expected results. Identify the parts of the verification chain that the recipient must trust.
 - Compare the checked theorem with the requested claim. A valid proof of a weaker statement cannot close the original obligation. Keep conditional results visible.
 - Preserve the original specification, configuration and permitted behaviours during optimisation and proof repair. A change to any of them requires a separate claim.
-- Check all applicable obligations. Check that the assumptions admit the relevant behaviours. Require independent evidence for any mapping from internal signals to architectural observations.
+- Check all applicable obligations. Check that the assumptions admit the relevant behaviours. For the [conditional target](adr/0010-explicit-rvfi.md), record both trust assumptions. Require independent mapping evidence for the stronger target.
 - Record a reproducible command, tool versions, inputs, results and open issues. Replay successful certificates offline. Record any missing evidence as open.
 - Measure proof search and checking separately. Track automatic, agent-assisted and manual proofs, annotations, failed attempts and repair outcomes.
 
@@ -54,12 +54,19 @@ The pilot used the revisions in the [reproduction notes](../SpinalLean/README.md
 - [x] Prove [SUB and SUBW reference results](../SpinalLean/riscv/sub/README.md) for all operand pairs. Reject swapped operands and zero extension.
 - [ ] Review a separate hardware contract for SUB and SUBW. Prove both results against the emitted RTL.
 
+## Conditional processor target
+
+- [x] Require explicit top, lane count and output map in the structural check. Reject missing fields, aliases, duplicate keys, wrong direction and wrong widths.
+- [ ] Pin the binding and hardware identity outside the producer. Require both named assumptions in the checked result. Reject inferred bindings and arbitrary added assumptions.
+- [ ] Check permitted traces against Sail. Check reachability and progress under reviewed fairness assumptions. Reject permanent stalls, skipped events and wrong results.
+- [ ] Prevent a conditional receipt from satisfying the stronger independent RTL claim.
+
 ## Negative cases
 
 | Attempt | Required outcome |
 |---|---|
 | Exclude ADDW results with bit 31 set to hide the mutation | Reject the changed operand domain even if other inputs remain reachable. |
-| Replace the observed output with a correct result computed by the monitor | Reject the observation mapping unless it agrees with the actual hardware output. |
+| Replace the observed output with a correct result computed by the monitor | Require rejection for the stronger target. A conditional result explicitly trusts this mapping and cannot detect every such error. |
 | Drop a required instruction or use contradictory assumptions | Block the complete claim. Identify the missing obligation or inconsistent assumptions. |
 | Disable all retirement | Require progress and reachability evidence before accepting a processor claim. |
 | Substitute RTL, change Sail or reuse an obsolete component contract | Reject stale evidence for the requested claim. |

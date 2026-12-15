@@ -1,0 +1,29 @@
+# Explicit RVFI bindings
+
+The [RISC-V Formal Interface](https://yosyshq.readthedocs.io/projects/riscv-formal/en/latest/rvfi.html) is the processor observation interface for the first core target. The core owner supplies each channel and field. There is no name matching, fallback map or automatic binding. The checker must get the expected top, number of retirement channels and binding digest from the reviewed target, outside the proof package.
+
+## Try the structural check
+
+From the fork root, run this example with Python 3.11 or later.
+
+```sh
+python3 -B SpinalLean/rvfi/check.py --top Demo --lanes 1 \
+  --binding SpinalLean/rvfi/example.json --manifest SpinalLean/rvfi/example.manifest.json
+```
+
+The example manifest is synthetic. For a real target, replace both files and specify its top and retirement width. [example.json](example.json) lists each field. Supply a separate object per lane in channel order. The initial format covers RV64, 32-bit instruction containers and distinct top-level outputs. Packed buses, optional CSR channels, memory fault extensions and wider instruction containers need separate reviewed formats. A binding can only support claims for which its observations suffice.
+
+The tool checks completeness, uniqueness, directions and widths. Its output is always `STRUCTURE_ONLY` with `accepted: false` on success. Swapping equal-width signals can still pass. A digest identifies the submitted bytes. It cannot establish their fidelity. The processor prover and the Scala binding API remain future work.
+
+## Conditional processor claim
+
+Freeze the model, RTL, configuration, reset, clock, allowed environment, RVFI conventions, explicit binding and Sail profile before proof search. Record these two assumptions by name in every processor report.
+
+1. **RVFI fidelity.** The bound interface reports every relevant architectural event exactly once, in the correct order and with the correct values. Instrumentation does not change the behavior under review.
+2. **Translation fidelity.** The generated Lean transition system represents the selected RTL under the declared digital semantics.
+
+For every permitted initial state, program and environment, prove that the ordered event trace of the Lean hardware model is permitted by the pinned Sail semantics under the same conditions. Allow cycles with zero or multiple events. Use architectural order, including across channels and cycle boundaries. Treat interrupts, traps and reset explicitly. Check instruction fetch and operand consistency against the reference state. Do not use an observed result as its own oracle.
+
+One-way trace inclusion permits an implementation to choose among legal Sail outcomes. Require progress separately under explicit fairness assumptions. A core that never retires must not pass by producing an empty trace. Require non-vacuity, coverage and no dropped obligations. Leave device effects between commits, memory ordering, timing and other unobserved properties open unless separate evidence covers them.
+
+A successful future result here is a **conditional RVFI refinement proof**. This target permits neither arbitrary extra hypotheses nor a claim of independently verified RTL. The stronger target can discharge either assumption later. The frozen Rocket component checker continues to require RTL correspondence. It never accepts a conditional processor result.

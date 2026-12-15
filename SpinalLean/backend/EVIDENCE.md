@@ -65,7 +65,7 @@ The baseline is commit `8c43bf8c`.
 | 23 construct designs and random seeds 1 to 100 with 60 nodes | Lean, Verilog, manifest | 369 of 369 files byte-identical |
 | Rocket ALU from spinal-boom `86bc27f` | Lean, Verilog, manifest | Byte-identical. The Lean and Verilog hashes equal those above. |
 
-To repeat the Rocket check, run this from a clean spinal-boom checkout at `86bc27f` after `source env.sh`. Run it once for each backend checkout and compare the three `RocketALU.*` files. `WS` is the workstation checkout and `OUT` is a new directory.
+To repeat the Rocket check, run this from the BOOM directory prepared by the [integration guide](../integration/README.md). Run it once for each backend checkout and compare the three `RocketALU.*` files. `WS` is the fork root and `OUT` is a new directory.
 
 ```sh
 "$WS/scripts/with-lock.sh" boom python3 -B formal/spinallean/run.py emit "$OUT" --backend "$WS/SpinalLean/backend"

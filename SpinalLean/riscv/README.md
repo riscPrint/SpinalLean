@@ -97,4 +97,4 @@ The review at `8c43bf8c` found that a discarded proof could make a handwritten f
 - The scope is the ALU result of ADD and ADDW. There is no claim about decode, operand selection, `x0` suppression, retirement or a core.
 - The configuration is the official RV64 default. It enables extensions that BOOM does not have. It is not a BOOM profile. Both clauses depend on XLEN, not on those extensions.
 - The audit in this package is a self-check. The independent checker must apply its own contract. `#audit_uses` finds a dependency but does not prove that a definition has the correct meaning.
-- This package supplies the reference only. The separate Rocket fixture at commit `86bc27f` uses the Lean 4.36 compatibility build to prove both results.
+- This package supplies the reference only. The [bundled Rocket fixture](../rocket/formal/spinallean/README.md) uses the Lean 4.36 compatibility build to prove both results.

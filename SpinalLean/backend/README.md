@@ -21,7 +21,7 @@ val r = a.report(a.config.generateVerilog(new Top))
 
 Add the backend to an sbt build in one of two ways:
 
-- Use `ProjectRef(file("<workstation>/SpinalLean/backend"), "spinallean")`.
+- Use `ProjectRef(file("<fork>/SpinalLean/backend"), "spinallean")`.
 - Add `src/main/scala` to `Compile / unmanagedSourceDirectories`. Also add the dependencies `ujson` 3.3.1 and, for Scala 2.12, `scala-collection-compat`.
 
 The generated Lean imports nothing. Generation does not need Lean. Compile with the toolchain in [lean-toolchain](lean-toolchain):
@@ -160,7 +160,6 @@ For a signal with `kind = childInput`, use the parent path, `instance` and `rtl`
 You need Lean through `elan`, and Verilator. From this directory:
 
 ```sh
-export RVW_LOCK_PYTHON=<python 3>      # only if rvw/.venv does not exist
 ../../scripts/with-lock.sh boom sbt -batch test
 ```
 

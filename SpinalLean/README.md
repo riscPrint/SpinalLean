@@ -1,8 +1,51 @@
 # SpinalLean
 
-SpinalLean aims to generate Lean hardware models directly from SpinalHDL and check them against independent specifications. The [implementation plan](../docs/FORMAL_VERIFICATION_PLAN.md) and [acceptance tests](../docs/SPINALLEAN_ACCEPTANCE.md) define the work. The first target is the Rocket ALU used by Spinal BOOM.
+This development fork generates Lean hardware models from SpinalHDL. The backend is an external compiler phase. The fork includes the SpinalHDL sources, backend, checker, Sail references, Rocket fixture and tests. No workstation checkout is needed.
 
-The [single-clock backend](backend/SEQUENTIAL.md) generates state transitions. The [SUB and SUBW package](riscv/sub/README.md) proves the Sail arithmetic. Both extensions are separate from the Rocket v1 certificate.
+**Start here** · [Open assignments](WORK.md) · [Contribute](CONTRIBUTING.md) · [Plan](../docs/FORMAL_VERIFICATION_PLAN.md) · [Acceptance criteria](../docs/SPINALLEAN_ACCEPTANCE.md) · [Terms](../GLOSSARY.md)
+
+## Status
+
+| Scope | Evidence | Open work |
+|---|---|---|
+| Rocket ALU ADD and ADDW | [Seven obligations accepted](integration/evidence/rocket-accepted.json), [zero-extension fault rejected](integration/evidence/rocket-rejected.json) | Decode, retirement and the rest of the core are outside v1 |
+| Single-clock registers | [Verilator comparisons and Lean invariants](backend/EVIDENCE.md) | Independent sequential RTL proof |
+| SUB and SUBW | [Sail reference proofs](riscv/sub/README.md) | Separate hardware contract and proof |
+| Processor verification | [Explicit RVFI binding checks](rvfi/README.md) | Conditional trace refinement, reachability, progress and coverage |
+| RVA23S64 | Long-term target | Profile matrix, hardware support and complete proofs |
+
+## Setup
+
+From the fork root, check the repository and exercise an explicit RVFI binding with Python 3.11 or later. This needs no network, Lean or hardware tools.
+
+```sh
+python3 -B scripts/spinallean-smoke.py
+```
+
+For the backend use JDK 21, sbt, a C++ toolchain, Verilator 5 and elan. Run these commands from the root in Bash. The source build uses this checkout. Omit RVW_SPINAL_SOURCE for the SpinalHDL 1.15.0 release build used by Rocket.
+
+```sh
+elan toolchain install "$(cat SpinalLean/backend/lean-toolchain)"
+export RVW_SPINAL_SOURCE="$PWD"
+(cd SpinalLean/backend && ../../scripts/with-lock.sh boom sbt -batch '++2.13.14!' test)
+unset RVW_SPINAL_SOURCE
+```
+
+See the [Scala API](backend/README.md) for model generation. Generation alone needs no Lean installation. The [full replay](integration/README.md) additionally uses the pinned Yosys 0.64+174 build, Git, curl, rsync, patch, zstd, tar and both Lean 4.29.0 and 4.36.0. Reference scripts download verified private copies on first use. Allow several GB of disk space. Recorded end-to-end tests used macOS arm64. Linux CI is a separate check.
+
+## Processor interface
+
+The intended Scala API is shown below. It is a design proposal. Today use the [explicit binding validator](rvfi/README.md). No channel is inferred.
+
+```scala
+SpinalLean.verify(new MyCore) { dut =>
+  RiscV.verify(profile = MyReviewedProfile, rvfi = dut.io.rvfi)
+}
+```
+
+The processor target assumes faithful RVFI wiring and faithful SpinalHDL-to-Lean translation. A future proof establishes that the bound events are permitted by Sail under these assumptions. A separate progress obligation prevents a permanent stall from passing. See [the decision](../docs/adr/0010-explicit-rvfi.md). The original Rocket component proof checks its selected RTL results independently and uses no RVFI.
+
+Original SpinalLean code is [MIT licensed](LICENSE). Read the [notices and source revisions](THIRD_PARTY_NOTICES.md) for exceptions.
 
 ## First proof contract
 
@@ -16,7 +59,7 @@ Use the [plan's result statuses](../docs/FORMAL_VERIFICATION_PLAN.md#proof-autom
 
 ## Reproduce the pilot
 
-Use this checkout and a clean spinal-boom checkout at `86bc27f`. The workstation components were consolidated at `8406db14`. The table lists the source revisions for the original run.
+Use this checkout and the preparation script in the integration guide. The workstation components were consolidated at `8406db14`. The table lists the source revisions for the original run.
 
 | Component | Commit |
 |---|---|

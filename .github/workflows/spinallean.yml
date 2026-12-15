@@ -1,0 +1,36 @@
+name: SpinalLean
+on:
+  pull_request:
+    branches: [spinallean]
+  push:
+    branches: [spinallean]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -B scripts/spinallean-smoke.py
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: sbt/setup-sbt@v1
+      - run: sudo apt-get update && sudo apt-get install -y elan verilator
+      - working-directory: SpinalLean/backend
+        run: |
+          elan toolchain install "$(cat lean-toolchain)"
+          export RVW_SPINAL_SOURCE="$GITHUB_WORKSPACE"
+          ../../scripts/with-lock.sh boom sbt -batch '++2.13.14!' test

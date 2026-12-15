@@ -81,7 +81,7 @@ Other limits:
 
 ## Integration
 
-To reproduce the pre-integration test, set `ROCKET_EVIDENCE` to the absolute path of `formal/spinallean/evidence` from the spinal-boom fixture at commit `03be884`. Run the following under the BOOM lock.
+To reproduce the pre-integration test, set `ROCKET_EVIDENCE` to the absolute path of `SpinalLean/rocket/formal/spinallean/evidence` in this fork. Run the following under the BOOM lock.
 
 ```sh
 python3 -m pytest -qs tests/rocket_replay.py

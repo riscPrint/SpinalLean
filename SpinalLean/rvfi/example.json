@@ -1,0 +1,29 @@
+{
+  "schema": "spinallean.rvfi.rv64.v1",
+  "top": "Demo",
+  "channels": [
+    {
+      "valid": "io_valid",
+      "order": "io_order",
+      "insn": "io_insn",
+      "trap": "io_trap",
+      "halt": "io_halt",
+      "intr": "io_intr",
+      "mode": "io_mode",
+      "ixl": "io_ixl",
+      "rs1_addr": "io_rs1_addr",
+      "rs2_addr": "io_rs2_addr",
+      "rd_addr": "io_rd_addr",
+      "rs1_rdata": "io_rs1_rdata",
+      "rs2_rdata": "io_rs2_rdata",
+      "rd_wdata": "io_rd_wdata",
+      "pc_rdata": "io_pc_rdata",
+      "pc_wdata": "io_pc_wdata",
+      "mem_addr": "io_mem_addr",
+      "mem_rmask": "io_mem_rmask",
+      "mem_wmask": "io_mem_wmask",
+      "mem_rdata": "io_mem_rdata",
+      "mem_wdata": "io_mem_wdata"
+    }
+  ]
+}

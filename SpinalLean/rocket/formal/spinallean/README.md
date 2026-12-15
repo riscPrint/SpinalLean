@@ -2,7 +2,7 @@
 
 This fixture gives SpinalLean the real ALU of Spinal BOOM. It elaborates `rocketchip.rocket.ALU` from `src/main` as the top level. It can run an external compiler phase in the same elaboration that writes the Verilog. It also replays ADD and ADDW on the emitted file in Verilator, for the production ALU and for a mutant with a zero-extended ADDW.
 
-It serves the request `spinallean.rocket.results.v1` (`SpinalLean/contracts/rocket-v1.json` in risc-v-workstation), hardware revision `24c1ddd6887cbe7310a72ec9b8a6468bd069519b`.
+It serves the request `spinallean.rocket.results.v1` (`SpinalLean/contracts/rocket-v1.json` in this fork), hardware revision `24c1ddd6887cbe7310a72ec9b8a6468bd069519b`.
 
 | File | What |
 |------|------|
@@ -15,13 +15,12 @@ It serves the request `spinallean.rocket.results.v1` (`SpinalLean/contracts/rock
 
 ## Run
 
-Run from the repository root. `WS` is a risc-v-workstation checkout with `rvw/.venv`.
+Run from the prepared BOOM directory after the setup in the fork integration guide. `WS` is the fork root. Use your own JDK and tool paths.
 
 ```sh
-source env.sh
 $WS/scripts/with-lock.sh boom sbt -batch "testOnly boom.spinallean.*"   # adapter tests
 $WS/scripts/with-lock.sh boom formal/spinallean/run.py                  # regenerate evidence/
-git diff --exit-code formal/spinallean/evidence                         # the result is reproducible
+diff -ru "$WS/SpinalLean/rocket/formal/spinallean/evidence" formal/spinallean/evidence
 formal/spinallean/run.py replay path/to/RocketALU.v                     # replay any emitted file
 ```
 
@@ -79,10 +78,9 @@ To give the mutant to a phase or a checker, use `evidence/mutant/RocketALU.v`. A
 
 ## Direct model and RTL comparison
 
-Use the reviewed backend and RTL projects. Set `BACKEND` to the absolute path of `SpinalLean/backend` and `RTL` to the absolute path of `SpinalLean/rtl`. They can be in different workstation checkouts. Use a fresh output directory.
+Use the reviewed backend and RTL projects. Set `BACKEND` to the absolute path of `SpinalLean/backend` and `RTL` to the absolute path of `SpinalLean/rtl`. Use the same fork revision for both. Use a fresh output directory.
 
 ```sh
-source env.sh
 "$WS/scripts/with-lock.sh" boom python3 -B formal/spinallean/correspondence.py \
   --backend "$BACKEND" --rtl "$RTL" --out generated/spinallean/combined
 ```
@@ -97,7 +95,7 @@ The recorded [comparison](comparison.json) used backend commit `38a21a46` and RT
 
 Use the same fresh output from the correspondence command above. First run
 the Sail reference checks and the compatibility build with `--keep`.
-Set `COMPAT` to the absolute path of the workstation SpinalLean/compat
+Set `COMPAT` to the absolute path of the fork SpinalLean/compat
 directory. Use Lean 4.36.0 and set `RTL` to the SpinalLean/rtl directory.
 
 ```sh

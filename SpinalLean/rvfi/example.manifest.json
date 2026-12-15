@@ -1,0 +1,112 @@
+{
+  "schema": "spinallean.generated.sequential.v1",
+  "status": "GENERATED",
+  "top": "Demo",
+  "ports": [
+    {
+      "rtl": "io_valid",
+      "direction": "out",
+      "width": 1
+    },
+    {
+      "rtl": "io_order",
+      "direction": "out",
+      "width": 64
+    },
+    {
+      "rtl": "io_insn",
+      "direction": "out",
+      "width": 32
+    },
+    {
+      "rtl": "io_trap",
+      "direction": "out",
+      "width": 1
+    },
+    {
+      "rtl": "io_halt",
+      "direction": "out",
+      "width": 1
+    },
+    {
+      "rtl": "io_intr",
+      "direction": "out",
+      "width": 1
+    },
+    {
+      "rtl": "io_mode",
+      "direction": "out",
+      "width": 2
+    },
+    {
+      "rtl": "io_ixl",
+      "direction": "out",
+      "width": 2
+    },
+    {
+      "rtl": "io_rs1_addr",
+      "direction": "out",
+      "width": 5
+    },
+    {
+      "rtl": "io_rs2_addr",
+      "direction": "out",
+      "width": 5
+    },
+    {
+      "rtl": "io_rd_addr",
+      "direction": "out",
+      "width": 5
+    },
+    {
+      "rtl": "io_rs1_rdata",
+      "direction": "out",
+      "width": 64
+    },
+    {
+      "rtl": "io_rs2_rdata",
+      "direction": "out",
+      "width": 64
+    },
+    {
+      "rtl": "io_rd_wdata",
+      "direction": "out",
+      "width": 64
+    },
+    {
+      "rtl": "io_pc_rdata",
+      "direction": "out",
+      "width": 64
+    },
+    {
+      "rtl": "io_pc_wdata",
+      "direction": "out",
+      "width": 64
+    },
+    {
+      "rtl": "io_mem_addr",
+      "direction": "out",
+      "width": 64
+    },
+    {
+      "rtl": "io_mem_rmask",
+      "direction": "out",
+      "width": 8
+    },
+    {
+      "rtl": "io_mem_wmask",
+      "direction": "out",
+      "width": 8
+    },
+    {
+      "rtl": "io_mem_rdata",
+      "direction": "out",
+      "width": 64
+    },
+    {
+      "rtl": "io_mem_wdata",
+      "direction": "out",
+      "width": 64
+    }
+  ]
+}

@@ -1,8 +1,12 @@
 # SpinalLean verification plan
 
-**Approved. M0 to M3 in progress.** See the [Rocket v1 request](../SpinalLean/README.md). The first deliverable is a replayable proof of Rocket ADD and ADDW against Sail, tied to the emitted RTL. The [offline checker](../SpinalLean/integration/README.md) accepted both combinational results and rejected the zero-extension mutant.
+**Rocket v1 replayed. M4 in progress.** See [current assignments](../SpinalLean/WORK.md). See the [Rocket v1 request](../SpinalLean/README.md). The first deliverable is a replayable proof of Rocket ADD and ADDW against Sail, tied to the emitted RTL. The [offline checker](../SpinalLean/integration/README.md) accepted both combinational results and rejected the zero-extension mutant.
 
 Start with the [execution plan](#execution-plan), [protected library](#protected-risc-v-proof-library) and [acceptance checklist](SPINALLEAN_ACCEPTANCE.md). The [glossary](../GLOSSARY.md) defines certificate terms. Q numbers refer to the design interview.
+
+## Current processor target
+
+[Decision 0010](adr/0010-explicit-rvfi.md) defines the conditional processor proof. Require an explicit RVFI binding. Assume RVFI and translation fidelity. Prove the observed architectural behavior against pinned Sail with separate progress obligations. Keep the stronger RTL target available. The frozen Rocket v1 proof still requires independent correspondence. The profile roadmap starts with RV64I and aims for RVA23S64. Coverage for a smaller profile never establishes the larger one.
 
 ## Agreed scope
 
@@ -22,7 +26,7 @@ Start with the [execution plan](#execution-plan), [protected library](#protected
 - Q13 and Q15. Accept user-defined mathematical, functional, architectural, temporal and protocol specifications. Use the same public interface for RISC-V.
 - Q16. Distinguish unknown physical values, simulation X states, implementation choices and environmental choices. For example, an uninitialised register that holds its value cannot choose a fresh bit on each read.
 - Q17. Support infinite executions and explicit fairness assumptions. Stage automation for progress proofs separately.
-- Q18. Require checked translation validation for each verified build initially. Pursue reusable proofs of translation algorithms and ultimately the compilation chain through synthesis within a documented trust boundary.
+- Q18. Require checked translation validation for each independent RTL certificate. Pursue reusable proofs of translation algorithms and ultimately the compilation chain through synthesis within a documented trust boundary.
 
 ## Compiler architecture
 
@@ -48,7 +52,7 @@ Start with the [execution plan](#execution-plan), [protected library](#protected
 
 - Q38 and Q50. Define a [processor-independent contract](adr/0005-riscv-refinement.md) early and develop its proof obligations alongside hardware proofs. Pin the official Sail revision and configuration. Investigate differences from the normative ISA documents. Identify any supplementary specifications and state which claims depend on them.
 - Q39 and Q40. Declare register width, extensions, privilege modes, address translation and platform choices. Reject inconsistent configurations. Check required instructions and permitted handling of all other encodings. Use automatic feature discovery for diagnostics only.
-- Q41 and Q42. Issue a Lean certificate for all permitted programs, initial states and environments. Require no ELF. Prove the mapping from hardware to architectural state and the accuracy of each observation interface. Include externally visible effects between retirements.
+- Q41 and Q42. Issue a Lean certificate for all permitted programs, initial states and environments. Require no ELF. For the conditional processor claim, assume faithful explicitly bound RVFI. For the stronger claim, prove mapping and observation fidelity. Include externally visible effects between retirements.
 - Q43. Exclude forbidden speculative effects, including device writes and wrong-path traps. Treat timing side channels as a separate claim.
 - Q44. Cover applicable exceptions, interrupts, delegation, privilege changes, CSR rules, trap entry and return.
 - Q45. Check memory ordering separately, including forwarding, fences, atomics, LR/SC and device accesses. Start with one hart. Require the applicable RVWMO obligations for multicore claims.
@@ -90,7 +94,7 @@ Start with the [execution plan](#execution-plan), [protected library](#protected
 
 ## Implementation sequence
 
-Q91 and Q92. Develop under `SpinalLean/` in the workstation repository. Keep `backend/`, `semantics/`, `proofs/`, `riscv/`, `checker/`, `cli/`, `examples/` and `tests/` separable. Test the backend against the BOOM dependency and upstream SpinalHDL from the start. Keep core adapters with their cores. Avoid a permanent compiler fork.
+Q91 and Q92. Develop under `SpinalLean/` in this SpinalHDL fork. Keep `backend/`, `semantics/`, `proofs/`, `riscv/`, `checker/`, `cli/`, `examples/` and `tests/` separable. Test the backend against the BOOM dependency and upstream SpinalHDL from the start. Keep core adapters with their cores. Avoid a permanent compiler fork.
 
 Q93 to Q101. Each milestone requires a reproducible demonstration and recorded evidence. The table describes planned work. Begin Sail and backend development in parallel. Start checking certificates and testing upstream compatibility early. Exercise BOOM components throughout development.
 
@@ -103,7 +107,7 @@ Q93 to Q101. Each milestone requires a reproducible demonstration and recorded e
 | M4 | Check register updates and resets. Prove a sequential invariant by induction. |
 | M5 | Check memory semantics and hierarchical contracts, including integration assumptions. |
 | M6 | Discover an invariant automatically and check its proof. |
-| M7 | Check a complete ISA certificate for an existing small core under an explicit configuration. A counterexample is useful evidence but leaves this milestone open. |
+| M7 | Check conditional RVFI refinement and progress for an existing small core under an explicit configuration. A counterexample is useful evidence but leaves this milestone open. |
 | M8 | Prove speculative BOOM component contracts, including allocation and rollback. |
 | M9 | Establish BOOM architectural refinement and progress for the selected configuration. |
 | M10 | Demonstrate independent distribution and upstream integration. Track upstream merge status separately. |
@@ -139,7 +143,7 @@ Q115 to Q119. [Freeze the verification contract](adr/0009-protected-contract.md)
 |---|---|---|
 | Protected RISC-V library | Sail revision, generator and generated semantics, configuration rules, architectural observations, allowed environment, progress requirements and theorem statements | Maintainers review changes separately. Publish a new contract revision and a semantic change report. |
 | Protected checker | Requirement catalogue, coverage derivation, expected theorem construction, permitted axioms and evidence rules | Review independently of the candidate proof. Pin the checker and its dependencies outside the worker workspace. |
-| Frozen target | Release configuration, RTL, Lean hardware model, port mapping and chosen profile | A change creates a new verification request. Verify any observation mapping and prove instrumentation cannot affect release behaviour. |
+| Frozen target | Release configuration, RTL, Lean hardware model, port mapping and chosen profile | A change creates a new verification request. Pin the explicit observation mapping. Require a fidelity proof for the stronger target. |
 | Writable search workspace | Proof scripts, candidate invariants, tactics, auxiliary lemmas and counterexamples | Workers may replace candidates. Check every dependency before using the result. |
 
 ### How a recipient checks a certificate
@@ -147,14 +151,14 @@ Q115 to Q119. [Freeze the verification contract](adr/0009-protected-contract.md)
 1. Start with the requested target, approved profile and trusted checker distribution. Compare the actual artifacts with the identities referenced by the evidence. Reject a substituted device, specification or configuration.
 2. Derive the required obligations from the protected profile independently of the proof producer. Check each required theorem against the expected type and fixed definitions. A name or count match is insufficient.
 3. Check proof terms in a clean environment against pinned declarations. Audit transitive dependencies for unapproved axioms, placeholders and unchecked evaluation. Never run package-provided build scripts, tactics or plugins as part of trusted replay.
-4. Check the composition proof. Discharge internal assumptions, prove observation fidelity and check required reachability and progress. Expose the approved external assumptions. A missing component guarantee blocks the complete processor certificate.
-5. Check the RTL correspondence evidence against the actual release artifact. Require non-interference evidence if the observation build differs. Emit the coverage matrix and the narrowest supported result. Only a fully checked requested target can pass.
+4. Check the composition proof. Check required reachability and progress. Discharge internal assumptions except those named by the reviewed conditional target. Expose the approved external assumptions. A missing component guarantee blocks the complete processor certificate.
+5. For an independent RTL claim, check the RTL correspondence evidence against the actual release artifact. Require non-interference evidence if the observation build differs. Emit the coverage matrix and the narrowest supported result. Only a fully checked requested target can pass.
 
 **Residual trust.** For the first demonstration, document the Lean kernel and approved foundations, the contract definitions and their correspondence to the intended specification, the Sail translation, the checker and its artifact binding, and the independent Verilog parsing and lowering path. Either validate the conversion from lowered RTL into the checker representation or name that conversion as trusted too. The Lean kernel alone cannot detect a mistranslated specification. Verilator, proof agents and search solvers supply tests or candidate evidence. Their success cannot close a theorem.
 
 ## Execution plan
 
-Q120 to Q125. Start only after review and approval. Use isolated worktrees for substantial independent changes. Give each package one owner, a separate reviewer and one reproducible demonstration. Record worktree purpose and cleanup conditions. Integrate against one shared semantics revision. Measure effort before estimating dates.
+Q120 to Q125. Use the approved work package and coordinate changes to protected inputs. Use isolated worktrees for substantial independent changes. Give each package one owner, a separate reviewer and one reproducible demonstration. Record worktree purpose and cleanup conditions. Integrate against one shared semantics revision. Measure effort before estimating dates.
 
 ### First deliverable
 

@@ -28,3 +28,9 @@
 *.jpg		binary
 *.jpeg		binary
 *.png		binary
+# Keep exact input bytes for certificate hashes.
+SpinalLean/** -text
+# Context-only lines in diffs and the byte-pinned source must round-trip.
+SpinalLean/compat/patches/*.patch -whitespace
+SpinalLean/rocket/formal/spinallean/evidence/rtl.diff -whitespace
+SpinalLean/rtl/spinallean_rtl/source.py whitespace=-blank-at-eof

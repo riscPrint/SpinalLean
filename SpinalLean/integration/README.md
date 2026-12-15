@@ -15,19 +15,22 @@ This directory runs work package C3. It connects the generated model, the [RTL f
 
 ## Replay the full contract
 
-Run from the root of the consolidated workstation checkout. Set `BOOM` to the absolute path of a clean spinal-boom checkout at `86bc27f`. The fixture checks the hardware sources. Local hardware edits can change the target. Use Lean 4.36.0 in PATH and a new output directory. The compatibility script checks the reference export with the checker in this checkout.
+Run from the fork root in Bash with the [required tools](../README.md#setup) on PATH. The preparation script fetches the public hardware revision and adds the bundled fixture. Preserve the reports before removing the disposable BOOM directory. The fixture checks the hardware sources. Local hardware edits can change the target. Use Lean 4.36.0 in PATH and a new output directory. The compatibility script checks the reference export with the checker in this checkout.
 
 ```sh
 set -e
 WS="$PWD"
+unset RVW_SPINAL_SOURCE
+BOOM="$(mktemp -d)/boom"
+"$WS/scripts/prepare-rocket.sh" "$BOOM"
+export PATH="$(cd SpinalLean/backend && dirname "$(elan which lean)"):$PATH"
 BACKEND="$WS/SpinalLean/backend"
 RISCV="$WS/SpinalLean/riscv"
 COMPAT="$WS/SpinalLean/compat"
 CHECKER="$WS/SpinalLean/checker"
 "$RISCV/scripts/prepare.sh"
-"$COMPAT/run.sh" --keep "$RISCV"
+"$WS/scripts/with-lock.sh" boom "$COMPAT/run.sh" --keep "$RISCV"
 cd "$BOOM"
-source env.sh
 OUT="$BOOM/generated/spinallean/combined"
 CORE="$BOOM/formal/spinallean"
 "$WS/scripts/with-lock.sh" boom python3 -B "$CORE/correspondence.py" \
@@ -38,7 +41,7 @@ python3 -B "$CHECKER/../integration/rocket/replay.py" --generated "$OUT" \
   --proof "$OUT/sail-proof.ndjson" --out "$OUT/replay" --deny-network
 ```
 
-The last command uses the macOS sandbox to block network access for the checker and its children. On other systems omit the flag and arrange network isolation separately. The checker still runs local tools including Yosys. The initial preparation can download dependencies.
+The producer reports in the fixture set `independentCertificateReplay` to false. Only the separate replay command runs the recipient checker. The last command uses the macOS sandbox to block network access for the checker and its children. On other systems omit the flag and arrange network isolation separately. The checker still runs local tools including Yosys. The initial preparation can download dependencies.
 
 The recipient must supply the hardware evidence, generated model and Sail reference independently. Only the proof may come from the worker. The runner checks the source hashes, exports the recipient model again, and builds the binding and package. It tests the same proof on a zero-extension mutant with a fresh binding. The command succeeds only if all seven production obligations pass and replay detects the mutant. Inspect `replay/correct/report.json` and `replay/mutant/report.json`. The runner also writes `replay/execution.json` with the checker binary digest, input digests and the network policy requested by the caller. This record does not independently prove sandbox enforcement.
 
@@ -48,19 +51,19 @@ The reference uses the generated RV64D clauses with operands in x1 and x2 and a 
 
 ## Reproduce the RTL-only test
 
-You need the Lean toolchain in `../checker/lean-toolchain`, Python 3.11 or later and the pinned Yosys. You also need the Rocket fixture in spinal-boom at commit `86bc27f` and the SpinalLean backend at commit `38a21a46`. Set these variables to absolute paths:
+You need the Lean toolchain in `../checker/lean-toolchain`, Python 3.11 or later and the pinned Yosys. Use the preparation and PATH steps above through the export command. Set these variables to absolute paths:
 
 | Variable | Path |
 |---|---|
-| `WS` | This workstation checkout |
+| `WS` | This fork root |
 | `BOOM` | The spinal-boom checkout |
-| `BACKEND` | `SpinalLean/backend` in a workstation checkout that has the backend commit |
+| `BACKEND` | `SpinalLean/backend` in this fork |
 | `OUT` | A new disposable directory |
 
 1. Generate the model and the RTL in one elaboration. This step compiles the core, so it uses the lock.
 
    ```sh
-   cd "$BOOM" && source env.sh
+   cd "$BOOM"
    "$WS/scripts/with-lock.sh" boom python3 -B formal/spinallean/run.py emit "$OUT/generated" --backend "$BACKEND"
    ```
 
