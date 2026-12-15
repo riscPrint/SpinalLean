@@ -1,0 +1,81 @@
+# Optional proof and RISC-V work contracts
+
+Use [the work rules](../WORK.md) and [processor contract](../contracts/processor.md). Each row is a small experiment or a specific implementation. A dependency means reviewed completion. These tasks never gate plain Lean emission. A proposal cannot change a trusted profile. An integrator must approve new identities separately before any dependent work.
+
+## Generic proofs and stronger evidence
+
+| ID | Needs | Write | Suite | Deliverable and positive check | Negative control |
+|---|---|---|---|---|---|
+| T0 | - | automation/goals/ | lean | Define a hardware equality goal over one named output, two symbolic inputs and fixed controls. Reconstruct the exact type | Accept a restricted input range |
+| T1 | T0 | automation/arithmetic/ | lean | Automate the existing ADD fixture with checked bit-vector lemmas. Replay ADDW with the same strategy and check axiom closure | Accept the zero-extension mutant |
+| T2 | T0 | automation/slice/ | lean | Slice an output cone at a mux. Prove its equality to the original term under fixed controls | Drop a live selector |
+| T3 | T0 | automation/invariants/ | lean | Generate reset, preservation and consequence goals for the counter fixture. Prove the original bound | Skip the base case or remove reset |
+| T4 | T3 | automation/unknown/ | lean | Test a resource budget on a deliberately hard invariant. Preserve open obligations and report UNKNOWN | Count a timeout as success |
+| T5 | T3 MEM5 | automation/arrays/ | lean | Derive read-after-write and frame lemmas for one masked write | Ignore a disabled byte |
+| C0 | - | rtl/sequential/semantics/ | lean | Define a separate one-clock DFF transition and pre-edge observation from a tiny Yosys fixture | Use post-edge output in the current step |
+| C1s | C0 | rtl/sequential/lower/ | rtl | Independently lower exactly the counter cell shapes with reset and enable. Record source and port hashes | Swap the enable polarity or allow an unrecognized cell |
+| C4 | C1s | rtl/sequential/counter/ | rtl | Prove the backend and RTL counter agree for every state and input. Check initial relation and step | Swap reset and enable priority |
+| S1 | - | proposals/sub-v2/ | spec | Freeze separate SUB and SUBW claims, controls, pins and reviewed theorem types. Keep v1 intact | Accept swapped operands or zero extension |
+| S1a | S1 | integration/sub-v2/model/ | lean | Prove both model outputs equal the generated subtraction clauses on the pinned ALU | Swap inputs in the adapter |
+| S1b | S1 | integration/sub-v2/rtl/ | rtl | Prove both independently lowered ALU outputs match model controls for subtraction | Break borrow across bit 32 |
+| S2 | S1a S1b | integration/sub-v2/replay/ | rtl | Reconstruct both claims in a separate recipient replay and check both faults. Preserve Rocket v1 replay | Reuse a v1 package as subtraction evidence |
+
+## Library front end and profile
+
+| ID | Needs | Write | Suite | Deliverable and positive check | Negative control |
+|---|---|---|---|---|---|
+| RV1 | - | @lib/binding/ | lib | Serialize the explicit RV64 map with Scala standard library only. Use a synthetic two-channel manifest. Round-trip two lanes through the Python validator | Omit one field or infer a missing channel |
+| RV1a | RV1 N6 | @lib/binding/ | lib | Bind a real two-lane Bundle to final names and widths from the same elaboration | Change one direction or reuse another top |
+| RV1b | RV1 | proposals/rv32/ | spec | Specify an RV32 schema with explicit XLEN and a 64-bit order counter. Check fixture widths | Truncate order or reuse RV64 register data |
+| API1 | RV1a | @lib/api/ | lib | Compile the proposed explicit call against a demo Bundle. Return unsupported until proof replay exists | Accept missing RVFI, wrong width or a success on generation |
+| P0 | - | profiles/add/ | spec | Freeze a one-ADD retirement slice. Name reset, independent instruction memory, environment, allowed inputs, progress and excluded traps | Constrain the observed retirement or skip x0 |
+| P1 | - | profiles/rva23/index/ | spec | Index each mandatory and optional group by ratified section and privilege. Give each an ID and open status | Remove a mandatory group or inherit a pass from RV64G |
+| P2 | P1 | profiles/rva23/requirements/ | spec | Expand one supervisor requirement into configuration, Sail source, observations, extra platform obligations and evidence links | Mark an unobserved property proved |
+| P3 | P2 | profiles/rva23/check/ | bind | Validate profile closure on a miniature manifest. Reject incomplete coverage, contradictory options and unsupported parameters | Delete a required extension or promote a test result |
+| P4 | P0 | profiles/rv64i/ | spec | Inventory RV64I instruction families, exceptions and environment limits with versioned instruction IDs | Treat every reserved encoding as a mandatory trap |
+| P5a | P0 | profiles/add/import/ | lean | Rebuild pinned reference imports for the selected ADD decode and dispatch roots. List dependency differences and trusted effects on both toolchains | Treat the existing clause-only digest as dispatch evidence |
+| P5b | P5a | profiles/add/decode/ | lean | Prove the exact ADD encoding, indices and operand order reach the expected generated instruction for the chosen configuration | Decode SUB as ADD |
+| P5c | P5a | profiles/add/dispatch/ | lean | Prove the selected generated dispatch branch equals the ADD clause under the slice preconditions. Audit its actual axioms | Invoke a different clause or add an exception assumption |
+| P5 | P5b P5c | profiles/add/export/ | lean | Rebuild and replay a separate approved export connecting decode to dispatch. Keep unresolved dependencies open | Substitute a handwritten addition or change the interpreter |
+
+## Event semantics and the first conditional proof
+
+| ID | Needs | Write | Suite | Deliverable and positive check | Negative control |
+|---|---|---|---|---|---|
+| RV2 | - | rvfi/trace/basic/ | lean | Define one ordered lane with valid, stall, reset epochs and trap events. Prove append on valid | Consume invalid data or drop a trap |
+| RV2a | RV2 | rvfi/trace/lanes/ | lean | Merge simultaneous retirements by order. Check a two-lane same-cycle register dependency | Sort by lane number or accept duplicate order |
+| RV2b | RV2a | rvfi/trace/buffer/ | lean | Reorder a bounded out-of-order fixture across cycles. Prove no loss and expose unresolved gaps | Ignore an order hole forever or silently discard overflow |
+| RV2c | RV2 | rvfi/trace/reset/ | lean | Specify reset and order initialization, wrap limits and a second reset mid-run | Reuse an event from an earlier epoch |
+| V0 | P0 RV2 | rvfi/refinement/interface/ | lean | Freeze a parametric transition, schedule, observation, initial and state relation for the ADD slice. Check a mock step against the shared types | Admit a step that consults a future output |
+| V1 | V0 | rvfi/refinement/state/ | lean | Relate initial PC, GPRs, x0 and fetch to independent reference state. Prove a reachable start | Seed the state from observed results |
+| V2 | V1 P5 | rvfi/refinement/step/ | lean | Prove one Sail ADD event updates PC and rd with source checks and preserved other registers | Corrupt next PC while keeping arithmetic correct |
+| V3 | V1 | rvfi/refinement/progress/ | lean | Prove an accepted request eventually retires under the slice fairness rule. Exhibit an admissible request | Accept a lost pending request |
+| V3a | V3 | rvfi/refinement/recurrent/ | lean | Derive recurrent progress from each reachable nonterminal state under continued demand and fair responses. Include readiness before acceptance | Retire once then stall forever |
+| V4 | RV1a V0 | examples/add/ | lib | Emit a minimal one-clock ADD fixture, its exact manifest and explicit binding. Produce a reachable positive trace | Suppress valid on one operand pair |
+| V4a | V1 V4 | rvfi/refinement/fixture/ | lean | Bind the emitted fixture to V0. Establish reset and observation correspondence to the explicit adapter | Map a post-edge value to the previous event |
+| RV3 | V2 V3a V4a RV2c | rvfi/refinement/add/ | lean | Instantiate the step and progress proofs on the ADD fixture. Compose finite prefixes by induction. State both assumptions | Pass permanent stall or a reachable wrong result |
+| V5 | RV3 | rvfi/recipient/ | lean | Independently reconstruct the slice theorem and check dependency closure, pins, reachability, progress and bound inputs | Smuggle in an operand assumption or omit progress |
+| V5a | V4a T0 | automation/retirement/goals/ | lean | Generate reset, stutter, event and progress goals from a bound ADD request. Compare types with the hand-written obligations | Drop a stutter premise or progress goal |
+| V5b | V5a RV3 T1 T3 | automation/retirement/search/ | lean | Automate the ADD step and stutter cases on the first fixture without a saved result | Reuse the proof after changing the data path |
+| V5e | V5b V3a | automation/retirement/progress/ | lean | Generate and close readiness and pending-request progress goals on the first fixture using a checked rank | Ignore a reachable non-decreasing stall |
+| V5c | V4 | examples/add-buffered/ | lib | Emit a second ADD fixture with a one-entry elastic buffer and a distinct explicit mapping | Overwrite a blocked request |
+| V5d | V5e V5c V5 | automation/retirement/reuse/ | lean | Run unchanged strategy and recipient on both fixtures with empty caches. No per-fixture lemmas | Accept a buffered stall or a corrupt result |
+| V6 | V5d API1 | @lib/replay/ @lib/api/ | lib | Run the slice end to end from Scala. Report conditional ADD scope with the exact approved ID | Promote ADD to RV64G or accept stale proof output |
+| V7 | V2 RV2a | rvfi/refinement/pair/ | lean | Compose two ADD events including a dependent read and a write to x0 | Read the old register after an earlier lane writes it |
+| V8 | V1 | rvfi/refinement/trap/ | lean | Model a single synchronous trap with explicit privilege and CSR observations under a new slice | Treat a fault as a normal write |
+| V9 | V1 | rvfi/refinement/memory/ | lean | Relate a single aligned load to independent bytes, masks and address under a new slice | Let observed load data define memory |
+| V10 | V9 | rvfi/refinement/store/ | lean | Relate a masked store to an external RAM effect and prove a frame condition | Hide a second write between retirements |
+| V11 | V8 | rvfi/refinement/interrupt/ | lean | Check one interrupt boundary with a fixed environment and an explicit observation extension | Choose interrupt timing from a bad PC |
+
+## Adoption tests
+
+| ID | Needs | Write | Suite | Deliverable and positive check | Negative control |
+|---|---|---|---|---|---|
+| B0 | - | examples/borb/pin/ | spec | Resolve Borb e9ebe4c to an accessible immutable source and configuration. List explicit field availability and any gaps | Use a dirty working copy or unverified signal defaults |
+| B1-core | B0 | examples/borb/traces/ | sim | Replay compressed next PC, trap destination and stalls with explicit probes in Verilator. Preserve a mismatch or record unknown | Hide failure by patching the program |
+| BO1 | - | examples/boom/ | spec | Pin one Spinal BOOM configuration. List first refusal, clocks, memories and explicit retirement ports | Present standalone Rocket evidence as processor coverage |
+| PORT | API1 RV3 | tests/portability/ | spec | Prepare blind onboarding instructions and a mock failure. Keep a reserved implementation unseen | Need source inspection or hand-written Lean to run the mock |
+
+## Expansion rule
+
+These rows start the proof library. They do not cover a profile. For each missing instruction and configuration, create separately reviewed rows like P5 for dispatch, V2 for state effects, V4 for a fixture and RV3 for composition. Give each a stable profile and requirement ID, disjoint paths, a fault, a command and explicit prerequisites. Share an existing row only after proving its parameter range. Split traps, multi-hart ordering, device effects, translation, permission checks and progress by observable behavior. A maintainer registers these rows before assignment. Unknown and absent requirements remain open. Reserve the real [blind test](../../docs/SPINALLEAN_ACCEPTANCE.md#first-use-on-an-unseen-core) until a complete matching profile can run. PORT prepares the test only.

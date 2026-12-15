@@ -1,6 +1,6 @@
 # SpinalHDL with SpinalLean
 
-This fork adds an experimental Lean backend and RISC-V verification tools. [Get started](SpinalLean/README.md) · [Choose a task](SpinalLean/WORK.md) · [Contribute](SpinalLean/CONTRIBUTING.md) · [Licenses](SpinalLean/THIRD_PARTY_NOTICES.md)
+This fork adds an experimental Lean backend and RISC-V verification tools. [Get started](SpinalLean/README.md) · [Roadmap](SpinalLean/ROADMAP.md) · [Choose a task](SpinalLean/WORK.md) · [Contribute](SpinalLean/CONTRIBUTING.md) · [Licenses](SpinalLean/THIRD_PARTY_NOTICES.md)
 
 ## About SpinalHDL
 

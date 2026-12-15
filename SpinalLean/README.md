@@ -1,13 +1,14 @@
 # SpinalLean
 
-This development fork generates Lean hardware models from SpinalHDL. The backend is an external compiler phase. The fork includes the SpinalHDL sources, backend, checker, Sail references, Rocket fixture and tests. No workstation checkout is needed.
+SpinalLean aims to make Lean a native SpinalHDL output for any digital design. The RISC-V proof library is an optional client. A successful generation produces a hardware model. It makes no ISA claim. The backend is an external compiler phase. The fork includes the SpinalHDL sources, backend, checker, Sail references, Rocket fixture and tests. No workstation checkout is needed.
 
-**Start here** · [Open assignments](WORK.md) · [Contribute](CONTRIBUTING.md) · [Plan](../docs/FORMAL_VERIFICATION_PLAN.md) · [Acceptance criteria](../docs/SPINALLEAN_ACCEPTANCE.md) · [Terms](../GLOSSARY.md)
+**Start here** · [Roadmap](ROADMAP.md) · [Compiler map](COMPILER.md) · [Backend contract](contracts/compiler.md) · [Processor contract](contracts/processor.md) · [Open assignments](WORK.md) · [Contribute](CONTRIBUTING.md) · [Verification milestones](../docs/FORMAL_VERIFICATION_PLAN.md) · [Acceptance criteria](../docs/SPINALLEAN_ACCEPTANCE.md) · [Terms](../GLOSSARY.md)
 
 ## Status
 
 | Scope | Evidence | Open work |
 |---|---|---|
+| General emitter | [Current support and refusals](backend/README.md), [class inventory](backend/inventory.tsv) | Native core integration and the remaining digital semantics |
 | Rocket ALU ADD and ADDW | [Seven obligations accepted](integration/evidence/rocket-accepted.json), [zero-extension fault rejected](integration/evidence/rocket-rejected.json) | Decode, retirement and the rest of the core are outside v1 |
 | Single-clock registers | [Verilator comparisons and Lean invariants](backend/EVIDENCE.md) | Independent sequential RTL proof |
 | SUB and SUBW | [Sail reference proofs](riscv/sub/README.md) | Separate hardware contract and proof |

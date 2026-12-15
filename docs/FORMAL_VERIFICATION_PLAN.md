@@ -1,5 +1,7 @@
 # SpinalLean verification plan
 
+For current compiler scope and work sequencing use the [fork roadmap](../SpinalLean/ROADMAP.md). This document records verification milestones and earlier design decisions. The [conditional processor contract](../SpinalLean/contracts/processor.md) governs the RVFI target. Requirements for independent RTL correspondence below apply to the stronger verified build and Rocket v1.
+
 **Rocket v1 replayed. M4 in progress.** See [current assignments](../SpinalLean/WORK.md). See the [Rocket v1 request](../SpinalLean/README.md). The first deliverable is a replayable proof of Rocket ADD and ADDW against Sail, tied to the emitted RTL. The [offline checker](../SpinalLean/integration/README.md) accepted both combinational results and rejected the zero-extension mutant.
 
 Start with the [execution plan](#execution-plan), [protected library](#protected-risc-v-proof-library) and [acceptance checklist](SPINALLEAN_ACCEPTANCE.md). The [glossary](../GLOSSARY.md) defines certificate terms. Q numbers refer to the design interview.

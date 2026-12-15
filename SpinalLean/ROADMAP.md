@@ -1,0 +1,30 @@
+# Roadmap for SpinalLean
+
+The product is a general SpinalHDL compiler backend. A developer should be able to generate an executable Lean model of a FIFO, DSP block or processor without installing any ISA package. The first optional proof library checks RISC-V processors. [The overview](README.md) separates existing evidence from goals.
+
+## Release decisions
+
+| Track | Current boundary | Work and exit check |
+|---|---|---|
+| Compiler inventory | Concrete node scan and supported-construct tests | BASE and IR tasks explain how user examples reach the phase. Flag new classes on every source change. Keep policy matrices alongside the tests. |
+| Native compiler | External phase, Verilog required | N1 through N7 put generation in core. A plain design emits Lean without Verilog or proof dependencies. Existing output modes still pass. |
+| Digital semantics | Two-state combinational logic and a single rising clock subset | [Compiler work](plan/compiler.md) covers value rules, hierarchy, memory, event timing, properties and external interfaces. Each feature needs a scoped claim, positive case and fault. |
+| Generic proofs | Pilot-specific proofs and combinational RTL checking | T tasks generate checked proofs on reusable fixtures. C tasks validate a sequential instance independently. Neither is required to generate a model. |
+| Optional processor library | Structural RV64 check, component proofs only | [Verification work](plan/verification.md) starts with explicit Scala binding, one ADD retirement, independent state, progress, recipient replay and a callable slice. S tasks extend the separate component pilot. |
+| Profiles and portability | No processor certificate | Expand by requirement and configuration. Close a named integer profile on an existing core, then a matching unseen core. Extend to RV64G and supervisor profiles with separate evidence. |
+
+The tracks can advance together. Use [work contracts](WORK.md) for actual dependencies. The [verification plan](../docs/FORMAL_VERIFICATION_PLAN.md) retains historical M0 to M11 and stronger evidence goals. Those milestones are not compiler prerequisites. Preserve the two [processor assumptions](contracts/processor.md). Keep independent translation validation available. Netlist equivalence and timing with appropriate ASIC inputs are later, separate checks. FPGA support is optional. No analog or physical signoff is implied.
+
+## Where to start
+
+With a small team, start IR2 to unblock the native API, QA1 to let new operators enter CI, and K1 to define event semantics. QA3 can prepare the event driver independently. Prioritize K2 and K3 after N2 because default SpinalHDL resets are asynchronous. Start P0 and RV2 if another contributor wants to work on the optional library. No processor task needs to hold up the compiler.
+
+For the first ADD slice, agree on the transition interface in V0. The reference team can work on P5a to P5 independently of hardware. The fixture team needs the native paired path before binding actual generated ports. RV3 proves the fixed example. V5 checks its exact statement. V5a to V5e test reusable automation on two distinct implementations before V6 exposes that scope to the caller. Neither fixture substitutes for the later blind processor test.
+
+## What remains after this queue
+
+Finishing the listed work does not establish complete compiler support, a verified compiler or RVA23S64 compliance. At each integration checkpoint re-run the inventory, revisit refusals, and elaborate representative designs including memory-heavy and multi-clock examples. Register uncovered combinations with small reproductions before expanding the claim. A tested refusal documents a gap. It does not implement the feature.
+
+For the compiler goal, every in-scope digital behavior must have a defined and supported translation. Track unknown semantics separately. For a claim of correctness, state the precise source and output semantics and supply preservation evidence at the claimed scope. See the [compiler contract](contracts/compiler.md).
+
+For a processor goal, distinguish proving observed events from proving progress and profile completeness. Use Borb as a source of faults and Spinal BOOM for integration. Keep an eligible VexRiscv, VexiiRiscv or NaxRiscv configuration unseen for the blind test. Select the actual supported XLEN and extensions. A pass must be possible using the documented public interface alone. See the [processor contract](contracts/processor.md).

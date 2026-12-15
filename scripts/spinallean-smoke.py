@@ -29,22 +29,9 @@ for folder in (sl, root / "docs"):
             dest = (doc.parent / link.split("#")[0]).resolve()
             require(dest.is_relative_to(root) and dest.exists(), f"{doc}: broken link {link}")
 
-# The task table is the single source for the dependency graph.
-tasks = {}
-for line in (sl / "WORK.md").read_text().splitlines():
-    if not line.startswith("| ") or line.startswith("| ID "):
-        continue
-    key, deps, area, goal = (part.strip() for part in line.strip("|").split("|"))
-    require(key and key not in tasks and area and goal, f"incomplete or duplicate task {key}")
-    tasks[key] = [] if deps == "Ready" else deps.split(", ")
-require(bool(tasks), "empty task list")
-def visit(key, path):
-    require(key in tasks and key not in path, f"missing or cyclic task {key}")
-    for dep in tasks[key]:
-        visit(dep, path | {key})
-for key in tasks:
-    visit(key, set())
-print("Ready:", ", ".join(key for key, deps in tasks.items() if not deps))
+# Check the work contracts on every smoke run.
+for command in (["spinallean_tasks.py", "check"], ["test_spinallean_tasks.py"]):
+    subprocess.run([sys.executable, "-B", *command], cwd=root / "scripts", check=True)
 
 contract = digest(sl / "contracts/rocket-v1.json")
 require(contract == "c3a197c9ff92f401273e63d2f5f14cfe7926dd5a4cb4c661bfc15c9641e2b46e", "Rocket v1 changed")

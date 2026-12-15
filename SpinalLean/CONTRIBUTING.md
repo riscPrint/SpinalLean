@@ -1,7 +1,7 @@
 # Contributing to SpinalLean
 
 1. Read [status and setup](README.md), [work packages](WORK.md), [acceptance criteria](../docs/SPINALLEAN_ACCEPTANCE.md) and the local [agent instructions](AGENTS.md).
-2. Claim one task. Branch from the fork's `spinallean` branch. Use a separate clone or worktree for each writer. Record its base, owner, purpose and cleanup condition in the issue. Never share generated directories.
+2. Run `python3 -B scripts/spinallean_tasks.py ready` and inspect the expanded contract with `show ID`. Claim one task. Branch from the fork's `spinallean` branch. Use a separate clone or worktree for each writer. Record its base, owner, purpose and cleanup condition in the issue. Never share generated directories.
 3. Define the claim and one negative case before code. Restrict edits to the task's paths. Keep prior evidence under its original contract. A new target, pin, assumption or accepted axiom needs a separate reviewed proposal.
 4. Run `python3 -B scripts/spinallean-smoke.py` and the relevant commands below. Use the shared lock for heavy commands on the same machine. It coordinates checkouts through the user's cache. Set the same RVW_LOCK_DIR when sharing a build host. Keep build products out of Git.
 5. Open a PR against `spinallean` with the ID, base, claim, assumptions, commands, tool versions, positive and negative results, unresolved obligations and evidence paths. Have an independent reviewer repeat the checks. Do not run scripts from untrusted proof packages on the recipient. Remove disposable outputs after tests stop and merged worktrees after integration.
