@@ -92,3 +92,6 @@ sim/simulation_plugins/*
 !.mill-version
 !.scalafmt.conf
 !.travis.yml
+
+# Versioned SpinalLean manifests, contracts and evidence
+!/SpinalLean/**/*.json

@@ -1,0 +1,6 @@
+name = "SpinalLeanRtl"
+version = "0.1.0"
+defaultTargets = ["SpinalLeanRtl"]
+
+[[lean_lib]]
+name = "SpinalLeanRtl"

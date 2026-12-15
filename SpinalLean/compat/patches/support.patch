@@ -1,0 +1,49 @@
+--- a/SpinalLeanRiscv/Reference.lean
++++ b/SpinalLeanRiscv/Reference.lean
+@@ -1,5 +1,7 @@
+ import SpinalLeanRiscv.Execution
+ 
++noncomputable section
++
+ /-!
+ Define `SpinalLean.sailAdd` and `SpinalLean.sailAddw`, the references named by `rocket-v1.json`.
+ 
+@@ -38,13 +40,13 @@
+   have h : (operandState a b).regs.get? Register.x1 = some a := by
+     simp [operandState, Std.ExtDHashMap.get?_insert]
+   show run (readReg Register.x1) (operandState a b) = _
+-  simp [run, readReg, PreSail.readReg, interpretSailEffects, FreeM.liftM, interpretInstructionEffect, h]
++  simp [run, readReg, PreSail.readReg, interpretSailEffects, FreeM.liftM, interpretInstructionEffect, h] <;> rfl
+ 
+ theorem read_x2 (a b : BitVec 64) : run (rX_bits (xreg 2)) (operandState a b) = .ok b (operandState a b) := by
+   have h : (operandState a b).regs.get? Register.x2 = some b := by
+     simp [operandState]
+   show run (readReg Register.x2) (operandState a b) = _
+-  simp [run, readReg, PreSail.readReg, interpretSailEffects, FreeM.liftM, interpretInstructionEffect, h]
++  simp [run, readReg, PreSail.readReg, interpretSailEffects, FreeM.liftM, interpretInstructionEffect, h] <;> rfl
+ 
+ /-- The same state with a new value in `x3`. -/
+ def setX3 (s : State) (v : BitVec 64) : State := { s with regs := s.regs.insert Register.x3 v }
+@@ -71,7 +73,8 @@
+ 
+ theorem retiredX3_setX3 (s : State) (v : BitVec 64) :
+     retiredX3 (.ok (.Retire_Success ()) (setX3 s v)) = some v := by
+-  simp [retiredX3, setX3]
++  show (s.regs.insert Register.x3 v).get? Register.x3 = some v
++  simp
+ 
+ theorem sailAdd?_eq (a b : BitVec 64) : sailAdd? a b = some (a + b) := by
+   rw [sailAdd?, run_add, retiredX3_setX3]
+--- a/tests/Audit.lean
++++ b/tests/Audit.lean
+@@ -5,8 +5,8 @@
+ 
+ open SpinalLean
+ 
+-example : BitVec 64 → BitVec 64 → BitVec 64 := sailAdd
+-example : BitVec 64 → BitVec 64 → BitVec 64 := sailAddw
++noncomputable example : BitVec 64 → BitVec 64 → BitVec 64 := sailAdd
++noncomputable example : BitVec 64 → BitVec 64 → BitVec 64 := sailAddw
+ example : ∀ a b : BitVec 64, sailAdd a b = a + b := sailAdd_eq
+ example : ∀ a b : BitVec 64, sailAddw a b = (a.setWidth 32 + b.setWidth 32).signExtend 64 := sailAddw_eq
+ example : sailAddw 0x7fffffff 1 = 0xffffffff80000000 := sailAddw_witness

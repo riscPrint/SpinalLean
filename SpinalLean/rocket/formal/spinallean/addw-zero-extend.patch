@@ -1,0 +1,10 @@
+--- a/src/main/scala/rocketchip/rocket/ALU.scala
++++ b/src/main/scala/rocketchip/rocket/ALU.scala
+@@ -176,6 +176,6 @@
+   io.out := out
+   if (xLen > 32) {
+     require(xLen == 64)
+-    when(io.dw === DW_32.U) { io.out := Cat(Fill(32, out(31)), out(31 downto 0)).asUInt }
++    when(io.dw === DW_32.U) { io.out := Cat(Fill(32, False), out(31 downto 0)).asUInt }
+   }
+ }

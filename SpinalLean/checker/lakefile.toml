@@ -1,0 +1,14 @@
+name = "SpinalLeanChecker"
+defaultTargets = ["spinallean-check"]
+
+[[require]]
+name = "SpinalLeanRtl"
+path = "../rtl"
+
+[[lean_lib]]
+name = "SpinalLeanChecker"
+
+[[lean_exe]]
+name = "spinallean-check"
+root = "Main"
+supportInterpreter = false

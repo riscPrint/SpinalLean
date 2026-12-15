@@ -1,0 +1,28 @@
+{
+  "requestId": "spinallean.rocket.results.v1",
+  "hardwareRevision": "24c1ddd6887cbe7310a72ec9b8a6468bd069519b",
+  "hardwareTree": "26863e1fa50db027b2f8169ba0bedf09b1221921",
+  "aluSource": {
+    "path": "src/main/scala/rocketchip/rocket/ALU.scala",
+    "sha256": "cdd66f128b4cb234c31972e98c88998521571f2ff45d99a70bab8029db26834e",
+    "mutantSha256": "d44d9b082dce637be1eb1d534a0b37f272548bc4167d715008a8b90d05d7311d"
+  },
+  "tools": {
+    "scala": "2.13.14",
+    "sbt": "1.10.7",
+    "spinalJars": {
+      "spinalhdl-core_2.13-1.15.0.jar": "34672990e6fc0bdf80341acacefef9e1a015d9769003989f6516c118a5b6192f",
+      "spinalhdl-idsl-payload_2.13-1.15.0.jar": "fe2fdca3a7511d16547f849469d42f51fc2c8b4d88e714b2092ce486ab0f9f0c",
+      "spinalhdl-idsl-plugin_2.13-1.15.0.jar": "0065edb4a6c8ce5d7d3d51b18c0eaf962b51370a93565ae51f5130c7383e63b6",
+      "spinalhdl-lib_2.13-1.15.0.jar": "edc4cd1d45494927c79db76cee6affd3bf21f79b6112693ca037e7549abbdf07",
+      "spinalhdl-sim_2.13-1.15.0.jar": "79ba99e359c3fa5a80016ea3381ebf5f1f43a380fe878086520b750e5bea339e"
+    },
+    "productionClasses": {
+      "ALU.class": "6463ed4babf722bf15688c204a081bd81eed58785144b8816145a9911b5f7963",
+      "ALU$.class": "f783c586b73379a99c10bb0528e1876b0003d0dcd2a30a5c49474f0e201f327f",
+      "AbstractALU.class": "72a091c6185c3c4de5133ae4113bc79935ee1cb5367edee972275fa26d3d72e9"
+    },
+    "verilator": "Verilator 5.049 devel rev v5.048-26-g25d4827bd (mod)",
+    "java": "OpenJDK Runtime Environment Temurin-21.0.13+9 (build 21.0.13+9-LTS)"
+  }
+}

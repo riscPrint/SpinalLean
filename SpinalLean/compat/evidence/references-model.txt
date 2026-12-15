@@ -1,0 +1,17 @@
+different def LeanRV64D.Functions.execute_RTYPE
+different def LeanRV64D.Functions.execute_RTYPEW
+different def LeanRV64D.Functions.reg_name_forwards
+different def LeanRV64D.Functions.wX
+different def LeanRV64D.Functions.xreg_write_callback
+different def Sail.ArchSem.FreeM.bind
+different def Sail.ArchSem.FreeM.liftM
+different def Sail.ArchSem.PreSail.instMonadExceptOfErrorPreSailM.tryCatch
+different def Sail.ArchSem.interpretInstructionEffect
+different def Sail.ArchSem.readBytes
+only-A theorem Sail.ArchSem.readBytes._proof_1
+only-A theorem Sail.ArchSem.readBytes._proof_2
+only-B def Sail.ArchSem.FreeM.bind._f
+only-B def Sail.ArchSem.FreeM.liftM._f
+only-B def Sail.ArchSem.PreSail.instMonadExceptOfErrorPreSailM.tryCatch._f
+only-B def Sail.ArchSem.readBytes._f
+only-B theorem Sail.ArchSem.readBytes._proof_3

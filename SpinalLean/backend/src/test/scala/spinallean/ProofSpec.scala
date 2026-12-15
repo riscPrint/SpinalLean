@@ -1,0 +1,61 @@
+package spinallean
+
+import java.io.File
+import java.nio.file.Files
+
+import org.scalatest.funsuite.AnyFunSuite
+import spinal.core._
+import spinallean.SpinalLean._
+
+import scala.sys.process._
+
+/** Shows that the generated model supports proofs over all operands. The right-hand sides are local
+  * formulas, so this says nothing about an ISA. */
+class ProofSpec extends AnyFunSuite {
+  class SignBugAlu extends Designs.AluShapes { override def high(sign: Bool): Bits = B(0, 32 bits) }
+
+  private def prove(name: String)(gen: => Component): (Int, String) = {
+    val r = TestRun.config(name).generateLean(gen)
+    val dir = Equivalence.compileLean(r)
+    val model = r.design.top.module.namespace
+    val word = r.design.top.signals.find(_.rtl.startsWith("when_")).get.lean
+    Files.write(new File(dir, "Proof.lean").toPath,
+      s"""import ${r.lean.getName.stripSuffix(".lean")}
+         |open $model
+         |def out (fn : BitVec 5) (dw : BitVec 1) (a b : BitVec 64) : BitVec 64 :=
+         |  (eval { fn := fn, dw := dw, in1 := a, in2 := b }).o
+         |theorem add (a b : BitVec 64) : out 0 1 a b = a + b := by
+         |  simp [out, eval, Node.o, Node.result, Node.sum, Node.in2Inv, Node.isSub, Node.$word]
+         |theorem word (s : BitVec 64) : ((if s.getLsbD 31 then 0xffffffff#32 else 0x0#32) ++ s.extractLsb' 0 32 : BitVec 64)
+         |    = (s.setWidth 32).signExtend 64 := by
+         |  have ones : (0xffffffff#32) = BitVec.allOnes 32 := rfl
+         |  apply BitVec.eq_of_getLsbD_eq
+         |  intro i hi
+         |  rw [BitVec.getLsbD_append, BitVec.getLsbD_signExtend]
+         |  by_cases k : i < 32
+         |  · simp [k, hi]
+         |  · have : i - 32 < 32 := by omega
+         |    rw [ones]
+         |    cases h : s[31] <;> simp [k, hi, h, this, BitVec.msb_eq_getLsbD_last, -BitVec.reduceAllOnes]
+         |theorem addw (a b : BitVec 64) : out 0 0 a b = ((a + b).setWidth 32).signExtend 64 := by
+         |  rw [← word]
+         |  simp [out, eval, Node.o, Node.result, Node.sum, Node.in2Inv, Node.isSub, Node.$word]
+         |#print axioms add
+         |#print axioms addw
+         |""".stripMargin.getBytes("UTF-8"))
+    val log = new StringBuilder
+    val code = Process(Seq("env", "LEAN_PATH=.", "lean", "Proof.lean"), dir).!(ProcessLogger(l => log ++= l + "\n"))
+    (code, log.result())
+  }
+
+  test("add and sign-extended word add hold for all operands without extra axioms") {
+    val (code, log) = prove("proof")(new Designs.AluShapes)
+    assert(code == 0 && log.linesIterator.size == 2, log)
+    assert(log.linesIterator.forall(_.endsWith("depends on axioms: [propext, Classical.choice, Quot.sound]")), log)
+  }
+
+  test("the word proof fails when the hardware extends with zeros") {
+    val (code, log) = prove("proof-zero-extended")(new SignBugAlu)
+    assert(code != 0 && log.contains("unsolved goals") && log.contains("'add' depends on axioms: [propext, Classical.choice, Quot.sound]"), log)
+  }
+}

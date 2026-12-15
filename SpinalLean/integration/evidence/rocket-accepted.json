@@ -1,0 +1,118 @@
+{
+  "schema": "spinallean.report.v1",
+  "rtlView": {
+    "yosys": {
+      "version": "Yosys 0.64+174 (git sha1 18b832247-dirty, aarch64-apple-darwin23.5-clang++ 18.1.8 -fPIC -O3)",
+      "script": [
+        "read_verilog -nosynthesis -noautowire rtl.v",
+        "hierarchy -check -top RocketALU",
+        "proc -noopt -norom",
+        "flatten -noscopeinfo",
+        "check -assert",
+        "write_json netlist.json"
+      ],
+      "launcherSha256": "d814ee056e365e9dd72639658d2b49ed2b6640d083079b1ad8901ea48fe43877",
+      "binarySha256": "7dc388190391d7b700fe7ac0184db4c7a46ac70958ea4bd846b86bce08b84084"
+    },
+    "top": "RocketALU",
+    "semanticsSha256": "624dda3e240618b76e87f3d75af7aefe2c08d3e7fb9baf5ee092bfbecaeee147",
+    "portMapSha256": "667ae9876bc330cc5e99c09570274dc9ce7a080c8593929e3158fcc2796fc7ca",
+    "netlistSha256": "f2d666066eea675c7c4d097341525798573722cea5187ea2ee6f68ebea47608d",
+    "frontendSha256": {
+      "source.py": "8c4b2eb2bc5c019d63dfd7d4395299039c6b6b2122e8b8faa074fd3ba6936694",
+      "netlist.py": "4b21cd9ee52ece65c40eb1cd925628258a704d25181d7a14a52d73a3794ef8fb",
+      "lean.py": "5bf338d6529443f27fc3b1a72482f909918f8f084e2a0b478649aef1a4b322d7",
+      "errors.py": "27bc75d0b32dbb6810099bdbcc5a1ef8768af7145801aad1e595c84a8e10fc48",
+      "emit.py": "ae9a755974e306b24f748ecbd7b08ca07444c0fa0c89168d5771ba36f727587e",
+      "cli.py": "3f11490a189b481f8b84b5e7575b30c419fe4272f10f165bfb86cf0987ecb667",
+      "binding.py": "84da59c6bba357cf06ffeb3724a9f0ede4212dbc770e37407bd66e97a8198abf",
+      "__main__.py": "79ee6f134c5c5193377cf9b189cbdcc3e2095e49ba9cec310114441c15a917c4",
+      "__init__.py": "43f7b51a3fefd2aaf2a83b7e313b755f796f953ddea8c87e4913598493e6d162"
+    },
+    "cells": 328
+  },
+  "rejections": [],
+  "parametersRecordedNotVerified": {
+    "xLen": 64,
+    "useZbs": true,
+    "useZbb": true,
+    "useConditionalZero": false
+  },
+  "observed": {
+    "top": "RocketALU",
+    "ports": {
+      "out": "io_out",
+      "in2": "io_in2",
+      "in1": "io_in1",
+      "fn": "io_fn",
+      "dw": "io_dw"
+    }
+  },
+  "obligations": [
+    {
+      "status": "PROVED",
+      "requirement": "RV64.ADD",
+      "evidence": "sail-semantics",
+      "claim": "SpinalLean.Cert.RV64.ADD.sailSemantics"
+    },
+    {
+      "status": "PROVED",
+      "requirement": "RV64.ADD",
+      "evidence": "model-result",
+      "claim": "SpinalLean.Cert.RV64.ADD.modelResult"
+    },
+    {
+      "status": "PROVED",
+      "requirement": "RV64.ADD",
+      "evidence": "rtl-correspondence",
+      "claim": "SpinalLean.Cert.RV64.ADD.rtlCorrespondence"
+    },
+    {
+      "status": "PROVED",
+      "requirement": "RV64.ADDW",
+      "evidence": "sail-semantics",
+      "claim": "SpinalLean.Cert.RV64.ADDW.sailSemantics"
+    },
+    {
+      "status": "PROVED",
+      "requirement": "RV64.ADDW",
+      "evidence": "model-result",
+      "claim": "SpinalLean.Cert.RV64.ADDW.modelResult"
+    },
+    {
+      "status": "PROVED",
+      "requirement": "RV64.ADDW",
+      "evidence": "rtl-correspondence",
+      "claim": "SpinalLean.Cert.RV64.ADDW.rtlCorrespondence"
+    },
+    {
+      "status": "PROVED",
+      "requirement": "*",
+      "evidence": "independent-replay"
+    }
+  ],
+  "notice": "Combinational ALU results only. No decode, retirement or processor claim.",
+  "lean": {
+    "version": "4.36.0",
+    "githash": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9"
+  },
+  "identities": {
+    "rtl": "3e7ebffd687e767a9dca5b6debe801ba7effb47c6d5c9b1ab5ed86c0c1f4819b",
+    "reference": "e4b29b644c499c25dce722f26e6a5bc0b5d2f31a83d37916ccdf374cc47298a3",
+    "proof": "8a7f465473d5e2cf369e990ad6df6a0169364e8a9c010f099bd697b3a5c93e87",
+    "model": "b831fb56faf0766b104cc0c4c0869decca7cfd7ef7233d51737a22bbb245068a",
+    "binding": "2029946202c8ffd741464131e5be5ff116505eaa58c4ed7559fac04e714d5984"
+  },
+  "fixture": false,
+  "contract": {
+    "sha256": "c3a197c9ff92f401273e63d2f5f14cfe7926dd5a4cb4c661bfc15c9641e2b46e",
+    "scope": "combinational-alu-result",
+    "id": "spinallean.rocket.results.v1"
+  },
+  "approvedAxioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "accepted": true
+}

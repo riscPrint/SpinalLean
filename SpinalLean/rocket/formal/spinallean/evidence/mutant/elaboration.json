@@ -1,0 +1,18 @@
+{
+  "class": "rocketchip.rocket.ALU",
+  "classFileSha256": "9f75f8a760c29996ce2ebf15e4a729c389e10d3a400699a68c42949e99adaa72",
+  "spinalVersion": "v1.15.0",
+  "parameters": {"xLen": 64, "useConditionalZero": false, "useZbb": true, "useZbs": true},
+  "module": "RocketALU",
+  "rtl": {"file": "RocketALU.v", "sha256": "c904ca80c578e1f34d0bdf5dd94e652041d70bec99ed80cbdc4b943954f04f71"},
+  "ports": [
+    {"name": "adder_out", "rtl": "io_adder_out", "direction": "out", "width": 64},
+    {"name": "cmp_out", "rtl": "io_cmp_out", "direction": "out", "width": 1},
+    {"name": "dw", "rtl": "io_dw", "direction": "in", "width": 1},
+    {"name": "fn", "rtl": "io_fn", "direction": "in", "width": 5},
+    {"name": "in1", "rtl": "io_in1", "direction": "in", "width": 64},
+    {"name": "in2", "rtl": "io_in2", "direction": "in", "width": 64},
+    {"name": "out", "rtl": "io_out", "direction": "out", "width": 64}
+  ],
+  "phases": []
+}

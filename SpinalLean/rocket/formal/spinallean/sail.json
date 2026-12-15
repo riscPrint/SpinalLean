@@ -1,0 +1,47 @@
+{
+  "scope": "Rocket ADD and ADDW combinational results against generated Sail",
+  "lean": "Lean (version 4.36.0, arm64-apple-darwin24.6.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+  "claimAxioms": {
+    "SpinalLean.Cert.RV64.ADD.sailSemantics": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "SpinalLean.Cert.RV64.ADD.modelResult": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "SpinalLean.Cert.RV64.ADD.rtlResult": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "SpinalLean.Cert.RV64.ADDW.sailSemantics": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "SpinalLean.Cert.RV64.ADDW.modelResult": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "SpinalLean.Cert.RV64.ADDW.rtlResult": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "independentCertificateReplay": false,
+  "artifacts": {
+    "reference.ndjson": "e4b29b644c499c25dce722f26e6a5bc0b5d2f31a83d37916ccdf374cc47298a3",
+    "sail-proof.ndjson": "8a7f465473d5e2cf369e990ad6df6a0169364e8a9c010f099bd697b3a5c93e87",
+    "RocketALU.v": "3e7ebffd687e767a9dca5b6debe801ba7effb47c6d5c9b1ab5ed86c0c1f4819b",
+    "RocketALU.lean": "1799df1a79218d3ab6b8dd66018a6e69fad14d7770e109d82a8f1a986c6664f4",
+    "RocketCorrespondence.lean": "f95394f0241cc6d58d60268f174078a355f220cb704fa25fa7625390372acea3",
+    "RocketModel.lean": "8c8792b5d4704f5c5430fc17339fd39a8eb79e5ad6a5defb377498ff8f288e19",
+    "RocketRtl.lean": "1cf0435b1e605f54e0eee1c7f89537e668e0706645d1306d2e2101bcfd036d6f",
+    "RocketSail.lean": "bb880eacfa332a93913cd7d8e94fd62a3569f05c168b0d84b325f933b2534969"
+  }
+}

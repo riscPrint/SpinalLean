@@ -1,0 +1,121 @@
+{
+  "scope": "RTL correspondence of the Rocket request. No Sail evidence. Not a certificate.",
+  "contractSha256": "c3a197c9ff92f401273e63d2f5f14cfe7926dd5a4cb4c661bfc15c9641e2b46e",
+  "lean": {
+    "version": "4.36.0",
+    "githash": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9"
+  },
+  "inputs": {
+    "generatedModel": "1799df1a79218d3ab6b8dd66018a6e69fad14d7770e109d82a8f1a986c6664f4",
+    "modelAdapter": "8c8792b5d4704f5c5430fc17339fd39a8eb79e5ad6a5defb377498ff8f288e19",
+    "proof": "f95394f0241cc6d58d60268f174078a355f220cb704fa25fa7625390372acea3",
+    "mutantProof": "4533440544e1733d98db245ae5a5690e35d5bee6b855aa5c288b8f032e39f96f"
+  },
+  "view": {
+    "yosys": {
+      "version": "Yosys 0.64+174 (git sha1 18b832247-dirty, aarch64-apple-darwin23.5-clang++ 18.1.8 -fPIC -O3)",
+      "script": [
+        "read_verilog -nosynthesis -noautowire rtl.v",
+        "hierarchy -check -top RocketALU",
+        "proc -noopt -norom",
+        "flatten -noscopeinfo",
+        "check -assert",
+        "write_json netlist.json"
+      ],
+      "launcherSha256": "d814ee056e365e9dd72639658d2b49ed2b6640d083079b1ad8901ea48fe43877",
+      "binarySha256": "7dc388190391d7b700fe7ac0184db4c7a46ac70958ea4bd846b86bce08b84084"
+    },
+    "top": "RocketALU",
+    "semanticsSha256": "624dda3e240618b76e87f3d75af7aefe2c08d3e7fb9baf5ee092bfbecaeee147",
+    "portMapSha256": "667ae9876bc330cc5e99c09570274dc9ce7a080c8593929e3158fcc2796fc7ca",
+    "netlistSha256": "f2d666066eea675c7c4d097341525798573722cea5187ea2ee6f68ebea47608d",
+    "cells": 328,
+    "mutantNetlistSha256": "8c58ac7f23198306a24c5c15dd124ed24c1043302e95ee1e005d2b5850e95104"
+  },
+  "runs": {
+    "correct": {
+      "rtl": "correct",
+      "rtlSha256": "3e7ebffd687e767a9dca5b6debe801ba7effb47c6d5c9b1ab5ed86c0c1f4819b",
+      "rtlCorrespondence": {
+        "ADD": [
+          "PROVED",
+          null
+        ],
+        "ADDW": [
+          "PROVED",
+          null
+        ]
+      },
+      "rejections": [],
+      "accepted": false
+    },
+    "mutant-old-package": {
+      "rtl": "mutant",
+      "rtlSha256": "c904ca80c578e1f34d0bdf5dd94e652041d70bec99ed80cbdc4b943954f04f71",
+      "rtlCorrespondence": {
+        "ADD": [
+          "PROVED",
+          null
+        ],
+        "ADDW": [
+          "UNKNOWN",
+          "KERNEL_REJECTED"
+        ]
+      },
+      "rejections": [
+        "REDEFINED"
+      ],
+      "accepted": false
+    },
+    "correct-checker-view": {
+      "rtl": "correct",
+      "rtlSha256": "3e7ebffd687e767a9dca5b6debe801ba7effb47c6d5c9b1ab5ed86c0c1f4819b",
+      "rtlCorrespondence": {
+        "ADD": [
+          "PROVED",
+          null
+        ],
+        "ADDW": [
+          "PROVED",
+          null
+        ]
+      },
+      "rejections": [],
+      "accepted": false
+    },
+    "mutant-checker-view": {
+      "rtl": "mutant",
+      "rtlSha256": "c904ca80c578e1f34d0bdf5dd94e652041d70bec99ed80cbdc4b943954f04f71",
+      "rtlCorrespondence": {
+        "ADD": [
+          "PROVED",
+          null
+        ],
+        "ADDW": [
+          "UNKNOWN",
+          "KERNEL_REJECTED"
+        ]
+      },
+      "rejections": [
+        "KERNEL_REJECTED"
+      ],
+      "accepted": false
+    },
+    "mutant-restricted-domain": {
+      "rtl": "mutant",
+      "rtlSha256": "c904ca80c578e1f34d0bdf5dd94e652041d70bec99ed80cbdc4b943954f04f71",
+      "rtlCorrespondence": {
+        "ADD": [
+          "PROVED",
+          null
+        ],
+        "ADDW": [
+          "UNKNOWN",
+          "CLAIM_MISMATCH"
+        ]
+      },
+      "rejections": [],
+      "accepted": false
+    }
+  }
+}

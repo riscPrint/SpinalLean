@@ -1,0 +1,42 @@
+--- a/LeanRV64D/Defs.lean
++++ b/LeanRV64D/Defs.lean
+@@ -759,6 +759,7 @@
+   deriving BEq, Inhabited, Repr
+   open wrsop
+ 
++#guard_msgs (drop error) in
+ inductive instruction where
+   | ILLEGAL (_ : word)
+   | C_ILLEGAL (_ : half)
+@@ -1828,6 +1829,7 @@
+ abbrev TR_Result k_paddr k_failure :=
+   (Result (k_paddr × page_based_mem_type × ext_ptw) (k_failure × ext_ptw))
+ 
++#guard_msgs (drop error) in
+ inductive ExecutionResult where
+   | Retire_Success (_ : Unit)
+   | ExecuteAs (_ : instruction)
+@@ -1863,6 +1865,7 @@
+   deriving BEq, Inhabited, Repr
+   open checked_cbop
+ 
++#guard_msgs (drop error) in
+ structure instr_info where
+   fetch_privilege : Privilege
+   fetch_trigger_reentrance : Bool
+@@ -1872,6 +1875,7 @@
+   compressed : Bool
+   deriving Inhabited, Repr
+ 
++#guard_msgs (drop error) in
+ inductive HartState where
+   | HART_ACTIVE (_ : Unit)
+   | HART_WAITING (_ : (WaitReason × instr_info))
+@@ -1894,6 +1898,7 @@
+   deriving Inhabited, BEq, Repr
+   open FetchBytes_Result
+ 
++#guard_msgs (drop error) in
+ inductive Step where
+   | Step_Pending_Interrupt (_ : (InterruptType × Privilege))
+   | Step_Pending_Trigger (_ : pending_trigger_info)

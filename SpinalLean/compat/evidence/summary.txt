@@ -1,0 +1,29 @@
+base:   Lean 4.29.0, commit 98dc76e3c0a9b856c9b98726b713fb04fab16740
+target: Lean 4.36.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9
+generated model tree: 68bc0f0a171cf5402309365f5e48ae1abff41aff862062bbaea0a1f01c58a654
+lean-sail tree:       8fc3902652cd48fcfbbdfb589e6877ffe98cb2e85442053db27a7c715808cfaf
+unmodified model on target: rejected, 394 errors, all from the code generator
+model patch: 5 guards at the approved sites in Defs.lean, no other change
+base: audit passed, 10 negative tests rejected
+base-with-support-patch: audit passed, 10 negative tests rejected
+target: audit passed, 10 negative tests rejected
+references, base, support patch:
+  Sail, generated and support constants: 1733 identical, 0 different, 0 only in A, 0 only in B
+  Lean toolchain constants: 853 identical, 0 different, 0 only in A, 0 only in B
+references, base to target:
+  Sail, generated and support constants: 1721 identical, 10 different, 2 only in A, 5 only in B
+  Lean toolchain constants: 773 identical, 59 different, 21 only in A, 53 only in B
+whole execute, base to target (text only, equality not tested):
+  Sail, generated and support constants: 4907 identical, 612 different, 4 only in A, 13 only in B
+  Lean toolchain constants: 1204 identical, 94 different, 64 only in A, 242 only in B
+references, base terms checked by the target kernel:
+  1733 base declarations compared: 1723 identical, 10 changed, 0 only in the base, 5 only in the target
+  10 changed definitions: 9 equal by rfl, 1 equal by the monad laws, 0 not shown
+  LeanRV64D.Functions.execute_RTYPE by cases on argument 4 and monad laws
+  only in the target: def Sail.ArchSem.FreeM.bind._f, def Sail.ArchSem.FreeM.liftM._f, def Sail.ArchSem.PreSail.instMonadExceptOfErrorPreSailM.tryCatch._f, def Sail.ArchSem.readBytes._f, theorem Sail.ArchSem.readBytes._proof_3
+  a zero-extending ADDW is not accepted
+  46 of 46 transport cases passed
+reference export: 36982696 bytes, sha256 e4b29b644c499c25dce722f26e6a5bc0b5d2f31a83d37916ccdf374cc47298a3, approved
+leanchecker --from-export: Lean default kernel accepts the solution
+nanoda: Checked 6037 declarations with no typechecker errors, 1 pretty printer errors: [
+SpinalLean checker loader: LOADED: 1917 declarations replayed by the kernel of Lean 4.36.0

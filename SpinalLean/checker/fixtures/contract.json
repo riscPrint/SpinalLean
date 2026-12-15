@@ -1,0 +1,13 @@
+{
+  "id": "spinallean.fixture.results.v1",
+  "scope": "fixture-only",
+  "source": {"repository": "none", "revision": "none", "class": "FixtureAlu"},
+  "ports": {"in1": 64, "in2": 64, "fn": 5, "dw": 1, "out": 64},
+  "universal": ["in1", "in2"],
+  "operandRestrictions": [],
+  "requirements": [
+    {"id": "FIXTURE.ADD", "fn": 0, "dw": 1, "result": "out", "reference": "SpinalLean.Fixture.refAdd"},
+    {"id": "FIXTURE.ADDW", "fn": 0, "dw": 0, "result": "out", "reference": "SpinalLean.Fixture.refAddw"}
+  ],
+  "requiredEvidence": ["sail-semantics", "model-result", "rtl-correspondence", "independent-replay"]
+}

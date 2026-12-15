@@ -1,0 +1,51 @@
+{
+  "rtlSha256": "c904ca80c578e1f34d0bdf5dd94e652041d70bec99ed80cbdc4b943954f04f71",
+  "seed": 1,
+  "operations": [
+    {
+      "id": "RV64.ADD",
+      "fn": 0,
+      "dw": 1,
+      "vectors": 20453,
+      "lowSumBit31Set": 10264,
+      "mismatches": 0,
+      "zeroExtendedMismatches": 0,
+      "examples": []
+    },
+    {
+      "id": "RV64.ADDW",
+      "fn": 0,
+      "dw": 0,
+      "vectors": 20453,
+      "lowSumBit31Set": 10264,
+      "mismatches": 10264,
+      "zeroExtendedMismatches": 10264,
+      "examples": [
+        {
+          "in1": "0x000000007fffffff",
+          "in2": "0x0000000000000001",
+          "expected": "0xffffffff80000000",
+          "actual": "0x0000000080000000"
+        },
+        {
+          "in1": "0x0000000000000000",
+          "in2": "0x0000000080000000",
+          "expected": "0xffffffff80000000",
+          "actual": "0x0000000080000000"
+        },
+        {
+          "in1": "0x0000000000000000",
+          "in2": "0x0000000080000001",
+          "expected": "0xffffffff80000001",
+          "actual": "0x0000000080000001"
+        },
+        {
+          "in1": "0x0000000000000000",
+          "in2": "0x00000000fffffffe",
+          "expected": "0xfffffffffffffffe",
+          "actual": "0x00000000fffffffe"
+        }
+      ]
+    }
+  ]
+}

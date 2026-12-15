@@ -1,0 +1,122 @@
+package spinallean
+
+import java.io.File
+import java.nio.file.Files
+
+import spinal.core._
+
+import scala.sys.process._
+import scala.util.Random
+
+/** Runs the generated Lean model and the emitted Verilog on the same input vectors.
+  *
+  * Both sides come from the files of one [[LeanReport]]. Nothing is elaborated again. */
+object Equivalence {
+  final case class Mismatch(inputs: Map[String, BigInt], output: String, lean: BigInt, rtl: BigInt)
+
+  /** All input values when they need at most `exhaustiveBits` bits, otherwise corner and seeded random values. */
+  def vectors(ports: Seq[Port], seed: Long, random: Int = 400, exhaustiveBits: Int = 14): Seq[Seq[BigInt]] = {
+    val widths = ports.map(_.tpe.width)
+    if (widths.sum <= exhaustiveBits) {
+      (0 until (1 << widths.sum)).map { n =>
+        widths.foldLeft((n, Seq[BigInt]())) { case ((rest, acc), w) => (rest >> w, acc :+ BigInt(rest & ((1 << w) - 1))) }._2
+      }
+    } else {
+      val rnd = new Random(seed)
+      Seq.fill(random)(widths.map(value(rnd, _)))
+    }
+  }
+
+  /** A corner value or a random value. */
+  private[spinallean] def value(rnd: Random, w: Int): BigInt = {
+    val all = (BigInt(1) << w) - 1
+    rnd.nextInt(6) match {
+      case 0 => BigInt(rnd.nextInt(4)) & all
+      case 1 => all - (BigInt(rnd.nextInt(4)) & all)
+      case 2 => (BigInt(1) << rnd.nextInt(w)) & all
+      case 3 => ((BigInt(1) << rnd.nextInt(w)) - 1) & all
+      case _ => BigInt(w, rnd)
+    }
+  }
+
+  private[spinallean] def run(cmd: Seq[String], cwd: File): String = {
+    val out = new StringBuilder
+    val code = Process(cmd, cwd).!(ProcessLogger(l => out ++= l + "\n"))
+    require(code == 0, s"${cmd.mkString(" ")} failed ($code) in $cwd\n$out")
+    out.result()
+  }
+
+  private[spinallean] def write(f: File, s: String): Unit = { f.getParentFile.mkdirs(); Files.write(f.toPath, s.getBytes("UTF-8")) }
+
+  /** Compiles the generated Lean file unchanged. */
+  def compileLean(report: LeanReport[_ <: Component]): File = {
+    val dir = report.lean.getAbsoluteFile.getParentFile
+    val log = run(Seq("lean", "-o", report.lean.getName.stripSuffix(".lean") + ".olean", report.lean.getName), dir)
+    require(log.isEmpty, s"Lean reported messages for ${report.lean}\n$log")
+    dir
+  }
+
+  def runLean(report: LeanReport[_ <: Component], vs: Seq[Seq[BigInt]]): Seq[Seq[BigInt]] = {
+    val dir = compileLean(report)
+    val m = report.design.top.module
+    def read(p: Port, n: Int) = if (p.tpe.spinal == "Bool") s"a[$n]! != 0" else s"BitVec.ofNat ${p.tpe.width} a[$n]!"
+    def show(p: Port) = if (p.tpe.spinal == "Bool") s"toString o.${p.lean}.toNat" else s"toString o.${p.lean}.toNat"
+    write(new File(dir, "Run.lean"),
+      s"""import ${report.lean.getName.stripSuffix(".lean")}
+         |def main (args : List String) : IO Unit := do
+         |  for line in (← IO.FS.lines args.head!) do
+         |    let a := ((line.splitOn " ").map String.toNat!).toArray
+         |    let o := ${m.namespace}.eval { ${m.inputs.zipWithIndex.map { case (p, n) => s"${p.lean} := ${read(p, n)}" }.mkString(", ")} }
+         |    IO.println (" ".intercalate [${m.outputs.map(show).mkString(", ")}])
+         |""".stripMargin)
+    write(new File(dir, "vectors.txt"), vs.map(_.mkString(" ")).mkString("", "\n", "\n"))
+    parse(run(Seq("env", "LEAN_PATH=.", "lean", "--run", "Run.lean", "vectors.txt"), dir), 10)
+  }
+
+  def runVerilator(report: LeanReport[_ <: Component], vs: Seq[Seq[BigInt]]): Seq[Seq[BigInt]] = {
+    val dir = report.rtl.getAbsoluteFile.getParentFile
+    val m = report.design.top.module
+    val top = report.spinal.toplevelName
+    def set(p: Port) =
+      if (p.tpe.width <= 64) s"f >> s; t.${p.rtl} = strtoull(s.c_str(), 0, 16);"
+      else s"f >> s; for (int i = 0; i < ${(p.tpe.width + 31) / 32}; i++) t.${p.rtl}[i] = word(s, i);"
+    def get(p: Port) =
+      if (p.tpe.width <= 64) s"""printf("%llx ", (unsigned long long)t.${p.rtl});"""
+      else s"""for (int i = ${(p.tpe.width + 31) / 32 - 1}; i >= 0; i--) printf("%08x", t.${p.rtl}[i]); printf(" ");"""
+    write(new File(dir, "main.cpp"),
+      s"""#include "V$top.h"
+         |#include <fstream>
+         |#include <string>
+         |#include <cstdio>
+         |static unsigned word(const std::string& s, int i) {
+         |  int hi = (int)s.size() - 8 * i; if (hi <= 0) return 0;
+         |  int lo = hi > 8 ? hi - 8 : 0; return strtoul(s.substr(lo, hi - lo).c_str(), 0, 16);
+         |}
+         |int main(int, char** argv) {
+         |  V$top t; std::ifstream f(argv[1]); std::string s; long n; f >> n;
+         |  while (n--) {
+         |    ${m.inputs.map(set).mkString("\n    ")}
+         |    t.eval();
+         |    ${m.outputs.map(get).mkString("\n    ")}
+         |    printf("\\n");
+         |  }
+         |}
+         |""".stripMargin)
+    write(new File(dir, "vectors.hex"), s"${vs.size}\n" + vs.map(_.map(_.toString(16)).mkString(" ")).mkString("", "\n", "\n"))
+    run(Seq("verilator", "--cc", "--exe", "--build", "-j", "2", "-Wno-fatal", "-Wno-lint", "-Wno-style", "-O0", "--Mdir", "obj", "--top-module", top,
+      report.rtl.getName, "main.cpp"), dir)
+    parse(run(Seq(s"${dir.getPath}/obj/V$top", "vectors.hex"), dir), 16)
+  }
+
+  private[spinallean] def parse(out: String, radix: Int): Seq[Seq[BigInt]] =
+    out.linesIterator.map(_.trim).filter(_.nonEmpty).map(_.split(" +").map(BigInt(_, radix)).toSeq).toList
+
+  def check(report: LeanReport[_ <: Component], seed: Long): Seq[Mismatch] = {
+    val m = report.design.top.module
+    val vs = vectors(m.inputs, seed)
+    val (lean, rtl) = (runLean(report, vs), runVerilator(report, vs))
+    require(lean.size == vs.size && rtl.size == vs.size, s"expected ${vs.size} results, got Lean ${lean.size} and RTL ${rtl.size}")
+    for (((v, l), r) <- vs.zip(lean).zip(rtl); ((p, x), y) <- m.outputs.zip(l).zip(r) if x != y)
+      yield Mismatch(m.inputs.map(_.rtl).zip(v).toMap, p.rtl, x, y)
+  }
+}

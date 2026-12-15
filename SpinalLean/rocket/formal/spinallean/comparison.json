@@ -1,0 +1,28 @@
+{
+  "requestId": "spinallean.rocket.results.v1",
+  "scope": "direct model versus independently lowered RTL only",
+  "lean": "Lean (version 4.36.0, arm64-apple-darwin24.6.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+  "claimAxioms": {
+    "SpinalLean.Cert.RV64.ADD.rtlCorrespondence": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "SpinalLean.Cert.RV64.ADDW.rtlCorrespondence": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "artifacts": {
+    "provenance.json": "f5bc988c79136222036d1cbbee84c104d116c5d51eacc9c03977cc5bd63f873c",
+    "manifest.json": "7de12aca7609b6511caf2139cca212c21bce72dee7c20fbdd72056948c58db3a",
+    "RocketALU.v": "3e7ebffd687e767a9dca5b6debe801ba7effb47c6d5c9b1ab5ed86c0c1f4819b",
+    "RocketALU.lean": "1799df1a79218d3ab6b8dd66018a6e69fad14d7770e109d82a8f1a986c6664f4",
+    "RocketRtl.lean": "1cf0435b1e605f54e0eee1c7f89537e668e0706645d1306d2e2101bcfd036d6f",
+    "RocketModel.lean": "8c8792b5d4704f5c5430fc17339fd39a8eb79e5ad6a5defb377498ff8f288e19",
+    "RocketCorrespondence.lean": "f95394f0241cc6d58d60268f174078a355f220cb704fa25fa7625390372acea3"
+  },
+  "sailChecked": false,
+  "independentCertificateReplay": false
+}

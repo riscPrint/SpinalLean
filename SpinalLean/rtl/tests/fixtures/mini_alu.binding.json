@@ -1,0 +1,12 @@
+{
+  "schema": "spinallean.rtl-binding.v1",
+  "top": "MiniAlu",
+  "inputs": [
+    {"name": "fn", "port": "io_fn", "width": 5},
+    {"name": "dw", "port": "io_dw", "width": 1},
+    {"name": "in1", "port": "io_in1", "width": 64},
+    {"name": "in2", "port": "io_in2", "width": 64}
+  ],
+  "outputs": [{"name": "out", "port": "io_out", "width": 64}],
+  "unobserved": [{"port": "io_adder_out", "width": 64}, {"port": "io_cmp_out", "width": 1}]
+}

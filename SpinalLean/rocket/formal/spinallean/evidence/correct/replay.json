@@ -1,0 +1,26 @@
+{
+  "rtlSha256": "3e7ebffd687e767a9dca5b6debe801ba7effb47c6d5c9b1ab5ed86c0c1f4819b",
+  "seed": 1,
+  "operations": [
+    {
+      "id": "RV64.ADD",
+      "fn": 0,
+      "dw": 1,
+      "vectors": 20453,
+      "lowSumBit31Set": 10264,
+      "mismatches": 0,
+      "zeroExtendedMismatches": 0,
+      "examples": []
+    },
+    {
+      "id": "RV64.ADDW",
+      "fn": 0,
+      "dw": 0,
+      "vectors": 20453,
+      "lowSumBit31Set": 10264,
+      "mismatches": 0,
+      "zeroExtendedMismatches": 0,
+      "examples": []
+    }
+  ]
+}

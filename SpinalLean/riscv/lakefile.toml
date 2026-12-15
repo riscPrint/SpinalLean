@@ -1,0 +1,15 @@
+name = "SpinalLeanRiscv"
+defaultTargets = ["SpinalLeanRiscv"]
+
+# Both dependencies are local directories that scripts/prepare.sh creates from pinned inputs.
+# This entry overrides the Git dependency in the generated model, so a build needs no network.
+[[require]]
+name = "Sail"
+path = ".build/lean-sail"
+
+[[require]]
+name = "Lean_RV64D"
+path = ".build/generated/model"
+
+[[lean_lib]]
+name = "SpinalLeanRiscv"

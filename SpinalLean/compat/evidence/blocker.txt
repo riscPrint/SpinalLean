@@ -1,0 +1,10 @@
+   3 line 1831: NAME was not compiled; `compileDecls` must run on inductive types first
+  11 line 1831: failed to compile definition, consider marking it as NAME because it depends on NAME, which is NAME
+   1 line 1866: NAME was not compiled; `compileDecls` must run on inductive types first
+   3 line 1875: NAME was not compiled; `compileDecls` must run on inductive types first
+   2 line 1875: failed to compile definition, consider marking it as NAME because it depends on NAME, which is NAME
+   3 line 1897: NAME was not compiled; `compileDecls` must run on inductive types first
+   7 line 1897: failed to compile definition, consider marking it as NAME because it depends on NAME, which is NAME
+   2 line 762: NAME was not compiled; `compileDecls` must run on inductive types first
+ 361 line 762: failed to compile definition, consider marking it as NAME because it depends on NAME, which is NAME
+   1 line 762: tag for constructor NAME is too big, this is a limitation of the current runtime

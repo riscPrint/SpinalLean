@@ -1,0 +1,13 @@
+{
+  "id": "spinallean.rocket.results.v1",
+  "scope": "combinational-alu-result",
+  "source": {"repository": "riscPrint/spinal-boom", "revision": "24c1ddd6887cbe7310a72ec9b8a6468bd069519b", "class": "rocketchip.rocket.ALU"},
+  "ports": {"in1": 64, "in2": 64, "fn": 5, "dw": 1, "out": 64},
+  "universal": ["in1", "in2"],
+  "operandRestrictions": [],
+  "requirements": [
+    {"id": "RV64.ADD", "fn": 0, "dw": 1, "result": "out", "reference": "SpinalLean.sailAdd"},
+    {"id": "RV64.ADDW", "fn": 0, "dw": 0, "result": "out", "reference": "SpinalLean.sailAddw"}
+  ],
+  "requiredEvidence": ["sail-semantics", "model-result", "rtl-correspondence", "independent-replay"]
+}

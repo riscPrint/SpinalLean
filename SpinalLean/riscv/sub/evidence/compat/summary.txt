@@ -1,0 +1,15 @@
+base:   Lean 4.29.0, commit 98dc76e3c0a9b856c9b98726b713fb04fab16740
+target: Lean 4.36.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9
+target: build and leanchecker --fresh passed
+target: audit report equal to evidence/audit.txt, 10 negative tests rejected
+SUB and SUBW references, base to target:
+  Sail, generated and support constants: 1725 identical, 10 different, 2 only in A, 5 only in B
+  Lean toolchain constants: 772 identical, 59 different, 21 only in A, 53 only in B
+base terms checked by the target kernel:
+  1737 base declarations compared: 1727 identical, 10 changed, 0 only in the base, 5 only in the target
+  10 changed definitions: 9 equal by rfl, 1 equal by the monad laws, 0 not shown
+  LeanRV64D.Functions.execute_RTYPE by cases on argument 4 and monad laws
+  only in the target: def Sail.ArchSem.FreeM.bind._f, def Sail.ArchSem.FreeM.liftM._f, def Sail.ArchSem.PreSail.instMonadExceptOfErrorPreSailM.tryCatch._f, def Sail.ArchSem.readBytes._f, theorem Sail.ArchSem.readBytes._proof_3
+  rejected base terms with the swap defect in: execute_RTYPE execute_RTYPEW
+  rejected base terms with the zero defect in: execute_RTYPEW
+DONE

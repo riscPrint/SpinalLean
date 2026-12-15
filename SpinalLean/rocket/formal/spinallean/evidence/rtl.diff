@@ -1,0 +1,11 @@
+--- correct/RocketALU.v
++++ mutant/RocketALU.v
+@@ -884,7 +884,7 @@
+   always @(*) begin
+     io_out = out_1;
+     if(when_ALU_l179) begin
+-      io_out = {{32{out_1[31]}},out_1[31 : 0]};
++      io_out = {{32{1'b0}},out_1[31 : 0]};
+     end
+   end
+ 

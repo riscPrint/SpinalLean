@@ -1,0 +1,19 @@
+name = "SpinalLeanRiscvSub"
+defaultTargets = ["SpinalLeanRiscvSub"]
+
+# The ADD and ADDW pilot in the parent directory. This package reads it and does not change it.
+[[require]]
+name = "SpinalLeanRiscv"
+path = ".."
+
+# Lake uses the entries of the root package, so the pilot's two local dependencies are repeated here.
+[[require]]
+name = "Sail"
+path = "../.build/lean-sail"
+
+[[require]]
+name = "Lean_RV64D"
+path = "../.build/generated/model"
+
+[[lean_lib]]
+name = "SpinalLeanRiscvSub"

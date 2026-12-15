@@ -1,0 +1,242 @@
+SpinalLean.sailAdd
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: []
+SpinalLean.sailAddw
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: []
+SpinalLean.sailAdd_eq
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: []
+SpinalLean.sailAddw_eq
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: []
+SpinalLean.sailAddw_eq_low
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: []
+SpinalLean.sailAdd_toNat
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: []
+SpinalLean.sailAddw_toInt
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: []
+SpinalLean.sailAddw_witness
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: []
+SpinalLean.zeroExtendedAddw_ne_iff
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: []
+SpinalLean.zeroExtendedAddw_refuted
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: []
+SpinalLean.Riscv.execute_add
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: []
+SpinalLean.Riscv.execute_addw
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: []
+SpinalLean.Riscv.run_add
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: []
+SpinalLean.Riscv.run_addw
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: []
+SpinalLean.Riscv.execute_add_x3
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: [cancel_reservation,
+ get_16_random_bits,
+ load_reservation,
+ match_reservation,
+ plat_term_write,
+ riscv_f16Add,
+ riscv_f16Div,
+ riscv_f16Eq,
+ riscv_f16Le,
+ riscv_f16Le_quiet,
+ riscv_f16Lt,
+ riscv_f16Lt_quiet,
+ riscv_f16Mul,
+ riscv_f16MulAdd,
+ riscv_f16Sqrt,
+ riscv_f16Sub,
+ riscv_f16ToF32,
+ riscv_f16ToF64,
+ riscv_f16ToI32,
+ riscv_f16ToI64,
+ riscv_f16ToUi32,
+ riscv_f16ToUi64,
+ riscv_f16roundToInt,
+ riscv_f32Add,
+ riscv_f32Div,
+ riscv_f32Eq,
+ riscv_f32Le,
+ riscv_f32Le_quiet,
+ riscv_f32Lt,
+ riscv_f32Lt_quiet,
+ riscv_f32Mul,
+ riscv_f32MulAdd,
+ riscv_f32Sqrt,
+ riscv_f32Sub,
+ riscv_f32ToBF16,
+ riscv_f32ToF16,
+ riscv_f32ToF64,
+ riscv_f32ToI32,
+ riscv_f32ToI64,
+ riscv_f32ToUi32,
+ riscv_f32ToUi64,
+ riscv_f32roundToInt,
+ riscv_f64Add,
+ riscv_f64Div,
+ riscv_f64Eq,
+ riscv_f64Le,
+ riscv_f64Le_quiet,
+ riscv_f64Lt,
+ riscv_f64Lt_quiet,
+ riscv_f64Mul,
+ riscv_f64MulAdd,
+ riscv_f64Sqrt,
+ riscv_f64Sub,
+ riscv_f64ToF16,
+ riscv_f64ToF32,
+ riscv_f64ToI32,
+ riscv_f64ToI64,
+ riscv_f64ToUi32,
+ riscv_f64ToUi64,
+ riscv_f64roundToInt,
+ riscv_i32ToF16,
+ riscv_i32ToF32,
+ riscv_i32ToF64,
+ riscv_i64ToF16,
+ riscv_i64ToF32,
+ riscv_i64ToF64,
+ riscv_ui32ToF16,
+ riscv_ui32ToF32,
+ riscv_ui32ToF64,
+ riscv_ui64ToF16,
+ riscv_ui64ToF32,
+ riscv_ui64ToF64,
+ sys_enable_experimental_extensions]
+SpinalLean.Riscv.execute_addw_x3
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: [cancel_reservation,
+ get_16_random_bits,
+ load_reservation,
+ match_reservation,
+ plat_term_write,
+ riscv_f16Add,
+ riscv_f16Div,
+ riscv_f16Eq,
+ riscv_f16Le,
+ riscv_f16Le_quiet,
+ riscv_f16Lt,
+ riscv_f16Lt_quiet,
+ riscv_f16Mul,
+ riscv_f16MulAdd,
+ riscv_f16Sqrt,
+ riscv_f16Sub,
+ riscv_f16ToF32,
+ riscv_f16ToF64,
+ riscv_f16ToI32,
+ riscv_f16ToI64,
+ riscv_f16ToUi32,
+ riscv_f16ToUi64,
+ riscv_f16roundToInt,
+ riscv_f32Add,
+ riscv_f32Div,
+ riscv_f32Eq,
+ riscv_f32Le,
+ riscv_f32Le_quiet,
+ riscv_f32Lt,
+ riscv_f32Lt_quiet,
+ riscv_f32Mul,
+ riscv_f32MulAdd,
+ riscv_f32Sqrt,
+ riscv_f32Sub,
+ riscv_f32ToBF16,
+ riscv_f32ToF16,
+ riscv_f32ToF64,
+ riscv_f32ToI32,
+ riscv_f32ToI64,
+ riscv_f32ToUi32,
+ riscv_f32ToUi64,
+ riscv_f32roundToInt,
+ riscv_f64Add,
+ riscv_f64Div,
+ riscv_f64Eq,
+ riscv_f64Le,
+ riscv_f64Le_quiet,
+ riscv_f64Lt,
+ riscv_f64Lt_quiet,
+ riscv_f64Mul,
+ riscv_f64MulAdd,
+ riscv_f64Sqrt,
+ riscv_f64Sub,
+ riscv_f64ToF16,
+ riscv_f64ToF32,
+ riscv_f64ToI32,
+ riscv_f64ToI64,
+ riscv_f64ToUi32,
+ riscv_f64ToUi64,
+ riscv_f64roundToInt,
+ riscv_i32ToF16,
+ riscv_i32ToF32,
+ riscv_i32ToF64,
+ riscv_i64ToF16,
+ riscv_i64ToF32,
+ riscv_i64ToF64,
+ riscv_ui32ToF16,
+ riscv_ui32ToF32,
+ riscv_ui32ToF64,
+ riscv_ui64ToF16,
+ riscv_ui64ToF32,
+ riscv_ui64ToF64,
+ sys_enable_experimental_extensions]
+SpinalLean.sailAdd uses generated functions:
+  LeanRV64D.Functions.RETIRE_SUCCESS
+  LeanRV64D.Functions.bool_bit_forwards
+  LeanRV64D.Functions.bool_to_bit
+  LeanRV64D.Functions.encdec_reg_forwards
+  LeanRV64D.Functions.encdec_reg_forwards_matches
+  LeanRV64D.Functions.execute_RTYPE
+  LeanRV64D.Functions.get_config_use_abi_names
+  LeanRV64D.Functions.log2_xlen
+  LeanRV64D.Functions.rX
+  LeanRV64D.Functions.rX_bits
+  LeanRV64D.Functions.reg_abi_name_raw_forwards
+  LeanRV64D.Functions.reg_arch_name_raw_forwards
+  LeanRV64D.Functions.reg_name_forwards
+  LeanRV64D.Functions.regval_from_reg
+  LeanRV64D.Functions.regval_into_reg
+  LeanRV64D.Functions.shift_bits_right_arith
+  LeanRV64D.Functions.to_bits
+  LeanRV64D.Functions.wX
+  LeanRV64D.Functions.wX_bits
+  LeanRV64D.Functions.xreg_full_write_callback
+  LeanRV64D.Functions.xreg_write_callback
+  LeanRV64D.Functions.zero_extend
+  LeanRV64D.Functions.zero_reg
+  LeanRV64D.Functions.zeros
+  LeanRV64D.Functions.zopz0zI_s
+  LeanRV64D.Functions.zopz0zI_u
+SpinalLean.sailAddw uses generated functions:
+  LeanRV64D.Functions.RETIRE_SUCCESS
+  LeanRV64D.Functions.encdec_reg_forwards
+  LeanRV64D.Functions.encdec_reg_forwards_matches
+  LeanRV64D.Functions.execute_RTYPEW
+  LeanRV64D.Functions.get_config_use_abi_names
+  LeanRV64D.Functions.rX
+  LeanRV64D.Functions.rX_bits
+  LeanRV64D.Functions.reg_abi_name_raw_forwards
+  LeanRV64D.Functions.reg_arch_name_raw_forwards
+  LeanRV64D.Functions.reg_name_forwards
+  LeanRV64D.Functions.regval_from_reg
+  LeanRV64D.Functions.regval_into_reg
+  LeanRV64D.Functions.shift_bits_right_arith
+  LeanRV64D.Functions.sign_extend
+  LeanRV64D.Functions.to_bits
+  LeanRV64D.Functions.wX
+  LeanRV64D.Functions.wX_bits
+  LeanRV64D.Functions.xreg_full_write_callback
+  LeanRV64D.Functions.xreg_write_callback
+  LeanRV64D.Functions.zero_extend
+  LeanRV64D.Functions.zero_reg
+  LeanRV64D.Functions.zeros
