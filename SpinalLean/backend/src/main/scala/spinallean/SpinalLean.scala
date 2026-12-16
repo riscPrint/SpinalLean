@@ -3,7 +3,6 @@ package spinallean
 import java.io.File
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.Files
-import java.security.MessageDigest
 
 import spinal.core._
 import spinal.core.internals._
@@ -98,16 +97,7 @@ private[spinallean] final class LeanPhases(options: LeanOptions) {
     override def impl(pc: PhaseContext): Unit = {
       val dir = new File(pc.config.targetDirectory)
       val name = pc.topLevel.definitionName
-      val manifest = new File(dir, name + ".spinallean.json")
-      if (manifest.isFile) {
-        val old = ujson.read(new String(Files.readAllBytes(manifest.toPath), UTF_8))
-        if (Set(SpinalLean.schema, SpinalLean.sequentialSchema)(old("schema").str) && old("top").str == name && old("status").str == "GENERATED") {
-          Files.delete(manifest.toPath)
-          for ((key, file) <- Seq("lean" -> new File(dir, name + ".lean"), "rtl" -> new File(printer.targetPath))
-               if file.isFile && old(key)("file").str == file.getName && old(key)("sha256").str == Manifest.sha256(file))
-            Files.delete(file.toPath)
-        }
-      }
+      ManifestWriter.invalidate(dir, name, new File(printer.targetPath))
     }
   }
 
@@ -125,7 +115,7 @@ private[spinallean] final class LeanPhases(options: LeanOptions) {
       Seq(leanFile, rtlFile, manifestFile).foreach(f => Files.deleteIfExists(f.toPath))
       try design = new Translator(options.namespace, provenance).design(top)
       catch {
-        case e: UnsupportedDesignException => write(manifestFile, Manifest.unsupported(top.definitionName, e.problems)); throw e
+        case e: UnsupportedDesignException => write(manifestFile, ManifestWriter.unsupported(top.definitionName, e.problems)); throw e
       }
     }
   }
@@ -133,7 +123,7 @@ private[spinallean] final class LeanPhases(options: LeanOptions) {
   object Seal extends PhaseMisc {
     override def impl(pc: PhaseContext): Unit = {
       write(leanFile, LeanPrinter(design))
-      write(manifestFile, Manifest.generated(design, options, pc.config, leanFile, rtlFile))
+      write(manifestFile, ManifestWriter.generated(design, pc.config, leanFile, rtlFile))
     }
   }
 
@@ -152,71 +142,5 @@ private object LeanPrinter {
          |set_option linter.unusedVariables false
          |""".stripMargin
     design.modules.map(m => s"\nnamespace ${m.namespace}\n\n${m.text}\nend ${m.namespace}\n").mkString(head, "", "")
-  }
-}
-
-private object Manifest {
-  def sha256(file: File): String =
-    MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file.toPath)).map(b => f"${b & 0xff}%02x").mkString
-
-  private def frames(fs: Seq[SourceFrame]): ujson.Value =
-    ujson.Arr.from(fs.map(f => ujson.Obj("file" -> f.file, "line" -> f.line, "class" -> f.className, "method" -> f.method)))
-
-  private def tool: ujson.Value = ujson.Obj(
-    "backend" -> SpinalLean.version, "spinalhdl" -> spinal.core.Info.version, "spinalhdlRevision" -> spinal.core.Info.gitHash)
-
-  private def render(v: ujson.Value): String = ujson.write(v, indent = 1) + "\n"
-
-  def unsupported(top: String, problems: Seq[Unsupported]): String = render(ujson.Obj(
-    "schema" -> SpinalLean.schema, "status" -> "UNSUPPORTED", "top" -> top, "tool" -> tool,
-    "unsupported" -> ujson.Arr.from(problems.map(p =>
-      ujson.Obj("construct" -> p.construct, "where" -> p.where, "detail" -> p.detail, "source" -> frames(p.source))))))
-
-  def generated(design: LeanDesign, options: LeanOptions, config: SpinalConfig, lean: File, rtl: File): String = {
-    val top = design.top
-    def path(c: Component): String = if (c.parent == null) c.definitionName else path(c.parent) + "/" + c.getName()
-    val m = ujson.Obj(
-      "schema" -> SpinalLean.schema,
-      "status" -> "GENERATED",
-      "top" -> top.component.definitionName,
-      "tool" -> tool,
-      "config" -> ujson.Obj("mode" -> "Verilog", "dontCareGenAsZero" -> config.dontCareGenAsZero,
-        "emitFullComponentBindings" -> config.emitFullComponentBindings, "mergeAsyncProcess" -> config.mergeAsyncProcess,
-        "allowOutOfRangeLiterals" -> config.allowOutOfRangeLiterals, "noAssert" -> config.noAssert),
-      "lean" -> ujson.Obj("file" -> lean.getName, "sha256" -> sha256(lean), "eval" -> s"${top.module.namespace}.eval"),
-      "rtl" -> ujson.Obj("file" -> rtl.getName, "sha256" -> sha256(rtl), "module" -> top.component.definitionName),
-      "ports" -> ujson.Arr.from((top.module.inputs ++ top.module.outputs).map(p => ujson.Obj(
-        "rtl" -> p.rtl, "lean" -> p.lean, "direction" -> (if (p.isInput) "in" else "out"),
-        "type" -> p.tpe.spinal, "width" -> p.tpe.width, "leanType" -> p.tpe.lean, "source" -> frames(p.source)))),
-      "components" -> ujson.Arr.from(design.components.map(e => ujson.Obj(
-        "path" -> path(e.component), "rtlModule" -> e.component.definitionName, "namespace" -> e.module.namespace,
-        "class" -> e.component.getClass.getName,
-        "instances" -> ujson.Arr.from(e.instances.map(i => ujson.Obj("rtl" -> i.rtl, "lean" -> i.lean, "namespace" -> i.module.namespace))),
-        "signals" -> ujson.Arr.from(e.signals.map(s => ujson.Obj(
-          "kind" -> (if (s.isRegister) "register" else if (s.instance.isDefined) "childInput" else "signal"),
-          "instance" -> s.instance.fold[ujson.Value](ujson.Null)(ujson.Str(_)),
-          "rtl" -> s.rtl, "lean" -> s"${if (s.isRegister) "Next" else "Node"}.${s.lean}", "type" -> s.tpe.spinal, "width" -> s.tpe.width,
-          "source" -> frames(s.source), "assignments" -> ujson.Arr.from(s.assignments.map(frames)),
-          "expressions" -> frames(s.expressions))))))),
-      "coverage" -> ujson.Obj.from(design.coverage.toSeq.sorted.map { case (k, n) => k -> ujson.Num(n) }))
-    if (top.module.sequential) {
-      m("schema") = SpinalLean.sequentialSchema
-      for (f <- Seq("step", "next", "stateAt", "observe")) m("lean")(f) = s"${top.module.namespace}.$f"
-      m("sequential") = sequential(design, path)
-    }
-    render(m)
-  }
-
-  private def sequential(design: LeanDesign, path: Component => String): ujson.Value = {
-    def control(x: Option[Control]): ujson.Value =
-      x.fold[ujson.Value](ujson.Null)(k => ujson.Obj("rtl" -> k.rtl, "active" -> (if (k.activeHigh) "high" else "low")))
-    ujson.Obj(
-      "clock" -> ujson.Obj("rtl" -> design.top.module.clock.get, "edge" -> "rising"),
-      "initialState" -> "arbitrary", "outputs" -> "before edge", "priority" -> ujson.Arr("enable", "reset", "data"),
-      "components" -> ujson.Arr.from(design.components.filter(_.module.sequential).map(e => ujson.Obj(
-        "path" -> path(e.component), "clock" -> e.module.clock.get, "state" -> s"${e.module.namespace}.State",
-        "registers" -> ujson.Arr.from(e.module.registers.map(r => ujson.Obj(
-          "rtl" -> r.rtl, "lean" -> r.lean, "type" -> r.tpe.spinal, "width" -> r.tpe.width,
-          "reset" -> control(r.reset), "enable" -> control(r.enable))))))))
   }
 }
