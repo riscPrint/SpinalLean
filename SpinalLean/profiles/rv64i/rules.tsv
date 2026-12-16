@@ -1,0 +1,31 @@
+id	kind	policy	source	status	rule
+RV64I.v1.state	base	required	rv32:41-49,rv64:9-12,intro:358-365	open	Keep PC and 32 XLEN=64 registers. x0 always reads zero. Allow register aliases. Wrap byte addresses modulo 2^64.
+RV64I.v1.length	base	required	intro:447-474,intro:536-542	open	Base only has IALIGN=ILEN=32. Fetch low parcel first. Each 16-bit parcel is little-endian even with big-endian data.
+RV64I.v1.arithmetic	base	no-arithmetic-trap	rv32:258-266,rv64:16-21,rv64:115-129	open	Integer overflow causes no arithmetic exception. Word computations sign-extend bit 31. Use six shift bits for XLEN and five for word shifts.
+RV64I.v1.nop	base	required	rv32:391-399	open	ADDI x0,x0,0 advances PC and applicable counters only.
+RV64I.v1.hints	base	required	rv32:967-996,rv64:169-260	open	Keep defined HINT effects even if the hint is ignored. Include semihosting markers, ADD hints and empty-set FENCE hints. No timing promise.
+RV64I.v1.fence-tso	base	required	rv32:842-858	open	With fm=8 and RW,RW, order load to load/store and store to store. A stronger FENCE RW,RW is legal.
+RV64I.v1.reserved-fence	base	normal-fence	rv32:860-867	open	Ignore rs1 and rd. Treat reserved mode and set combinations as fm=0 with the same predecessor and successor sets.
+RV64I.v1.reserved	encoding	unspecified	rv32:156-163,intro:680-692	open	Absent a specific rule, reserved decode has no required outcome. Record any stricter platform or extension rule separately.
+RV64I.v1.reserved-word-shift	encoding	unspecified	rv64:73-83,rv32:156-163	open	SLLIW, SRLIW and SRAIW patterns with imm[5]=1 are reserved. Do not restore the earlier mandatory exception.
+RV64I.v1.custom	encoding	separate	intro:304-317,rv-32-64g:25-31	open	Custom space differs from reserved space. Identify vendor definitions separately.
+RV64I.v1.illegal	exception	illegal-instruction	intro:505-509,machine:1890-1904	open	After successful fetch, low 16 bits zero or all ILEN bits one are illegal. Base only uses length 32 for both.
+RV64I.v1.target-alignment	exception	instruction-address-misaligned	rv32:134-148,rv32:458-464	open	Check alignment on taken branches and jumps after clearing JALR target bit 0. Fault on the transfer itself. Do not fault on an untaken branch.
+RV64I.v1.fetch-access	exception	instruction-access-fault	intro:394-412,rv32:426-429,machine:1890-1894	open	Check executable access. Attribute a target fetch fault to the target instruction.
+RV64I.v1.load-access	exception	load-access-fault	rv32:669-677,machine:1906-1913	open	Check read rights and width. Keep exceptions and other effects even for rd=x0.
+RV64I.v1.store-access	exception	store-access-fault	intro:404-412,machine:1906-1913	open	Check write rights and width independently of read rights.
+RV64I.v1.load-alignment	exception	eei	rv32:719-745	open	Naturally aligned loads cannot cause load address misaligned. Apply the EEI misalignment rule otherwise.
+RV64I.v1.store-alignment	exception	eei	rv32:719-745	open	Naturally aligned stores cannot cause store address misaligned. Apply the EEI misalignment rule otherwise.
+RV64I.v1.ecall	exception	requested-trap	rv32:904-910,machine:2361-2372,machine:2387-2391	open	ECALL makes a precise request. In the privileged model select the cause by origin mode. Save the instruction PC and exclude normal retirement.
+RV64I.v1.ebreak	exception	requested-trap	rv32:904-913,machine:2375-2391	open	EBREAK requests debug service. In the privileged model raise breakpoint unless debug overrides it. For the exception save the instruction PC and exclude normal retirement.
+RV64I.v1.page-faults	exception	conditional	rv32:426-429,machine:1885-1922	open	With translation, distinguish instruction, load and store page faults from access faults. Attribute target page faults to the target.
+RV64I.v1.start	environment	eei	intro:118-131	open	Fix initial state, hart count, privilege modes, enabled instructions and boot conditions before checking any report.
+RV64I.v1.memory	environment	eei	intro:367-380,intro:394-412,rv32:672-680,rv64:136-137	open	Fix independent instruction and data bytes, sharing, mappings, translation, permissions, access sizes and data byte order. Preserve byte address invariance.
+RV64I.v1.misalignment	environment	eei	rv32:719-745,rv32:770-781	open	Specify invisible support or allow completion, address misaligned or access fault where emulation is unsuitable. Specify contained or fatal handling. Do not assume atomic misaligned completion.
+RV64I.v1.order	environment	eei	intro:427-443,rv32:795-808,rv32:822-830	open	Start with RVWMO. Specify any stronger rules, other harts, devices, I/O classes, side effects and visibility. FENCE does not order arbitrary external signals.
+RV64I.v1.delivery	environment	eei	intro:118-131,intro:586-606,machine:1885-1922	open	Fix trap handling, cause priority, delegation, debug, service ABI and external interrupt schedules. Bind misalignment priority versus page and access faults where applicable.
+RV64I.v1.progress	environment	eei	intro:166-177	open	Fix legal waits, termination and external fairness. Check continuing progress by retirements or traps under the chosen contract.
+RV64I.v1.extensions	option	separate	intro:323-340,rv-32-64g:4-10,rv-32-64g:140-153	open	Exclude M, A, F, D, C, Zicsr and Zifencei from base requirements. Revisit length and alignment when adding compressed instructions.
+RV64I.v1.Ztso	option	separate	ztso-st-ext:1-6,rv32:846-858	open	FENCE.TSO does not select the Ztso memory model.
+RV64I.v1.Zihintpause	option	separate	rv64:225-233,zihintpause:1-5	open	Keep the PAUSE word as a base FENCE hint. Specify Zihintpause separately.
+RV64I.v1.Zihintntl	option	separate	rv64:188-195,zihintntl:1-27	open	Keep ADD x0,x0,x2 through x5 in ADD. Optional NTL.P1, NTL.PALL, NTL.S1 and NTL.ALL give no extension coverage here.
