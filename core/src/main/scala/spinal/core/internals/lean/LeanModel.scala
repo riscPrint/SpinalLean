@@ -1,4 +1,4 @@
-package spinallean
+package spinal.core.internals.lean
 
 import spinal.core.Component
 
@@ -40,7 +40,7 @@ final case class LeanDesign(modules: Seq[LeanModule], components: Seq[Elaborated
 }
 
 /** Allocates Lean identifiers that are unique and never capture a keyword or a generated name. */
-private[spinallean] final class LeanNames(extra: Set[String] = Set.empty) {
+private[lean] final class LeanNames(extra: Set[String] = Set.empty) {
   private val used = scala.collection.mutable.HashSet[String]()
 
   def apply(rtl: String): String = {

@@ -69,7 +69,7 @@ class PhaseTraceSpec extends AnyFunSuite {
     val name = if (moveEarly) "phase-early" else "phase-checked"
     val attached = SpinalLean.attach(TestRun.config(name).copy(removePruned = true))
     // Inspect the installed phase list. Match the nested object by type, independent of JVM names.
-    val translateClass = new LeanPhases(LeanOptions()).Translate.getClass
+    val translateClass = lean.LeanTestAccess.translateClass
     attached.config.phasesInserters += { phases =>
       val translate = phases.find(translateClass.isInstance).get
       val print = phases.indexWhere(_.isInstanceOf[PhaseVerilog])

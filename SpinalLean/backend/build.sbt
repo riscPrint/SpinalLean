@@ -2,17 +2,31 @@ ThisBuild / scalaVersion := "2.13.14"
 ThisBuild / organization := "spinallean"
 ThisBuild / version := "0.1.0-SNAPSHOT"
 
-lazy val spinallean = (project in file("."))
-  .dependsOn(SpinalAxis.projects("core"): _*)
-  .settings(SpinalAxis.settings("core"))
-  .settings(
-    name := "spinallean",
-    libraryDependencies ++= Seq(
-      "com.lihaoyi" %% "ujson" % "3.3.1",
-      "org.scalatest" %% "scalatest" % "3.2.19" % Test
-    ),
-    scalacOptions ++= Seq("-deprecation", "-feature", "-language:reflectiveCalls"),
-    Test / fork := true,
-    Test / javaOptions += "-Xss64m",
-    Test / parallelExecution := false
-  )
+val emitter = "core/src/main/scala/spinal/core/internals/lean"
+
+lazy val spinallean = {
+  SpinalAxis.source.foreach { root =>
+    if (!(root / emitter / "SpinalLean.scala").isFile)
+      sys.error(s"RVW_SPINAL_SOURCE=$root lacks the relocated Lean emitter in $emitter. " +
+        "Use a checkout with the emitter or unset RVW_SPINAL_SOURCE for SpinalHDL 1.15.0.")
+  }
+
+  Project("spinallean", file("."))
+    .dependsOn(SpinalAxis.projects("core"): _*)
+    .settings(SpinalAxis.settings("core"))
+    .settings(
+      name := "spinallean",
+      Compile / unmanagedSourceDirectories ++= {
+        if (SpinalAxis.source.isDefined) Nil
+        else Seq(baseDirectory.value.getParentFile.getParentFile / emitter)
+      },
+      libraryDependencies ++= Seq(
+        "com.lihaoyi" %% "ujson" % "3.3.1" % Test,
+        "org.scalatest" %% "scalatest" % "3.2.19" % Test
+      ),
+      scalacOptions ++= Seq("-deprecation", "-feature", "-language:reflectiveCalls"),
+      Test / fork := true,
+      Test / javaOptions += "-Xss64m",
+      Test / parallelExecution := false
+    )
+}

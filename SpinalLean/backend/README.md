@@ -19,10 +19,29 @@ val a = SpinalLean.attach(config)              // after your own phase inserters
 val r = a.report(a.config.generateVerilog(new Top))
 ```
 
-Add the backend to an sbt build in one of two ways:
+### Build the facade
 
-- Use `ProjectRef(file("<fork>/SpinalLean/backend"), "spinallean")`.
-- Add `src/main/scala` to `Compile / unmanagedSourceDirectories`. Also add the dependencies `ujson` 3.3.1 and, for Scala 2.12, `scala-collection-compat`.
+Use `ProjectRef(file("<fork>/SpinalLean/backend"), "spinallean")` in sbt.
+Leave `RVW_SPINAL_SOURCE` unset for SpinalHDL 1.15.0. Set it to the absolute
+path of a SpinalHDL checkout with the [relocated emitter](../../core/src/main/scala/spinal/core/internals/lean/)
+to build against source. Restart sbt after changing the variable.
+
+For a build that already supplies SpinalHDL core and its matching IDSL compiler
+plugin, use these unmanaged sources instead of the project reference.
+
+```scala
+val fork = file("<fork>")
+Compile / unmanagedSourceDirectories += fork / "SpinalLean/backend/src/main/scala"
+
+// Add this line only for the released SpinalHDL 1.15.0 jars.
+Compile / unmanagedSourceDirectories += fork / "core/src/main/scala/spinal/core/internals/lean"
+```
+
+On the source axis, depend on the checkout's `core` project. It already
+compiles the emitter. Adding the second directory would duplicate those
+classes. A checkout from before the move cannot supply them. Recompile
+clients after the move. The `spinallean` aliases preserve Scala source use.
+Only the backend tests need `ujson`.
 
 The generated Lean imports nothing. Generation does not need Lean. Compile with the toolchain in [lean-toolchain](lean-toolchain):
 
@@ -114,7 +133,7 @@ A test checks that the RTL is byte-identical to the output of SpinalHDL alone.
 
 ## Supported constructs
 
-[Support.scala](src/main/scala/spinallean/Support.scala) holds the exact list. The translator checks the exact compiler class, so an operator subclass is refused. A test fails if a listed construct was not compared with the RTL.
+[Support.scala](../../core/src/main/scala/spinal/core/internals/lean/Support.scala) holds the exact list. The translator checks the exact compiler class, so an operator subclass is refused. A test fails if a listed construct was not compared with the RTL.
 
 | M1 item | Support |
 |---|---|
