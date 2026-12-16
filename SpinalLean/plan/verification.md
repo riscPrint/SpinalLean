@@ -38,7 +38,11 @@ Use [the work rules](../WORK.md) and [processor contract](../contracts/processor
 | P5b | P5a | profiles/add/decode/ | lean | Prove the exact ADD encoding, indices and operand order reach the expected generated instruction for the chosen configuration | Decode SUB as ADD |
 | P5c | P5a | profiles/add/dispatch/ | lean | Prove the selected generated dispatch branch equals the ADD clause under the slice preconditions. Audit its actual axioms | Invoke a different clause or add an exception assumption |
 | P5u | P5a | profiles/add/parameters/ | lean | Rebuild the two generated roots with explicit function parameters for external operations. Check specialization to each original in the kernel on both Lean versions. Audit both dependency lists separately | Retain a hidden external or exchange two parameters of the same type |
-| P5 | P5b P5c P5u | profiles/add/export/ | lean | Rebuild and replay a separate approved export connecting decode to dispatch. Check reference identity and all retained dependencies independently. Keep unresolved dependencies open | Substitute a handwritten addition or change the interpreter |
+| P5t | P5a | profiles/add/transport/ | lean | Check the P5a model changes in Lean. Account for every declaration. Record proofs, unsupported families and toolchain dependencies separately | Count a recursion limit as a pass or omit a changed definition |
+| P5d | P5b P5u | profiles/add/openDecode/ | lean | Prove P5b for the P5u decoder for every setting of its external function. Cover the whole word mask and all four hints on both Lean versions | Fix an experimental flag or restrict the source registers |
+| P5j | P5d P5c | profiles/add/composition/ | lean | Compose the open decoder and dispatcher with one consistent parameter assignment and the pinned interpreter. Include ADD and all four hints. Prove the original specialization separately | Use different settings in decode and dispatch or drop a hint |
+| P5e | P5j | profiles/add/replay/ | lean | Replay the open reference terms independently from a clean export. Check all dependencies and exact statements. Validate the separate links to the originals without adding them to the open export | Hide an external axiom or a changed link under the correct name |
+| P5 | P5b P5c P5u P5t P5e | profiles/add/export/ | lean | Rebuild and replay a separate approved export connecting decode to dispatch. Check reference identity and all retained dependencies independently. Keep unresolved dependencies open | Substitute a handwritten addition or change the interpreter |
 
 The [import audit](results/P5a/review.md) found 73 external declarations
 in the generated dispatcher. P5u tests whether they can be passed as
@@ -47,6 +51,23 @@ decoder is insufficient. The recipient must reconstruct the reference from
 pinned inputs. The original specialization check still names the original
 external functions. Never erase them from an axiom report. If the exact
 reference cannot be justified under the approved rules, P5 stays open.
+
+P5t runs independently of the theorem construction. The P5a inventory
+contains 704 changed definitions, six changed theorem statements and
+17 declarations that occur on only one side. A text comparison alone
+gives no semantic result. Separate verified changes from unresolved
+changes. Register follow-up tasks for any remaining families before P5.
+Keep the toolchain assumptions visible.
+
+For P5d and P5j, the starting state contains machine privilege and a
+defined `mseccfg` of arbitrary value. V2 must establish and preserve
+these entries. Keep the P0 instruction image independent of the DUT.
+Use the same `sys_enable_experimental_extensions` input in both roots.
+P5j can expose the selected Sail clauses as computations without
+proving all their state effects. V2 owns the continuing PC and GPR
+relation. P5e must report the open terms and the specialization
+dependencies separately. An independent check of a candidate export
+does not approve a new reference pin or change the Rocket v1 checker.
 
 ## Event semantics and the first conditional proof
 
