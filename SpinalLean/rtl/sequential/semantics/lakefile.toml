@@ -1,0 +1,10 @@
+name = "Dff"
+version = "0.1.0"
+defaultTargets = ["Dff", "Examples"]
+
+[[lean_lib]]
+name = "Dff"
+
+[[lean_lib]]
+name = "Examples"
+roots = ["Pair", "Examples"]
