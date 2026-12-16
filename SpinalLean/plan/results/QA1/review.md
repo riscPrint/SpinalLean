@@ -79,4 +79,6 @@ copy, change `runLean(report, vs)` in `Equivalence.check` to
 under the build lock. Before the fix, `zip` ignored the missing column.
 The new check rejects it with `a vector has missing or extra output values`.
 The unmodified comparison passes. A separate regression checks short
-and long rows from either runner and from both at once.
+and long rows from either runner and from both at once. With that test,
+all 121 tests passed on the release and source builds with Scala 2.13.14
+at `0c65e2e283d42cb5bb0ce7e2a8b847e181019d92`.

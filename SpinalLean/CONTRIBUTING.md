@@ -12,7 +12,8 @@ Run these from the fork root in a Bash shell. Select the applicable lines. Insta
 
 ```sh
 python3 -B scripts/spinallean-smoke.py
-(cd SpinalLean/backend && ../../scripts/with-lock.sh boom sbt -batch test)
+(unset RVW_SPINAL_SOURCE; cd SpinalLean/backend && ../../scripts/with-lock.sh boom sbt -batch '++2.13.14!' test)
+(export RVW_SPINAL_SOURCE="$PWD"; cd SpinalLean/backend && ../../scripts/with-lock.sh boom sbt -batch '++2.13.14!' test)
 (cd SpinalLean/rtl && ../../scripts/with-lock.sh boom python3 -m pytest tests)
 (cd SpinalLean/checker && ../../scripts/with-lock.sh boom bash -ec 'lake build && python3 -m unittest discover -s tests')
 scripts/with-lock.sh boom SpinalLean/riscv/scripts/check.sh
