@@ -1,0 +1,10 @@
+name = "RvfiBuffer"
+version = "0.1.0"
+defaultTargets = ["RvfiBuffer"]
+
+[[require]]
+name = "RvfiLanes"
+path = "../lanes"
+
+[[lean_lib]]
+name = "RvfiBuffer"
