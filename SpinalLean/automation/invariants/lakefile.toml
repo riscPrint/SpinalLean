@@ -1,0 +1,10 @@
+name = "Invariants"
+version = "0.1.0"
+defaultTargets = ["Invariants", "CounterProof"]
+
+[[lean_lib]]
+name = "Invariants"
+
+[[lean_lib]]
+name = "CounterProof"
+roots = ["Counter", "CounterProof"]
