@@ -16,9 +16,12 @@ Use [the work rules](../WORK.md) and [processor contract](../contracts/processor
 | C1s | C0 | rtl/sequential/lower/ | rtl | Independently lower the emitted counter and its synchronous reset and enable. Check the exact source, ports, hashes and allowed cells. Reject initial values and unknown bits | Swap the enable polarity or allow an unrecognized cell |
 | C4 | C1s | rtl/sequential/counter/ | rtl | Prove the backend and RTL counter agree for every state and input. Check initial relation and step | Swap reset and enable priority |
 | S1 | - | proposals/sub-v2/ | spec | Freeze separate SUB and SUBW claims, controls, pins and reviewed theorem types. Keep v1 intact | Accept swapped operands or zero extension |
-| S1a | S1 | integration/sub-v2/model/ | lean | Prove both model outputs equal the generated subtraction clauses on the pinned ALU | Swap inputs in the adapter |
-| S1b | S1 | integration/sub-v2/rtl/ | rtl | Prove both independently lowered ALU outputs match model controls for subtraction | Break borrow across bit 32 |
-| S2 | S1a S1b | integration/sub-v2/replay/ | rtl | Reconstruct both claims in a separate recipient replay and check both faults. Preserve Rocket v1 replay | Reuse a v1 package as subtraction evidence |
+| S1r | S1 | integration/sub-v2/reference/ | lean | Rebuild the two total and two partial subtraction roots from the pinned sources. Compare terms, audit dependencies, reproduce the target export and record its candidate digest separately | Supply the ADD export or omit SUBW |
+| S1a | S1r | integration/sub-v2/model/ | lean | Prove the four S1 semantics and model goals against the regenerated subtraction sources and the pinned ALU | Swap inputs in the adapter |
+| S1b | S1 | integration/sub-v2/rtl/ | rtl | Verify the S1 physical map digest before lowering. Prove both independently lowered outputs match the pinned model. Show that losing the borrow into bit 32 breaks SUB and preserves SUBW | Swap equal-width ports or accept the faulty SUB |
+| S1f | S1 | integration/sub-v2/faults/ | rtl | Generate a separate input-swap RTL fault. Reproduce both negative source and netlist pairs from the stored inputs. Give each its own v2 provenance and concrete distinguishing operands | Label a production netlist as the swapped target |
+| S1p | S1r S1f S1b | integration/sub-v2/recipient/ | rtl | Prepare and test a separate recipient profile in an isolated checker build. Bind the request, S1 map digest, definitions, export and each RTL and netlist pair. Require separate review before use. Keep v1 and approved pins unchanged | Take a digest from the producer, reuse v1 provenance or substitute the binding |
+| S2 | S1a S1b S1p | integration/sub-v2/replay/ | rtl | Use the independently reviewed profile. Reconstruct all six types and both compositions in an offline recipient replay with fresh v2 provenance. Check both RTL faults and preserve Rocket v1 replay | Reuse a v1 package as subtraction evidence |
 
 ## Library front end and profile
 
