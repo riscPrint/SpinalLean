@@ -39,6 +39,8 @@ python3 -B scripts/spinallean_tasks.py scope QA4 --base af47fbe6967b28998c458e48
 git diff --check af47fbe6967b28998c458e4884a48554392bd33c
 ```
 
+The host was macOS 27.2.1 on arm64. The runs used Temurin 21.0.13, Lean 4.36.0 and Verilator 5.049 devel (v5.048-26-g25d4827bd, modified).
+
 The three tests passed on each of the four combinations. The release
 was SpinalHDL 1.15.0. Each of the two runners produced 512 eight-bit
 rows, with 64 distinct traces for each schedule. The held-bit fault was
