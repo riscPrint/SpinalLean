@@ -1,0 +1,19 @@
+'SpinalLean.RVFI.Add.Recurrent.ready' does not depend on any axioms
+'SpinalLean.RVFI.Add.Recurrent.nextEvent' does not depend on any axioms
+'SpinalLean.RVFI.Add.Recurrent.complete' does not depend on any axioms
+'SpinalLean.RVFI.Add.Recurrent.repeat_of_progress' does not depend on any axioms
+'SpinalLean.RVFI.Add.Recurrent.recurrent' does not depend on any axioms
+'SpinalLean.RVFI.Add.Recurrent.Witness.readiness' does not depend on any axioms
+'SpinalLean.RVFI.Add.Recurrent.Witness.retirement' does not depend on any axioms
+'SpinalLean.RVFI.Add.Recurrent.Tests.fair' does not depend on any axioms
+'SpinalLean.RVFI.Add.Recurrent.Tests.counts' does not depend on any axioms
+'SpinalLean.RVFI.Add.Recurrent.Tests.run' does not depend on any axioms
+'SpinalLean.RVFI.Add.Recurrent.Tests.safe' does not depend on any axioms
+'SpinalLean.RVFI.Add.Recurrent.Tests.first_event' does not depend on any axioms
+'SpinalLean.RVFI.Add.Recurrent.Tests.positive' does not depend on any axioms
+'SpinalLean.RVFI.Add.Recurrent.Tests.later_order' does not depend on any axioms
+'SpinalLean.RVFI.Add.Recurrent.Tests.stalled' does not depend on any axioms
+'SpinalLean.RVFI.Add.Recurrent.Tests.reject_stall' does not depend on any axioms
+PASS both machines retire order 0 on edge 1 with x1 = 16
+PASS wait on 2, accept on 3, grant on 4 and retire order 1 on 6 with x1 = 25
+REJECT permanent refusal after order 0 by stalled and reject_stall
