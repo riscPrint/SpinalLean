@@ -58,3 +58,22 @@ Repeat IR2, ArtifactSpec and StrictnessSpec. Compare identical children
 and a width mutant in both modes. Test stale outputs, a throwing generator,
 a failing sink and a swapped RTL file. Confirm v1 Rocket bytes and unchanged
 plain Verilog, SystemVerilog and VHDL output before integration.
+
+## Integrator checks
+
+Opus independently reviewed revision `5ee287825` against both builds,
+the printer and the existing clients. The review found no blocking issue.
+The proposal now states the compatibility requirements for the RVFI
+validator, unmanaged sources and a source checkout before N4.
+
+The integrator reran all nine probes and all three compiler rejection
+pairs. On the unmodified parent revision sbt compiled core and lib, and
+Mill 1.1.0 compiled core, on Scala 2.12.18 and 2.13.12.
+
+For a separate type check, the integrator put the four proposed methods
+inside the real SpinalConfig in a disposable source copy. Each body was
+`???`. The proposed types used an empty LeanDesign class. The public
+example compiled in a separate package with the real compiler plugin
+on both Scala versions under both build systems. This establishes that
+the proposed declarations and client type check. None of these checks
+runs a native emitter.

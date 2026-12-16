@@ -1,6 +1,6 @@
 # N1. Native Lean generation
 
-Design for review against `fc1bec5da816c0bcd32b2bdce3626e26700819c9`.
+Reviewed API contract against `fc1bec5da816c0bcd32b2bdce3626e26700819c9`.
 The [compiler contract](../../contracts/compiler.md) and the
 [IR2 trace](../../plan/results/IR2/review.md) constrain this proposal.
 One checked elaboration supplies every requested artifact. A second evaluation
@@ -238,7 +238,12 @@ makes no proof claim.
    add only the shared relocated Scala files as unmanaged sources. Put
    native boot wiring in `Spinal.scala` and `Phase.scala`, outside that set.
    With `RVW_SPINAL_SOURCE` use the core project alone for those classes.
-   Never compile both copies. Use package object type aliases and companion
+   Never compile both copies. After N4 the source axis requires core with
+   the relocated package. Fail early with a diagnostic if it is absent.
+   In N4 update the unmanaged-source recipe in the backend README. A
+   release build also needs the relocated source directory. A native
+   source build must obtain those classes only from core.
+    Use package object type aliases and companion
    vals in `spinallean` for moved public model types, options, paired report,
    attachment and diagnostics where applicable. Keep a narrow public
    bridge for v1 attachment. Update package-private tests such as
@@ -274,6 +279,9 @@ makes no proof claim.
    imported implicit class, including the curried options call. Existing
    untyped code that only reads `.lean` can silently lose RTL. Require
    explicit pairing even if no caller reads `.rtl`.
+   [The RVFI validator](../../rvfi/check.py) accepts only sequential v1.
+   RV1a must use explicit v1 generation for this validator until a
+   separate reviewed change adds v2. Never relabel a v2 manifest as v1.
 
 | Receiver with facade import | `generateLean` | `generateLeanWithVerilog` |
 |---|---|---|
