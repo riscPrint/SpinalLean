@@ -1,0 +1,8 @@
+'SpinalLean.RVFI.valid_append' does not depend on any axioms
+'SpinalLean.RVFI.reject_order' does not depend on any axioms
+'SpinalLean.RVFI.valid_exact' does not depend on any axioms
+'SpinalLean.RVFI.stall' does not depend on any axioms
+'SpinalLean.RVFI.reset' does not depend on any axioms
+'SpinalLean.RVFI.invalid_irrelevant' does not depend on any axioms
+'SpinalLean.RVFI.Tests.refute_consume' does not depend on any axioms
+'SpinalLean.RVFI.Tests.refute_drop' does not depend on any axioms

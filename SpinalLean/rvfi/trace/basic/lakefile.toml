@@ -1,0 +1,6 @@
+name = "RvfiTrace"
+version = "0.1.0"
+defaultTargets = ["RvfiTrace"]
+
+[[lean_lib]]
+name = "RvfiTrace"
