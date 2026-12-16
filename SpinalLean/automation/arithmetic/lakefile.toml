@@ -1,0 +1,19 @@
+name = "Arithmetic"
+version = "0.1.0"
+defaultTargets = ["Arithmetic", "Examples"]
+
+[[require]]
+name = "HardwareEq"
+path = "../goals"
+
+# Compile just the two fixture inputs, without the checker's hand-written proofs.
+[[lean_lib]]
+name = "FixtureInputs"
+srcDir = "../../checker/fixtures/lean"
+roots = ["Model", "Reference"]
+
+[[lean_lib]]
+name = "Arithmetic"
+
+[[lean_lib]]
+name = "Examples"
