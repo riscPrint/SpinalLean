@@ -38,5 +38,9 @@
   "N3": {
     "commit": "a2a5b5c7ab80b58153962be97e3cbb19acdbd5bf",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "RV2a": {
+    "commit": "4f10b8679f1c77e14b35eaee195b91ebc8ea151e",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }
