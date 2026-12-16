@@ -27,6 +27,12 @@ def fixtures(dst, rev, scala, old=None):
     backend = dst / BACKEND
     suite = "testOnly spinallean.ByteSurvey spinallean.StrictnessSpec spinallean.ArtifactSpec"
     spec = backend / "src/test/scala/spinallean"
+    # v1 records Scala call sites. Keep the two suites and their designs
+    # fixed across revisions, including their line numbers and API calls.
+    # Run current callers separately in the normal backend matrix.
+    for filename in ("ArtifactSpec.scala", "StrictnessSpec.scala", "Designs.scala", "SequentialDesigns.scala"):
+        path = spec / filename
+        path.write_bytes(subprocess.check_output(["git", "show", f"{BASE}:{path.relative_to(dst)}"]))
     shutil.copy(HERE / "ByteSurvey.scala", spec)
     if old:
         shutil.copy(HERE / "OldSurvey.scala", spec)
@@ -57,6 +63,8 @@ def records(folder):
         results[path.relative_to(folder)] = raw
     if sum(p.parts[0].startswith("v1case") for p in results) != 40:
         raise SystemExit("Missing v1 fixture")
+    if len(results) != 79:
+        raise SystemExit(f"Expected the 79 historical manifests, found {len(results)}")
     print(counts)
     return results
 

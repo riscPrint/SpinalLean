@@ -198,7 +198,11 @@ python3 -B SpinalLean/plan/results/N2/compare.py
 
 [The runner](compare.py) builds both committed source sets in temporary
 directories against SpinalHDL 1.15.0. It checks the manifest bytes and
-the digests of the files they name. [ByteSurvey](ByteSurvey.scala) adds
+the digests of the files they name. It uses the baseline `ArtifactSpec`,
+`StrictnessSpec`, `Designs` and `SequentialDesigns` files on both sides.
+The call sites are inputs because the manifest records source locations.
+Changing a test can move a call and change the recorded location. The
+current backend suite also runs the current callers on both axes. [ByteSurvey](ByteSurvey.scala) adds
 40 cases with varied frame depths and filenames. Its random designs
 use seed `30300 + id` with 36 nodes. [OldSurvey](OldSurvey.scala) copies
 those earlier files, changes either one artifact or neither and forces
