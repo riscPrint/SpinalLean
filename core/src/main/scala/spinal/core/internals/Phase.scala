@@ -3541,7 +3541,23 @@ object SpinalVerilogBoot{
     }
   }
 
-  def singleShot[T <: Component](config: SpinalConfig)(gen : => T): SpinalReport[T] = ScopeProperty.sandbox{
+  def singleShot[T <: Component](config: SpinalConfig)(gen : => T): SpinalReport[T] = {
+    runChecked(config)(gen) { (pc, phases, report) =>
+      phases += new PhaseDummy(SpinalProgress(s"Generate Verilog to ${config.targetDirectory}"))
+      phases += new PhaseVerilog(pc, report)
+      for(inserter <- config.phasesInserters){
+        inserter(phases)
+      }
+    }
+  }
+
+  /** Build the phase list through PhaseGetInfoRTL and run it once in a fresh sandbox.
+    * Before elaboration the caller adds its output phases and applies its phase inserters.
+    * Only PhaseCreateComponent evaluates gen. Retry policy belongs to apply.
+    */
+  private[core] def runChecked[T <: Component](config: SpinalConfig)(gen: => T)(
+      configure: (PhaseContext, ArrayBuffer[Phase], SpinalReport[T]) => Unit
+  ): SpinalReport[T] = ScopeProperty.sandbox{
     val pc = new PhaseContext(config)
     pc.globalData.phaseContext = pc
     pc.globalData.anonymSignalPrefix = if(config.anonymSignalPrefix == null) "_zz" else config.anonymSignalPrefix
@@ -3600,15 +3616,9 @@ object SpinalVerilogBoot{
 
     phases += new PhaseGetInfoRTL(prunedSignals, unusedSignals, counterRegister, blackboxesSourcesPaths)(pc)
 
-    phases += new PhaseDummy(SpinalProgress(s"Generate Verilog to ${config.targetDirectory}"))
-
     val report = new SpinalReport[T]()
     report.globalData = pc.globalData
-    phases += new PhaseVerilog(pc, report)
-
-    for(inserter <-config.phasesInserters){
-      inserter(phases)
-    }
+    configure(pc, phases, report)
 
     for(phase <- phases){
       if(config.verbose) SpinalProgress(s"${phase.getClass.getSimpleName}")
