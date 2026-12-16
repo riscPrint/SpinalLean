@@ -1,0 +1,16 @@
+some [(0, false), (1, false), (2, true), (3, false)]
+some 43
+41
+'SpinalLean.RVFI.Buffer.startup' does not depend on any axioms
+'SpinalLean.RVFI.Buffer.tick_safe' depends on axioms: [propext]
+'SpinalLean.RVFI.Buffer.prefix_safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Buffer.complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Buffer.deadline' depends on axioms: [propext]
+'SpinalLean.RVFI.Buffer.persistent_gap' does not depend on any axioms
+'SpinalLean.RVFI.Buffer.full_overflow' depends on axioms: [propext]
+'SpinalLean.RVFI.Buffer.reject_stale' does not depend on any axioms
+'SpinalLean.RVFI.Buffer.reject_unfinished' does not depend on any axioms
+'SpinalLean.RVFI.Buffer.Tests.overflow_fault' does not depend on any axioms
+'SpinalLean.RVFI.Buffer.Tests.timeout_fault' does not depend on any axioms
+'SpinalLean.RVFI.Buffer.Tests.reordered' does not depend on any axioms
+'SpinalLean.RVFI.Buffer.Tests.refute_arrival' depends on axioms: [propext]
