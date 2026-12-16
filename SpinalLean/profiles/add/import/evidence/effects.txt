@@ -1,0 +1,7 @@
+effects LeanRV64D.Functions.ext_decode: [Sail.ArchSem.PreSail.instMonadExceptOfErrorPreSailM Sail.ArchSem.PreSail.instMonadExceptOfErrorPreSailM.tryCatch Sail.ArchSem.PreSail.readReg Sail.ArchSem.PreSail.sailThrow Sail.ArchSem.PreSail.sail_assert]
+effects LeanRV64D.Functions.execute: [Sail.ArchSem.PreSail.PreSailME.run Sail.ArchSem.PreSail.PreSailME.throw Sail.ArchSem.PreSail.choose_fin Sail.ArchSem.PreSail.instMonadExceptOfErrorPreSailM Sail.ArchSem.PreSail.instMonadExceptOfErrorPreSailM.tryCatch Sail.ArchSem.PreSail.instMonadLiftPreSailMPreSailME Sail.ArchSem.PreSail.instMonadLiftPreSailMPreSailME.lift Sail.ArchSem.PreSail.readReg Sail.ArchSem.PreSail.sailThrow Sail.ArchSem.PreSail.sail_assert Sail.ArchSem.PreSail.sail_barrier Sail.ArchSem.PreSail.sail_mem_address_announce Sail.ArchSem.PreSail.sail_mem_read Sail.ArchSem.PreSail.sail_mem_write Sail.ArchSem.PreSail.undefined_bitvector Sail.ArchSem.PreSail.undefined_vector Sail.ArchSem.PreSail.unwrapValue Sail.ArchSem.PreSail.writeReg]
+effects LeanRV64D.Functions.execute_RTYPE: [Sail.ArchSem.PreSail.instMonadExceptOfErrorPreSailM Sail.ArchSem.PreSail.instMonadExceptOfErrorPreSailM.tryCatch Sail.ArchSem.PreSail.readReg Sail.ArchSem.PreSail.sail_assert Sail.ArchSem.PreSail.writeReg]
+effects LeanRV64D.Functions.execute_NTL: []
+effects SpinalLean.P5a.preparePC: [Sail.ArchSem.PreSail.readReg Sail.ArchSem.PreSail.writeReg]
+effects LeanRV64D.Functions.tick_pc: [Sail.ArchSem.PreSail.readReg Sail.ArchSem.PreSail.writeReg]
+effects SpinalLean.Riscv.run: []
