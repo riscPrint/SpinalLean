@@ -1,0 +1,11 @@
+name = "AddStart"
+version = "0.1.0"
+defaultTargets = ["AddStart"]
+
+[[require]]
+name = "AddInterface"
+path = "../interface"
+
+[[lean_lib]]
+name = "AddStart"
+globs = ["AddStart", "AddStart.+"]
