@@ -18,7 +18,7 @@ SpinalLean aims to make Lean a native SpinalHDL output for any digital design. T
 
 ## Setup
 
-From the fork root, check the repository and exercise the RVFI binding and ADD retirement examples with Python 3.11 or later. This needs no network, Lean or hardware tools.
+From the fork root, check the repository and the RVA23 index. Run the RVFI binding and ADD retirement examples with Python 3.11 or later. This needs no network, Lean or hardware tools.
 
 ```sh
 python3 -B scripts/spinallean-smoke.py

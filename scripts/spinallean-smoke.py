@@ -52,7 +52,8 @@ for result, case in (("accepted", "correct"), ("rejected", "mutant")):
 for args in (["-m", "unittest", "discover"], ["check.py", "--top", "Demo", "--lanes", "1",
              "--binding", "example.json", "--manifest", "example.manifest.json"]):
     subprocess.run([sys.executable, "-B", *args], cwd=sl / "rvfi", check=True)
-subprocess.run([sys.executable, "-B", "-m", "unittest", "SpinalLean.proposals.rv32.test_rv32"],
+subprocess.run([sys.executable, "-B", "-m", "unittest", "SpinalLean.proposals.rv32.test_rv32",
+                "SpinalLean.profiles.rva23.index.test_index"],
                cwd=root, check=True)
 subprocess.run([sys.executable, "-B", "-m", "SpinalLean.profiles.add.examples"], cwd=root, check=True)
 print("Repository checks passed. No proof replayed.")
