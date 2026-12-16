@@ -142,5 +142,9 @@
   "P5d": {
     "commit": "3558830c9cd7962fe24f63698013cfe918017003",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "P2": {
+    "commit": "da38c19f2bb21a8e3013fd63f2b9a1fdd2e0a26b",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }
