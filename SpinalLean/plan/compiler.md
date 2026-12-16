@@ -28,9 +28,34 @@ Read [the compiler map](../COMPILER.md) and [common acceptance rules](../WORK.md
 | N4a | N4 | proposals/native/remap/ @planner @plannerTests | spec | Integrator remaps the active write paths at relocation. Compare expanded paths for one helper and one translator task against the moved sources | Keep a second editable translator |
 | N4b | N4a | core/src/main/scala/spinal/core/internals/Phase.scala | native | Extract the shared checked phase sequence. Compare the original and new phase order for Verilog and SystemVerilog | Drop clock crossing checks |
 | N4c | N4a | backend/ core/src/main/scala/spinal/core/internals/lean/ | native | Introduce an explicit generateLeanWithVerilog facade and migrate paired test callers on both axes. Preserve old release behavior and pinned fixtures | A paired caller loses report.rtl |
-| N5 | N4b N4c | core/src/main/scala/spinal/core/Spinal.scala core/src/main/scala/spinal/core/internals/Phase.scala core/src/main/scala/spinal/core/internals/lean/ | native | Wire native SpinalConfig.generateLean to the shared phases. Emit Lean only without Lean installed | Require a Verilog file or run the generator twice |
+| N5g | N4c | @src/NativeSnapshot.scala @Translator @LeanModel @src/LeanPrinter.scala | emit | Capture per-instance paths, ports and sources at the checked boundary before code sharing. Retain component and port identities for N6. Preserve v1 output | Give two identical children the first child's port sources or share state slots |
+| N5s | N4c | @src/NativeOutputs.scala | unit | Stage native artifact bytes and publish the manifest last. Validate local paths and prior hashes before removal. Exercise retries and cleanup with a test manifest reader | Delete a modified or foreign file, follow a symlink or expose success after a failed publish |
+| N5m | N5g N5s | @src/NativeManifest.scala @src/ManifestWriter.scala @src/ManifestJson.scala | emit | Write and read strict standalone v2 success and refusal manifests from actual snapshots. Connect them to the N5s storage checks. Preserve v1 bytes and reader behavior | Accept a duplicate ownership key, paired file, incorrect state schema or v1 result in place of standalone v2 |
+| N5 | N4b N4c N5m | core/src/main/scala/spinal/core/Spinal.scala core/src/main/scala/spinal/core/internals/Phase.scala core/src/main/scala/spinal/core/internals/lean/ | native | Wire native SpinalConfig.generateLean to the shared phases. Emit Lean only without Lean installed | Require a Verilog file or run the generator twice |
 | N6 | N5 | core/src/main/scala/spinal/core/internals/lean/ core/src/main/scala/spinal/core/Spinal.scala core/src/main/scala/spinal/core/internals/Phase.scala | native | Expose opt-in paired output and bind both artifact hashes after final naming | Pair artifacts from different elaborations |
 | N7 | N6 | proposals/upstream/ | native | Record root sbt and Mill builds plus existing VHDL and Verilog regression results. Prepare upstream review diff | Change unrelated default output or add proof dependencies to core |
+
+### Native implementation boundaries
+
+[N1](../proposals/native/README.md) sets the API, metadata and failure rules.
+N5g and N5s can run in parallel. N5m connects their private interfaces.
+N5 owns the compiler entry point, options, phase checks and end-to-end tests.
+Keep the public API unchanged until N5. Leave final Verilog identity checks
+and paired v2 output to N6. Keep new helpers inside the core Lean package.
+Release tests must still compile without native members.
+
+- N5g captures each component's sources and allocated names during translation.
+  The shared Lean body must not determine another instance's source locations.
+  Use distinct parent paths even when the children share code.
+- N5s owns files only. Derive paths from the selected directory, top and
+  optional RTL basename. An internal reader checks previous manifest bytes
+  for those inputs and returns the expected digests or a diagnostic status.
+  Test that boundary with a local stub. A malformed or mismatched result
+  must stop the operation before deletion. A standalone run ignores RTL.
+- N5m supplies the reader and the standalone v2 writer. Reuse the JSON
+  support where possible. Keep strict native rules separate from v1.
+  Test with real combinational and registered designs. Compare the stored
+  Lean files with a paired v1 run. Validate each digest against the file.
 
 ## Hierarchy, control and values
 
