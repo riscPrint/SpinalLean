@@ -25,7 +25,8 @@ Use [the work rules](../WORK.md) and [processor contract](../contracts/processor
 | ID | Needs | Write | Suite | Deliverable and positive check | Negative control |
 |---|---|---|---|---|---|
 | RV1 | - | @lib/binding/ | lib | Serialize the explicit RV64 map with Scala standard library only. Use a synthetic two-channel manifest. Round-trip two lanes through the Python validator | Omit one field or infer a missing channel |
-| RV1a | RV1 N6 | @lib/binding/ | lib | Bind a real two-lane Bundle to final names and widths from the same elaboration | Change one direction or reuse another top |
+| RV1v2 | RV1 N6 | rvfi/check.py rvfi/v2/ | bind | Check explicit maps against a native paired sequential v2 manifest. Check run identity and both artifacts separately from legacy v1. Keep STRUCTURE_ONLY | Accept a standalone run, stale identity, renamed port or mismatched artifact |
+| RV1a | RV1 RV1v2 N6 | @lib/binding/ | lib | Bind a real two-lane Bundle to final names and widths from the same elaboration and validate the paired v2 result | Change one direction or reuse another top |
 | RV1b | RV1 | proposals/rv32/ | spec | Specify an RV32 schema with explicit XLEN and a 64-bit order counter. Check fixture widths | Truncate order or reuse RV64 register data |
 | API1 | RV1a | @lib/api/ | lib | Compile the proposed explicit call against a demo Bundle. Return unsupported until proof replay exists | Accept missing RVFI, wrong width or a success on generation |
 | P0 | - | profiles/add/ | spec | Freeze a one-ADD retirement slice. Name reset, independent instruction memory, environment, allowed inputs, progress and excluded traps | Constrain the observed retirement or skip x0 |

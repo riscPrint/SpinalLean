@@ -15,6 +15,12 @@ The example manifest is synthetic. For a real target, replace both files and spe
 
 The tool checks completeness, uniqueness, directions and widths. Its output is always `STRUCTURE_ONLY` with `accepted: false` on success. Swapping equal-width signals can still pass. A digest identifies the submitted bytes. It cannot establish their fidelity. The processor prover and binding to a real elaborated Bundle remain open.
 
+The current validator accepts only `spinallean.generated.sequential.v1`.
+Use the explicit v1 API for current checks. Never relabel a native v2
+result. The [library plan](../plan/verification.md#library-front-end-and-profile)
+requires a separate v2 check before binding a real Bundle. This keeps
+SpinalHDL lib independent of the external compatibility project.
+
 ## Supply a map from Scala
 
 The [RV64 serializer](../../lib/src/main/scala/spinal/lib/misc/lean/riscv/binding/Rv64Binding.scala) lives in SpinalHDL lib. Give it the reviewed top name, retirement width and one complete map per lane. The key is an RVFI field in [example.json](example.json). The value is the exact RTL output name. Supply the lanes in binding order. The serializer never sorts them by name or guesses missing ports.
