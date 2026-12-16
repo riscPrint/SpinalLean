@@ -1,0 +1,10 @@
+name = "AddInterface"
+version = "0.1.0"
+defaultTargets = ["AddInterface"]
+
+[[require]]
+name = "RvfiTrace"
+path = "../../trace/basic"
+
+[[lean_lib]]
+name = "AddInterface"
