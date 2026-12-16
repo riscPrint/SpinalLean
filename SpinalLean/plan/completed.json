@@ -162,5 +162,9 @@
   "P4": {
     "commit": "1517bd3e2070e4ddee04028e72332f3d778499cd",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "C4": {
+    "commit": "95447c43024d099ef2282a4e37aa05f768a5fa74",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }
