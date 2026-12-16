@@ -118,5 +118,9 @@
   "T3": {
     "commit": "942c9f0063e60d10e1c815399e36ecafa69d9b15",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "N4c": {
+    "commit": "68eb749db415fec41b4b921134e6a1c1fa86f799",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }
