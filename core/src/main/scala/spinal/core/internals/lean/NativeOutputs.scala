@@ -140,7 +140,9 @@ private[lean] final class NativeOutputs(directory: Path, val names: NativeOutput
 
   // Nothing fallible may remain after the atomic rename, including removal of the staging directory.
   private def seal(data: Array[Byte], expected: Record): Unit = {
-    val temp = Files.createTempFile(dir, ".spinallean-", ".tmp")
+    // Use the same creation policy as the artifacts. createTempFile can leave
+    // the published manifest owner-only on an otherwise shared build.
+    val temp = Files.createFile(dir.resolve(".spinallean-" + java.util.UUID.randomUUID() + ".tmp"))
     try {
       Files.write(temp, data)
       if (read(names, bytes(temp)) != expected) throw new IOException("SpinalLean: manifest does not match staged output")

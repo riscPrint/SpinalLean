@@ -94,10 +94,28 @@ package spinal.core.internals.lean {
         }
         assert(entries(dir) == Set("Top.lean", "custom.v", "Top.spinallean.json"))
         assert(text(out.manifest) == paired)
+        if (Files.getFileAttributeView(dir, classOf[attribute.PosixFileAttributeView]) != null) {
+          assert(Files.getPosixFilePermissions(out.manifest) == Files.getPosixFilePermissions(out.lean))
+        }
         val retry = new NativeOutputs(dir, pair, reader)
         retry.invalidate()
         assert(entries(dir).isEmpty)
         publish(retry)
+        assert(text(out.manifest) == paired)
+      }
+    }
+
+    test("unexpected printer output prevents publication and leaves a clean retry") {
+      inTemp { dir =>
+        val out = new NativeOutputs(dir, pair, reader)
+        intercept[DirectoryNotEmptyException] {
+          out.publish { stage =>
+            write(stage, pair)
+            put(stage.resolve("unexpected.v"), "extra")
+          }(_ => bytes(paired))
+        }
+        assert(entries(dir).isEmpty)
+        publish(out)
         assert(text(out.manifest) == paired)
       }
     }

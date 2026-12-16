@@ -15,6 +15,8 @@ or RTL semantics. The v1 path and public API are unchanged.
   `Some(actualBasename)` for paired output. Use separate directories for the
   two modes. The helper derives `lean`, `rtl` and `manifest` paths locally.
   It refuses symbolic links in the directory path and at output names.
+  Use the physical path for a known temporary root such as macOS `/tmp`.
+  Do not resolve a link at a target file to bypass this check.
 - N5m supplies `Reader`. It takes the expected `Names` and manifest bytes.
   Check the full native schema, status, mode, top and exact artifact set
   including basenames. Throw on any mismatch. Return `Generated(leanHash,
@@ -40,7 +42,6 @@ or RTL semantics. The v1 path and public API are unchanged.
 Run in Bash at the fork root with JDK 21, sbt and Python 3.11 or later.
 No seeds are required. The working checkout holds disposable sbt outputs
 under the backend, project and compiler module target directories.
-The parent integrator owns full suites and independent review.
 
 ```sh
 set -eu
@@ -62,11 +63,15 @@ done'
 ## Observed results
 
 On macOS arm64 with Temurin 21.0.13, sbt 1.10.7 and Python 3.15.2,
-all 13 focused tests passed in each of four runs. Both SpinalHDL 1.15.0
+all 14 focused tests passed in each of four runs. Both SpinalHDL 1.15.0
 and this fork passed on Scala 2.13.14 and 2.12.18. The source build used
 this checkout as `RVW_SPINAL_SOURCE`. Smoke, scope and whitespace passed.
 Smoke did not replay a proof.
 
+- An extra printer file stopped publication before the manifest rename.
+  The helper removed this run's files and a retry succeeded. On POSIX
+  filesystems the test compares manifest and Lean permissions. Creating
+  both as normal files respects the caller's umask.
 - The paired fixture wrote `abc` and `rtl`. Both independent digest
   constants matched. The reader saw both final files and no final manifest
   at the last check. A second run replaced the pair. Standalone recovered
@@ -84,3 +89,12 @@ Smoke did not replay a proof.
   published RTL and threw `manifest check failed`, that error remained primary.
   Cleanup removed Lean, kept the changed RTL and reported its SHA-256
   mismatch as the only suppressed error.
+
+## Independent fault replay
+
+On a POSIX file system with `umask 022`, change the temporary file in
+`seal` to `Files.createTempFile(dir, ".spinallean-", ".tmp")` in a
+disposable copy. Run `N5sSpec` on SpinalHDL 1.15.0 and Scala 2.13.14 as
+above. The paired output test detected mode 0600 on the manifest and
+0644 on the model. With ordinary file creation both modes matched.
+All 14 tests passed on both build axes and both Scala versions.
