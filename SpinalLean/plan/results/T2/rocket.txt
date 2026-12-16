@@ -1,0 +1,8 @@
+def SpinalLean.MuxSlice.Rocket.add : BitVec 64 → BitVec 64 → BitVec 64 :=
+fun a b => a + b + BitVec.setWidth 64 (BitVec.ofBool ((0#5).getLsbD 3))
+def SpinalLean.MuxSlice.Rocket.addw : BitVec 64 → BitVec 64 → BitVec 64 :=
+fun a b =>
+  (if (a + b + BitVec.setWidth 64 (BitVec.ofBool ((0#5).getLsbD 3))).getLsbD 31 = true then 4294967295#32 else 0#32) ++
+    BitVec.extractLsb' 0 32 (a + b + BitVec.setWidth 64 (BitVec.ofBool ((0#5).getLsbD 3)))
+'SpinalLean.MuxSlice.Rocket.full_bridge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.MuxSlice.Rocket.word_bridge' depends on axioms: [propext, Classical.choice, Quot.sound]
