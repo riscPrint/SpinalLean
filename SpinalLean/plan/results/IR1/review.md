@@ -6,7 +6,7 @@ Base `24033444ef79294f677493d030c97ee9a0dea47f`. The test is [SuffixSpec.scala](
 
 I found no ordinary compiler path that constructs a `SuffixExpression` on either build axis. A custom phase can place one in the graph immediately before translation. The Lean backend must refuse the expression. Treating it as an identity on its target would invent a meaning for an unsupported node.
 
-[The factory](../../../../core/src/main/scala/spinal/core/internals/Expression.scala#L1877) constructs the node from a `BaseType`. The node stores a target and reports `TypeStruct`. Its traversal and remapping methods visit no children. The five source matches at the base revision are all in that file, in the comment, class and companion. The constructor call is in the companion. No other Scala or Java code in the checkout calls the factory or constructor by name.
+[The factory](../../../../core/src/main/scala/spinal/core/internals/Expression.scala#L1886) constructs the node from a `BaseType`. The node stores a target and reports `TypeStruct`. Its traversal and remapping methods visit no children. The five source matches at the base revision are all in that file, in the comment, class and companion. The constructor call is in the companion. No other Scala or Java code in the checkout calls the factory or constructor by name.
 
 I also searched the class bytes in the SpinalHDL 1.15.0 core and lib jars. The only hits were the class and its companion in each core jar. This excludes an ordinary direct JVM reference in the other classes. It cannot exclude reflection, unexamined plugins, external code or a future compiler change. The inventory lists concrete classes, including ones the usual phases do not construct.
 
@@ -14,7 +14,7 @@ I also searched the class bytes in the SpinalHDL 1.15.0 core and lib jars. The o
 
 A one-bit design copies its input to its output. The [comparison](../../../backend/src/test/scala/spinallean/Equivalence.scala) checks both inputs in Lean and Verilator. Seed 1 is unused for this exhaustive case. The second run uses the same paths. An extra phase runs after `PhaseGetInfoRTL` and directly before the v1 translation phase. It replaces the assignment source with a suffix of the original input. The phase checks the target identity and type. This is a deliberately injected node after the compiler checks. It is not evidence of a valid user design that naturally reaches this state.
 
-The [translator](../../../../core/src/main/scala/spinal/core/internals/lean/Translator.scala#L108) checks the class against the support list. The test requires the exact refusal and its source assignment. It checks that the old Lean and Verilog files are gone and the only manifest is an `UNSUPPORTED` diagnostic with the correct construct. It does not assign semantics to the suffix or enable a new construct.
+The [translator](../../../../core/src/main/scala/spinal/core/internals/lean/Translator.scala#L108) checks the class against the support list. The test requires the exact refusal and the assignment as the first source frame. It checks that the old Lean and Verilog files are gone and the only manifest is an `UNSUPPORTED` diagnostic with the correct construct. This checks the final state of the directory. Both invalidation and translation can remove files. The test assigns no semantics to the suffix.
 
 ## Replay
 

@@ -50,7 +50,7 @@ class SuffixSpec extends AnyFunSuite {
     assert(injections == 1)
     val problem = failure.problems.find(_.construct == "SuffixExpression").getOrElse(fail(failure.getMessage))
     assert(problem.detail == "no exact Lean meaning is defined")
-    assert(problem.source.exists(f => f.file == "SuffixSpec.scala" && f.line == assignment))
+    assert(problem.source.headOption.exists(f => f.file == "SuffixSpec.scala" && f.line == assignment))
     assert(!original.lean.exists && !original.rtl.exists)
     val manifests = new File(config.targetDirectory).listFiles().filter(_.getName.endsWith(".spinallean.json"))
     assert(manifests.map(_.getCanonicalFile).toList == List(original.manifest.getCanonicalFile))
