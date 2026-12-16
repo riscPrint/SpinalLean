@@ -1,0 +1,9 @@
+requirement	obligation	evidence	link	status
+RVA23S64.Svade	event	STRUCTURE_ONLY	../../../rvfi/example.json	open
+RVA23S64.Svade	controls	unobserved	README.md#configuration	open
+RVA23S64.Svade	leaf	unobserved	README.md#leaf-decision	open
+RVA23S64.Svade	trap	unobserved	README.md#observations	open
+RVA23S64.Svade	effects	unobserved	README.md#observations	open
+RVA23S64.Svade	platform	unobserved	README.md#platform-obligations	open
+RVA23S64.Svade	reference	unobserved	README.md#sail-reference	open
+RVA23S64.Svade	progress	unobserved	../../../contracts/processor.md	open
