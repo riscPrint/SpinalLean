@@ -90,6 +90,17 @@ package spinallean {
       assert(error.getMessage.contains("PhaseCheckCombinationalLoops"))
     }
 
+    test("suppressing the compiler loop diagnostic cannot hide an active read cycle") {
+      H1Probe.inspect(TestRun.config("h1-suppressed-loop"))(new Component {
+        val q = out(Bool()).addTag(noCombinatorialLoopCheck)
+        q := !q
+      }) { (top, analyze) =>
+        val error = intercept[UnsupportedDesignException](analyze(top))
+        assert(error.problems.map(_.construct) == List("combinational feedback"))
+        assert(error.problems.head.detail == "cycle through q")
+      }
+    }
+
     test("a registered output and a literal have no current input reads") {
       H1Probe.inspect(TestRun.sync("h1-leaves"))(new Component {
         val data = in Bool()

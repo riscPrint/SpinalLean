@@ -43,7 +43,7 @@ parent connects `direct` to `data` with all normal SpinalHDL checks enabled.
 
 ## Observed results
 
-All five tests passed in each build. The release used SpinalHDL 1.15.0.
+All six tests passed in each build. The release used SpinalHDL 1.15.0.
 The source build used this checkout at the base above with the H1 changes.
 Both ran on Scala 2.13.14 and 2.12.18 with Temurin 21.0.13 and sbt 1.10.7.
 
@@ -52,6 +52,9 @@ both outputs. Only the delayed path read `data_regNext`. Removing the direct
 edge triggered `missed combinational feedback from direct to data`.
 The test caught that failure. Independently, `PhaseCheckCombinationalLoops`
 rejected the direct return with `COMBINATORIAL LOOP`.
+A separate output drives itself through an inverter. The test suppresses
+the compiler loop check with `noCombinatorialLoopCheck`. The H1 visitor
+itself must still refuse the cycle with `combinational feedback`.
 
 A register output and a literal each had an empty input set. The helper
 rejected a parent read of a child output with `hierarchy violation`.
@@ -85,6 +88,14 @@ git diff --check "$base"
 ## Limits
 
 H1 does not change emission or support. H1a and A3 own output evaluation,
-state updates and scheduling. H2a and H2 own bit-level dependencies. The
-integrator runs the full backend suites and arranges independent review.
+state updates and scheduling. H2a and H2 own bit-level dependencies.
 This unit check makes no RTL equivalence or proof claim.
+
+## Independent fault replay
+
+In a disposable copy of `Dependencies.scala`, replace the register cut
+`else if (bt.isReg)` with `else if (bt.isReg || name == "direct")`.
+Run `H1Spec` on SpinalHDL 1.15.0 and Scala 2.13.14 as above. The exact
+map comparison failed. It reported an empty input set for `direct`
+and kept `bias` for `delayed`. The unmodified visitor passed all six
+tests on both axes and both Scala versions.
