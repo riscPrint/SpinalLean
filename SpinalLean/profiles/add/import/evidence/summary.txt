@@ -1,0 +1,20 @@
+root LeanRV64D.Functions.ext_decode
+root LeanRV64D.Functions.execute
+root LeanRV64D.Functions.execute_RTYPE
+root LeanRV64D.Functions.execute_NTL
+root SpinalLean.P5a.preparePC
+root LeanRV64D.Functions.tick_pc
+root SpinalLean.Riscv.run
+base: Lean 4.29.0, commit 98dc76e3c0a9b856c9b98726b713fb04fab16740
+Lean 4.29.0: 5925 model constants, 1352 toolchain constants
+base 2e6a2bf46631e52718703354416c353342ae20736386ca9539904353a0926864  dump/model.txt
+base a0b1a179411b7c5a8fb0835bfe11c382162d3f1e98a4b55faa858049bbb4c9b5  dump/core.txt
+base 17acc028b84b33c820d489f86c6181385b87cb6d1e62ae5325ba22c42c0c9eaf  audit.txt
+target: Lean 4.36.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9
+Lean 4.36.0: 5934 model constants, 1530 toolchain constants
+target 11f2577c5e2c761851d4663f40251e9b3627114ff0d7e6c213e78a8a205f685e  dump/model.txt
+target bedaacc29776d7a237a3e4ef0e30009bfd709826178ff915f27f3c9f08a0cf84  dump/core.txt
+target 17acc028b84b33c820d489f86c6181385b87cb6d1e62ae5325ba22c42c0c9eaf  audit.txt
+P5a base to target (text only):
+  Sail, generated and support constants: 5211 identical, 710 different, 4 only in A, 13 only in B
+  Lean toolchain constants: 1194 identical, 94 different, 64 only in A, 242 only in B
