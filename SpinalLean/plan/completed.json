@@ -46,5 +46,9 @@
   "P0": {
     "commit": "203dd20459963bc0957343f2190d921512c11267",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "T0": {
+    "commit": "a84d53b297cd79ef17b67e908dd1509332bbf486",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }
