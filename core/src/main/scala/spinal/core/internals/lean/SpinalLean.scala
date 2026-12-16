@@ -22,6 +22,8 @@ final case class LeanReport[T <: Component](spinal: SpinalReport[T], design: Lea
 final class LeanAttachment private[lean] (val config: SpinalConfig, phases: => LeanPhases) {
   def report[T <: Component](spinal: SpinalReport[T]): LeanReport[T] = {
     val p = phases
+    require(spinal != null && (p.design.top.component eq spinal.toplevel),
+      "SpinalLean: report does not match the translated top")
     LeanReport(spinal, p.design, p.leanFile, p.rtlFile, p.manifestFile)
   }
 }
@@ -33,13 +35,21 @@ object SpinalLean {
   /** A separate identifier, so a reader of combinational models cannot accept a model with state by accident. */
   val sequentialSchema = "spinallean.generated.sequential.v1"
 
-  /** Installs the phases in a copy of `config`. Add other phase inserters before this call. */
-  def attach(config: SpinalConfig, options: LeanOptions): LeanAttachment = {
+  private[lean] def checkConfig(config: SpinalConfig): Unit = {
     require(config.mode == null || config.mode == Verilog, "SpinalLean: only the Verilog back end is supported")
     require(config.emitFullComponentBindings, "SpinalLean: emitFullComponentBindings must be true")
     require(!config.mergeAsyncProcess, "SpinalLean: mergeAsyncProcess must be false")
     require(!config.oneFilePerComponent, "SpinalLean: oneFilePerComponent is not supported. The manifest binds one RTL file.")
-    require(config.netlistFileName == null || !config.netlistFileName.endsWith(".lean"), "SpinalLean: netlistFileName must name an RTL file")
+    if (config.netlistFileName != null) {
+      val name = new File(config.netlistFileName).getName.toLowerCase(java.util.Locale.ROOT)
+      require(!name.endsWith(".lean") && !name.endsWith(".spinallean.json"),
+        "SpinalLean: netlistFileName must name an RTL file")
+    }
+  }
+
+  /** Installs the phases in a copy of `config`. Add other phase inserters before this call. */
+  def attach(config: SpinalConfig, options: LeanOptions): LeanAttachment = {
+    checkConfig(config)
     var installed: LeanPhases = null
     val inserters = ArrayBuffer[ArrayBuffer[Phase] => Unit]() ++ config.phasesInserters
     inserters += { phases =>
@@ -91,8 +101,9 @@ private[lean] final class LeanPhases(options: LeanOptions) {
   /** Reads the exact netlist that the next phase prints. */
   object Translate extends PhaseMisc {
     override def impl(pc: PhaseContext): Unit = {
-      require(pc.config.emitFullComponentBindings && !pc.config.mergeAsyncProcess,
-        "SpinalLean: unsupported component binding or process merging configuration")
+      // A caller can change the attached configuration. Invalidate the prior
+      // pair after naming, then check the options before writing this pair.
+      SpinalLean.checkConfig(pc.config)
       val top = pc.topLevel
       val dir = new File(pc.config.targetDirectory)
       leanFile = new File(dir, top.definitionName + ".lean")
