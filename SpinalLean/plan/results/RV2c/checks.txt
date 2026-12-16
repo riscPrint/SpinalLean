@@ -1,0 +1,20 @@
+some [(1, 0), (1, 1), (2, 0)]
+some (2, 1)
+'SpinalLean.RVFI.Reset.before_reset' does not depend on any axioms
+'SpinalLean.RVFI.Reset.reset_cycle' does not depend on any axioms
+'SpinalLean.RVFI.Reset.enter' does not depend on any axioms
+'SpinalLean.RVFI.Reset.first_reset' does not depend on any axioms
+'SpinalLean.RVFI.Reset.held' does not depend on any axioms
+'SpinalLean.RVFI.Reset.idle' does not depend on any axioms
+'SpinalLean.RVFI.Reset.wrong_epoch' does not depend on any axioms
+'SpinalLean.RVFI.Reset.current' does not depend on any axioms
+'SpinalLean.RVFI.Reset.accept_exact' does not depend on any axioms
+'SpinalLean.RVFI.Reset.replay' does not depend on any axioms
+'SpinalLean.RVFI.Reset.last_exact' does not depend on any axioms
+'SpinalLean.RVFI.Reset.exhausted' does not depend on any axioms
+'SpinalLean.RVFI.Reset.bounded' does not depend on any axioms
+'SpinalLean.RVFI.Reset.no_wrap' does not depend on any axioms
+'SpinalLean.RVFI.Reset.reachable_count' does not depend on any axioms
+'SpinalLean.RVFI.Reset.Tests.same_samples' does not depend on any axioms
+'SpinalLean.RVFI.Reset.Tests.plain_accepts' does not depend on any axioms
+'SpinalLean.RVFI.Reset.Tests.refute_replay' does not depend on any axioms

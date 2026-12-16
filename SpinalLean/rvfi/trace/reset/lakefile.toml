@@ -1,0 +1,10 @@
+name = "RvfiReset"
+version = "0.1.0"
+defaultTargets = ["RvfiReset"]
+
+[[require]]
+name = "RvfiTrace"
+path = "../basic"
+
+[[lean_lib]]
+name = "RvfiReset"
