@@ -1,0 +1,11 @@
+name = "AddRecurrent"
+version = "0.1.0"
+defaultTargets = ["AddRecurrent"]
+
+[[require]]
+name = "AddProgress"
+path = "../progress"
+
+[[lean_lib]]
+name = "AddRecurrent"
+globs = ["AddRecurrent", "AddRecurrent.+"]
