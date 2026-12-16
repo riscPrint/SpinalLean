@@ -1,0 +1,50 @@
+--- Transport.lean
++++ Transport.lean
+@@ -157 +157,7 @@
+-  withOptions (Elab.async.set · false) do addDecl d
++  -- The raw kernel counter belongs to a thread. Run each check as a task
++  -- so earlier declarations do not consume this declaration's budget.
++  let env ← getEnv
++  match (Task.spawn fun _ => env.addDeclCore 3500000 100000 d none).get with
++  | .ok checked => setEnv checked
++  | .error .deterministicTimeout => throwError "per-declaration kernel timeout"
++  | .error err => throwKernelException err
+@@ -199 +205 @@
+-  catch _ =>
++  catch e =>
+@@ -201 +207,5 @@
+-    unless ps.isEmpty do throwError "not equal by rfl"
++    if (← e.toMessageData.toString) == "per-declaration kernel timeout" then throw e
++    -- Restrict the expensive monad search to the known ADD clause.
++    -- All other failed attempts stay open.
++    unless ps.isEmpty && n == "LeanRV64D.Functions.execute_RTYPE" do
++      throwError "no bounded rfl proof"
+@@ -261,2 +271,3 @@
+-    unless same do
+-      if onlyA.contains b.name then onlyBase := onlyBase.push b else changed := changed.push b
++    -- These names can exist outside the target roots. Rebuild them too.
++    if onlyA.contains b.name then onlyBase := onlyBase.push b
++    else if !same then changed := changed.push b
+@@ -330,0 +342,13 @@
++  -- Four generated decoder proof names are reversed. After checking the
++  -- original inventory, use the bijection only for these theorem names.
++  -- Each target proof must inhabit its matched, rebuilt base statement.
++  let unmapped := names
++  for i in [1:5] do
++    let pre := "LeanRV64D.Functions.encdec_backwards._proof_"
++    let old := pre ++ toString i
++    let new := pre ++ toString (5 - i)
++    unless check.any (fun b => b.kind == "theorem" && b.name == old) do
++      throwError "missing decoder theorem {old}"
++    let some n := unmapped[new]? | throwError "no match for {old}"
++    names := names.insert old n
++
+@@ -335,0 +360 @@
++    let saved ← saveState
+@@ -349 +374,5 @@
+-    catch e => notShown := notShown.push s!"{b.kind} {b.name}: {← e.toMessageData.toString}"
++    catch e =>
++      -- Never keep an axiom installed for error recovery after addDecl fails.
++      let reason ← e.toMessageData.toString
++      saved.restore
++      notShown := notShown.push s!"{b.kind} {b.name}: {reason}"
