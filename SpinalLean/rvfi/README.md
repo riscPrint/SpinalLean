@@ -2,6 +2,13 @@
 
 The [RISC-V Formal Interface](https://yosyshq.readthedocs.io/projects/riscv-formal/en/latest/rvfi.html) is the processor observation interface for the first core target. The core owner supplies each channel and field. There is no name matching, fallback map or automatic binding. The checker must get the expected top, number of retirement channels and binding digest from the reviewed target, outside the proof package.
 
+## Choose the width
+
+The current Scala adapter and the example below use RV64. The separate
+[RV32 proposal](../proposals/rv32/README.md) checks an explicit RV32 map
+and two sample channels. In both formats, `order` is 64 bits. Neither
+check can establish that the mapped wires carry the correct values.
+
 ## Try the structural check
 
 From the fork root, run this example with Python 3.11 or later.
