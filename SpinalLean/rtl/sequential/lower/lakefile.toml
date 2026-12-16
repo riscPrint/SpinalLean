@@ -1,0 +1,17 @@
+name = "CounterRtl"
+version = "0.1.0"
+defaultTargets = ["CounterRtl", "CounterTests"]
+
+[[require]]
+name = "Dff"
+path = "../semantics"
+
+[[require]]
+name = "SpinalLeanRtl"
+path = "../.."
+
+[[lean_lib]]
+name = "CounterRtl"
+
+[[lean_lib]]
+name = "CounterTests"
