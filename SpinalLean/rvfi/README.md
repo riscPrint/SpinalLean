@@ -42,12 +42,21 @@ the second instruction reads the first write. The result is 43. Applying
 the reports by lane number gives 8. A duplicate or a gap fails the step.
 Both models leave cross-cycle reordering and rollback open.
 
+The [reset model](trace/reset/RvfiReset.lean) rejects wrap after order
+`2^64 - 1`. A report from old work can have the same bits as a new
+report. The [epoch example](../plan/results/RV2c/review.md) shows why
+the hardware proof must relate buffered work to the right request.
+RVFI alone cannot establish that relation.
+
 The [ADD retirement contract](../profiles/add/README.md) uses one ordered
 lane. Its examples check synthetic observations against an independent
 instruction image and register state. They include a stall after a correct
 first retirement. The reference boundary starts with the supplied word
 and uses Sail decode and dispatch. It excludes platform memory protection.
 The examples use a Python relation. They do not execute Sail or a processor.
+The [Lean interface](refinement/interface/AddInterface.lean) fixes the
+drive, observed outputs and reference steps. The [mock](../plan/results/V0/review.md)
+checks causality. Processor refinement and progress remain open.
 
 ## Conditional processor claim
 

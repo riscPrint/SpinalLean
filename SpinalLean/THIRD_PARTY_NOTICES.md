@@ -1,6 +1,6 @@
 # Source and licensing
 
-The [MIT license](LICENSE) covers original SpinalLean work, including its documentation and new support scripts. Existing SpinalHDL code retains its [upstream terms](../LICENSE). No license change applies to upstream or third-party material.
+The [MIT license](LICENSE) covers original SpinalLean work, including its documentation and new support scripts. This includes the original [Lean emitter](../core/src/main/scala/spinal/core/internals/lean/) and [RVFI adapter](../lib/src/main/scala/spinal/lib/misc/lean/riscv/). Existing SpinalHDL code retains its [upstream terms](../LICENSE). No license change applies to upstream or third-party material.
 
 - The [Rocket fixture](rocket/formal/spinallean/README.md) includes Verilog generated from the Spinal BOOM port of Rocket ALU, a modified version with a deliberate ADDW fault, a source patch and a diff. The source is [ALU.scala at the pinned hardware revision](https://github.com/riscPrint/spinal-boom/blob/24c1ddd6887cbe7310a72ec9b8a6468bd069519b/src/main/scala/rocketchip/rocket/ALU.scala). Retain the Rocket Chip [Berkeley](licenses/LICENSE.Berkeley) and [SiFive](licenses/LICENSE.SiFive) terms. The modified output is for negative tests.
 - The [Sail RISC-V model](riscv/pins.env) is distributed in the generated archive with its [license](licenses/Sail-RISCV). The [compatibility patch](compat/patches/generated-model.patch) adds compiler diagnostic guards to a temporary copy. The stored model stays unchanged. Downloaded toolchains and dependencies retain their own terms.

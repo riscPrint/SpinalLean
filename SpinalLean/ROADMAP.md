@@ -7,9 +7,9 @@ The product is a general SpinalHDL compiler backend. A developer should be able 
 | Track | Current boundary | Work and exit check |
 |---|---|---|
 | Compiler inventory | Concrete node scan and supported-construct tests | BASE and IR tasks explain how user examples reach the phase. Flag new classes on every source change. Keep policy matrices alongside the tests. |
-| Native compiler | External phase, Verilog required | N1 through N7 put generation in core. A plain design emits Lean without Verilog or proof dependencies. Existing output modes still pass. |
+| Native compiler | [Emitter in core](plan/results/N4/review.md), paired API still requires Verilog | N4b through N7 share the compiler phases and add native entry points. A plain design emits Lean without Verilog or proof dependencies. Existing output modes still pass. |
 | Digital semantics | Two-state combinational logic and a single rising clock subset | [Compiler work](plan/compiler.md) covers value rules, hierarchy, memory, event timing, properties and external interfaces. Each feature needs a scoped claim, positive case and fault. |
-| Generic proofs | Pilot-specific proofs and combinational RTL checking | T tasks generate checked proofs on reusable fixtures. C tasks validate a sequential instance independently. Neither is required to generate a model. |
+| Generic proofs | [Exact two-input goals](automation/goals/HardwareEq.lean), component proofs and combinational RTL checking | T tasks generate checked proofs on reusable fixtures. C tasks validate a sequential instance independently. Neither is required to generate a model. |
 | Optional processor library | [Explicit RV64 serializer and one- and two-lane trace proofs](rvfi/README.md), component proofs | [Verification work](plan/verification.md) starts with explicit Scala binding, one ADD retirement, independent state, progress, recipient replay and a callable slice. S tasks extend the separate component pilot. |
 | Profiles and portability | No processor certificate | Expand by requirement and configuration. Close a named integer profile on an existing core, then a matching unseen core. Extend to RV64G and supervisor profiles with separate evidence. |
 

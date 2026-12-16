@@ -38,6 +38,11 @@ Native output requires a separate, strict ownership check.
 
 ## Reproduce from the fork root
 
+The source replacement below applies at N2 revision `92f3cf2ba`.
+The code moved into core at N4. For later revisions, use
+`python3 -B SpinalLean/plan/results/N2/compare.py HEAD` instead.
+The [comparison script](compare.py) selects the source layout for each revision.
+
 Use Bash, Temurin 21.0.13, sbt 1.10.7, Lean 4.36.0, Verilator 5.049
 devel and a C++ compiler. Python 3.15.2 ran the repository checks.
 Use a clean checkout. The backend defaults exercise seeds 1 through 8

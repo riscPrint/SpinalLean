@@ -1,6 +1,6 @@
 # Compiler work contracts
 
-Read [the compiler map](../COMPILER.md) and [common acceptance rules](../WORK.md). Each row is one reviewable change. Most @ paths expand under the existing backend. Only the integrator owns @planner and @plannerTests for N4a. The compiler contract defines the migration order. An owner may add a test file named after the ID. Retain refusals outside each row's claim. For policy work, first add the smallest positive or rejection fixture that demonstrates the policy.
+Read [the compiler map](../COMPILER.md) and [common acceptance rules](../WORK.md). Each row is one reviewable change. The [path table](../proposals/native/remap/README.md) maps the implementation to core and the tests to the compatibility project. Only the integrator owns @planner and @plannerTests for N4a. The compiler contract defines the migration order. An owner may add a test file named after the ID. Retain refusals outside each row's claim. For policy work, first add the smallest positive or rejection fixture that demonstrates the policy.
 
 ## Core integration and supported baseline
 
