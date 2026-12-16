@@ -1,0 +1,37 @@
+{
+  "schema": "spinallean.profile.fixture.v1",
+  "request": "p3-svade-v1",
+  "parameters": {
+    "xlen": 64,
+    "endian": "little",
+    "environment": "host",
+    "m_adue": false,
+    "h_adue": false
+  },
+  "choices": {"Sv48": true, "Sv57": true, "Svadu": false},
+  "requirements": {
+    "RVA23S64.Svbare": {"support": "f01"},
+    "RVA23S64.Sv39": {"support": "f02"},
+    "RVA23S64.Sv48": {"support": "f03"},
+    "RVA23S64.Sv57": {"support": "f04"},
+    "RVA23S64.Sha": {"support": "f05"},
+    "RVA23S64.H": {"support": "f06"},
+    "RVA23S64.Ssstateen": {"support": "f07"},
+    "RVA23S64.Shcounterenw": {"support": "f08"},
+    "RVA23S64.Shvstvala": {"support": "f09"},
+    "RVA23S64.Shtvala": {"support": "f10"},
+    "RVA23S64.Shvstvecd": {"support": "f11"},
+    "RVA23S64.Shvsatpa": {"support": "f12"},
+    "RVA23S64.Shgatpa": {"support": "f13"},
+    "RVA23S64.Svade": {
+      "event": "f14",
+      "controls": "f15",
+      "leaf": "f16",
+      "trap": "f17",
+      "effects": "f18",
+      "platform": "f19",
+      "reference": "f20",
+      "progress": "f21"
+    }
+  }
+}
