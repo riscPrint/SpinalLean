@@ -62,7 +62,16 @@ and uses Sail decode and dispatch. It excludes platform memory protection.
 The examples use a Python relation. They do not execute Sail or a processor.
 The [Lean interface](refinement/interface/AddInterface.lean) fixes the
 drive, observed outputs and reference steps. The [mock](../plan/results/V0/review.md)
-checks causality. Processor refinement and progress remain open.
+checks causality. The [startup proof](../plan/results/V1/review.md)
+derives the first accepted request from independent reset values.
+
+The [retirement proof](../plan/results/V3/review.md) covers an accepted
+or pending request. It requires a continuing safety relation, fair
+external service and a local progress proof for the selected machine.
+After service, each stall must decrease a natural number. A machine
+that loses a request can satisfy safety forever and still fail this check.
+The witness accepts only one request per reset. Readiness for further
+requests and application to emitted hardware remain open.
 
 ## Conditional processor claim
 
