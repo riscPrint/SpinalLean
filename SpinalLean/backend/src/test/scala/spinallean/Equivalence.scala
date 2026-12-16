@@ -111,11 +111,16 @@ object Equivalence {
   private[spinallean] def parse(out: String, radix: Int): Seq[Seq[BigInt]] =
     out.linesIterator.map(_.trim).filter(_.nonEmpty).map(_.split(" +").map(BigInt(_, radix)).toSeq).toList
 
+  // zip truncates unequal rows, so check the result shape before comparing values.
+  private[spinallean] def checkColumns(expected: Int, lean: Seq[Seq[BigInt]], rtl: Seq[Seq[BigInt]]): Unit =
+    require((lean.iterator ++ rtl.iterator).forall(_.size == expected), "a vector has missing or extra output values")
+
   def check(report: LeanReport[_ <: Component], seed: Long): Seq[Mismatch] = {
     val m = report.design.top.module
     val vs = vectors(m.inputs, seed)
     val (lean, rtl) = (runLean(report, vs), runVerilator(report, vs))
     require(lean.size == vs.size && rtl.size == vs.size, s"expected ${vs.size} results, got Lean ${lean.size} and RTL ${rtl.size}")
+    checkColumns(m.outputs.size, lean, rtl)
     for (((v, l), r) <- vs.zip(lean).zip(rtl); ((p, x), y) <- m.outputs.zip(l).zip(r) if x != y)
       yield Mismatch(m.inputs.map(_.rtl).zip(v).toMap, p.rtl, x, y)
   }

@@ -25,6 +25,19 @@ class QA1Spec extends AnyFunSuite {
     assert(missing.getMessage.contains("missing successful comparisons for extra"))
   }
 
+  test("missing or extra output columns cannot pass a vector comparison") {
+    val row = Seq(BigInt(1), BigInt(2))
+    val complete = Seq(row, row)
+    Equivalence.checkColumns(2, complete, complete)
+    for (bad <- Seq(row.init, row :+ BigInt(3))) {
+      val malformed = Seq(row, bad)
+      for ((lean, rtl) <- Seq((malformed, complete), (complete, malformed), (malformed, malformed))) {
+        val failure = intercept[IllegalArgumentException](Equivalence.checkColumns(2, lean, rtl))
+        assert(failure.getMessage.contains("a vector has missing or extra output values"))
+      }
+    }
+  }
+
   test("a mismatch cannot supply hits or satisfy the registry") {
     val coverage = new Coverage(Seq("original", "extra"))
     coverage.compare("original", original)(Nil)

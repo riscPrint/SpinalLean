@@ -68,3 +68,15 @@ no blocking issue. The combined QA1, QA3 and N3 suite passed all 120
 tests on both axes with Scala 2.13.14. The integrator checked the hash
 above in both logs against both N2 baselines. These tests establish no
 compiler proof.
+
+## Additional comparison check
+
+The integrator reproduced a silent pass on the release build by removing
+the last value from every Lean output row. To reproduce in a disposable
+copy, change `runLean(report, vs)` in `Equivalence.check` to
+`runLean(report, vs).map(_.dropRight(1))`. Run
+`sbt -batch '++2.13.14!' 'testOnly spinallean.ConstructSpec -- -z AluShapes'`
+under the build lock. Before the fix, `zip` ignored the missing column.
+The new check rejects it with `a vector has missing or extra output values`.
+The unmodified comparison passes. A separate regression checks short
+and long rows from either runner and from both at once.
