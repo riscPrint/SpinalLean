@@ -1,0 +1,9 @@
+some 43
+8
+'SpinalLean.RVFI.Lanes.reset_cycle' does not depend on any axioms
+'SpinalLean.RVFI.Lanes.idle' does not depend on any axioms
+'SpinalLean.RVFI.Lanes.low_exact' does not depend on any axioms
+'SpinalLean.RVFI.Lanes.high_exact' does not depend on any axioms
+'SpinalLean.RVFI.Lanes.both_exact' does not depend on any axioms
+'SpinalLean.RVFI.Lanes.reject_duplicate' does not depend on any axioms
+'SpinalLean.RVFI.Lanes.Tests.refute_lane_index' does not depend on any axioms

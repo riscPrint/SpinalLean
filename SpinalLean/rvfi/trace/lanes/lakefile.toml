@@ -1,0 +1,10 @@
+name = "RvfiLanes"
+version = "0.1.0"
+defaultTargets = ["RvfiLanes"]
+
+[[require]]
+name = "RvfiTrace"
+path = "../basic"
+
+[[lean_lib]]
+name = "RvfiLanes"
