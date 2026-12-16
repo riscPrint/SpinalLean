@@ -70,5 +70,9 @@
   "P5a": {
     "commit": "e9a16cc9aa34919e78b981aca097db35a0bd20eb",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "T1": {
+    "commit": "a0afa5f1194f476382239b971f10c43067abb6cb",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }
