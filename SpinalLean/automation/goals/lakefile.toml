@@ -1,0 +1,6 @@
+name = "HardwareEq"
+version = "0.1.0"
+defaultTargets = ["HardwareEq"]
+
+[[lean_lib]]
+name = "HardwareEq"
