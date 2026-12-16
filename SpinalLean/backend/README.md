@@ -7,12 +7,24 @@ A generated file is not a proof. The manifest status is `GENERATED` or `UNSUPPOR
 ## Use it
 
 ```scala
+import spinal.core._
+import spinallean.{LeanOptions, SpinalLean}
 import spinallean.SpinalLean._
-val r = SpinalConfig(targetDirectory = "out").generateLean(new Top)
+
+val r = SpinalConfig(targetDirectory = "out").generateLeanWithVerilog(new Top)
 // r.lean = out/Top.lean, r.rtl = out/Top.v, r.manifest = out/Top.spinallean.json
 ```
 
-If your flow calls SpinalHDL itself, attach the phases. Attach again for each design.
+For a custom namespace, call `config.generateLeanWithVerilog(LeanOptions("Demo", 0))(new Top)`.
+Both forms return a `LeanReport[Top]` with the Verilog file in `rtl`.
+Keep the import on both builds. The old `generateLean` extensions still
+produce a pair on release 1.15.0. A native member takes precedence over
+an extension. Once the [standalone member](../proposals/native/README.md)
+is available, `config.generateLean(new Top)` on source will emit only Lean.
+
+Use `SpinalLean.generate(config)(new Top)` for a fixed v1 pair on either
+build. If your flow calls SpinalHDL itself, attach the v1 phases.
+Attach again for each design.
 
 ```scala
 val a = SpinalLean.attach(config)              // after your own phase inserters
@@ -42,6 +54,11 @@ compiles the emitter. Adding the second directory would duplicate those
 classes. A checkout from before the move cannot supply them. Recompile
 clients after the move. The `spinallean` aliases preserve Scala source use.
 Only the backend tests need `ujson`.
+
+Recompile clients for the sixth `LeanReport` field. The default
+`runId = None` preserves five-argument construction for v1. Match with
+`case LeanReport(spinal, design, lean, rtl, manifest, _)`. The planned
+native pair uses `Some(id)` with a v2 manifest.
 
 The generated Lean imports nothing. Generation does not need Lean. Compile with the toolchain in [lean-toolchain](lean-toolchain):
 
@@ -104,11 +121,11 @@ def rocketOut (fn : BitVec 5) (dw : BitVec 1) (a b : BitVec 64) : BitVec 64 :=
 end SpinalLean
 ```
 
-Generate it with the configuration of the core, for example `SpinalBoomConfig("out").generateLean(new rocketchip.rocket.ALU)` with an implicit `Parameters`.
+Generate it with the configuration of the core, for example `SpinalBoomConfig("out").generateLeanWithVerilog(new rocketchip.rocket.ALU)` with an implicit `Parameters`.
 
 ### Manifest
 
-The schema is `spinallean.generated.v1` for combinational designs and `spinallean.generated.sequential.v1` for designs with registers. A reader of the first schema must refuse the second.
+The v1 facade schema is `spinallean.generated.v1` for combinational designs and `spinallean.generated.sequential.v1` for designs with registers. A reader of the first schema must refuse the second.
 
 | Field | Content |
 |---|---|
@@ -176,7 +193,12 @@ For a signal with `kind = childInput`, use the parent path, `instance` and `rtl`
 
 ## Tests
 
-You need Lean through `elan`, and Verilator. From this directory:
+Keep shared tests under `src/test/scala/spinallean/`. The backend build
+reserves `N5Spec.scala` and `N6Spec.scala` there for native entry points.
+It compiles these two files only when `RVW_SPINAL_SOURCE` selects source.
+Omit the facade import in those files to test the members directly.
+
+You need Lean through `elan` and Verilator. Run this from the backend directory.
 
 ```sh
 ../../scripts/with-lock.sh boom sbt -batch test

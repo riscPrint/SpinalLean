@@ -3,6 +3,7 @@ package spinal.core.internals.lean
 import java.io.File
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.Files
+import java.util.UUID
 
 import spinal.core._
 import spinal.core.internals._
@@ -13,8 +14,9 @@ import scala.collection.mutable.ArrayBuffer
   * @param provenanceDepth user stack frames kept per signal and statement, innermost first */
 final case class LeanOptions(namespace: String = "SpinalLean.Generated", provenanceDepth: Int = 8)
 
-/** The artifacts of one elaboration. */
-final case class LeanReport[T <: Component](spinal: SpinalReport[T], design: LeanDesign, lean: File, rtl: File, manifest: File)
+/** Paired artifacts of one elaboration. Legacy v1 reports have no run ID. */
+final case class LeanReport[T <: Component](spinal: SpinalReport[T], design: LeanDesign, lean: File, rtl: File, manifest: File,
+                                            runId: Option[UUID] = None)
 
 /** A configuration with the Lean phases installed, for flows that call SpinalHDL themselves. */
 final class LeanAttachment private[lean] (val config: SpinalConfig, phases: => LeanPhases) {

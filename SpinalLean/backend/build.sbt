@@ -20,6 +20,11 @@ lazy val spinallean = {
         if (SpinalAxis.source.isDefined) Nil
         else Seq(baseDirectory.value.getParentFile.getParentFile / emitter)
       },
+      // Only these entry point specs require members absent from the release jars.
+      Test / unmanagedSources ~= { files =>
+        if (SpinalAxis.source.isDefined) files
+        else files.filterNot(f => Set("N5Spec.scala", "N6Spec.scala")(f.getName))
+      },
       libraryDependencies ++= Seq(
         "com.lihaoyi" %% "ujson" % "3.3.1" % Test,
         "org.scalatest" %% "scalatest" % "3.2.19" % Test

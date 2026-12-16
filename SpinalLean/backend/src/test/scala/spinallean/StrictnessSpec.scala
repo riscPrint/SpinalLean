@@ -26,7 +26,7 @@ class StrictnessSpec extends AnyFunSuite {
     test(s"refuses $name") {
       val c = config(TestRun.config("refuse-" + name.replace(' ', '-')))
       var elaborations = 0
-      val e = intercept[UnsupportedDesignException](c.generateLean { elaborations += 1; gen })
+      val e = intercept[UnsupportedDesignException](c.generateLeanWithVerilog { elaborations += 1; gen })
       assert(elaborations == 1)
       val p = e.problems.find(_.construct == construct)
       assert(p.nonEmpty, e.getMessage)
@@ -203,7 +203,7 @@ class StrictnessSpec extends AnyFunSuite {
 
   test("refuses an operator subclass that Verilog emission would accept") {
     class Odd extends Operator.UInt.Add
-    val e = intercept[UnsupportedDesignException](TestRun.config("refuse-subclass").generateLean(new Component {
+    val e = intercept[UnsupportedDesignException](TestRun.config("refuse-subclass").generateLeanWithVerilog(new Component {
       val a, b = in UInt (4 bits); val q = out UInt (4 bits)
       val odd = new Odd; odd.left = a; odd.right = b
       q.assignFrom(odd)
@@ -218,9 +218,9 @@ class StrictnessSpec extends AnyFunSuite {
       val a, b = in UInt (4 bits); val q = out UInt (4 bits)
       q := (if (bad) a / b else a + b)
     }
-    val good = c.generateLean(new Same(false))
+    val good = c.generateLeanWithVerilog(new Same(false))
     assert(good.lean.exists && good.rtl.exists)
-    intercept[UnsupportedDesignException](c.generateLean(new Same(true)))
+    intercept[UnsupportedDesignException](c.generateLeanWithVerilog(new Same(true)))
     assert(!good.lean.exists && !good.rtl.exists)
   }
 
@@ -231,8 +231,8 @@ class StrictnessSpec extends AnyFunSuite {
       val q = out UInt (4 bits)
       q := (if (bad) a.resize(5) else a)
     }
-    val good = c.generateLean(new WidthCheck(false))
-    intercept[SpinalExit](c.generateLean(new WidthCheck(true)))
+    val good = c.generateLeanWithVerilog(new WidthCheck(false))
+    intercept[SpinalExit](c.generateLeanWithVerilog(new WidthCheck(true)))
     assert(!good.manifest.exists && !good.lean.exists && !good.rtl.exists)
   }
 

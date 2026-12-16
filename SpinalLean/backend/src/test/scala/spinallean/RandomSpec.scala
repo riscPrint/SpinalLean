@@ -16,7 +16,7 @@ class RandomSpec extends AnyFunSuite {
   /** Runs one seed. On failure keeps only the logic of the first wrong node and runs it again. */
   private def run(name: String, seed: Int, tamper: LeanReport[_ <: Component] => Unit = _ => ()): Option[Reduced] = {
     def once(dir: String, size: Int, keep: Int => Boolean) = {
-      val report = TestRun.config(dir).generateLean(new RandomDesign(seed, size, keep))
+      val report = TestRun.config(dir).generateLeanWithVerilog(new RandomDesign(seed, size, keep))
       tamper(report)
       (report, Equivalence.check(report, seed))
     }
@@ -35,7 +35,7 @@ class RandomSpec extends AnyFunSuite {
   }
 
   for (seed <- first until first + count) test(s"random sequential design, seed $seed, $size nodes") {
-    val report = TestRun.sync(s"random-sequential-$seed").generateLean(new RandomDesign(seed, size, registers = 8))
+    val report = TestRun.sync(s"random-sequential-$seed").generateLeanWithVerilog(new RandomDesign(seed, size, registers = 8))
     val bad = SequentialEquivalence.check(report, seed)
     assert(bad.isEmpty, s"${bad.size} mismatches, first ${bad.headOption}, files in ${report.lean.getParent}")
   }

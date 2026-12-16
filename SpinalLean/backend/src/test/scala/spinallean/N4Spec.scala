@@ -31,7 +31,7 @@ class N4Spec extends AnyFunSuite {
     val options: lean.LeanOptions = LeanOptions("Demo")
     val attached: LeanAttachment = SpinalLean.attach(TestRun.config("n4"), options)
     val report: lean.LeanReport[PassThrough] = attached.report(attached.config.generateVerilog(new PassThrough))
-    val LeanReport(spinal, design, model, rtl, manifest) = report
+    val LeanReport(spinal, design, model, rtl, manifest, runId) = report
     val top: LeanModule = design.top.module
     assert(top.namespace == "Demo.PassThrough" && (spinal.toplevel eq design.top.component))
     assert(model.isFile && rtl.isFile && manifest.isFile)
@@ -49,6 +49,7 @@ class N4Spec extends AnyFunSuite {
         SpinalLean.getClass.getName, "generate", "SpinalLean.scala", 1))
       dut
     }
+    assert(runId.isEmpty && generated.runId.isEmpty)
     val fromFacade = generated.design.top.module.inputs.head.source
     assert(!fromFacade.exists(_.className.startsWith("spinallean.SpinalLean")), "facade frame leaked")
     assert(fromFacade.nonEmpty && fromFacade.head.line == generated.spinal.toplevel.declared)

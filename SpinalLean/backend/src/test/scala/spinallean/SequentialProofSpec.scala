@@ -16,7 +16,7 @@ class SequentialProofSpec extends AnyFunSuite {
   /** Counts to 12 instead of 9. */
   class LongCounter extends Counter { setDefinitionName("Counter"); override def limit: UInt = U(12, 4 bits) }
 
-  private def generate[T <: Component](name: String)(gen: => T): LeanReport[T] = TestRun.sync(name).generateLean(gen)
+  private def generate[T <: Component](name: String)(gen: => T): LeanReport[T] = TestRun.sync(name).generateLeanWithVerilog(gen)
 
   private def lean(r: LeanReport[_ <: Component], text: String): (Int, String) = {
     val dir = Equivalence.compileLean(r)
