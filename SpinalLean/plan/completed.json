@@ -42,5 +42,9 @@
   "RV2a": {
     "commit": "4f10b8679f1c77e14b35eaee195b91ebc8ea151e",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "P0": {
+    "commit": "203dd20459963bc0957343f2190d921512c11267",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }
