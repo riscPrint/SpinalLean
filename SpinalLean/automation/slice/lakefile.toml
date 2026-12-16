@@ -1,0 +1,19 @@
+name = "MuxSlice"
+version = "0.1.0"
+defaultTargets = ["MuxSlice", "Tests"]
+
+[[require]]
+name = "HardwareEq"
+path = "../goals"
+
+# Only the model. No reference implementation or saved proofs.
+[[lean_lib]]
+name = "SliceInput"
+srcDir = "../../checker/fixtures/lean"
+roots = ["Model"]
+
+[[lean_lib]]
+name = "MuxSlice"
+
+[[lean_lib]]
+name = "Tests"
