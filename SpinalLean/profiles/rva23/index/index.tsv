@@ -1,0 +1,107 @@
+id	parent	privilege	level	section	lines	includes	status	rule
+RVA23U64.base	-	U	mandatory	3.1.1.1	70-74	-	open	RV64I execution environment
+RVA23U64.RV64I	RVA23U64.base	U	mandatory	3.1.1.1	72	-	open	64-bit integer base
+RVA23U64.endian	RVA23U64.base	U	mandatory	3.1.1.1	72	-	open	Little-endian
+RVA23U64.ECALL	RVA23U64.base	U	mandatory	3.1.1.1	72-74	-	open	Request a trap to the execution environment
+RVA23U64.mandatory	-	U	mandatory	3.1.1.2	76-135	-	open	Require all listed unprivileged extensions
+RVA23U64.M	RVA23U64.mandatory	U	mandatory	3.1.1.2	80	-	open	Integer multiply and divide
+RVA23U64.A	RVA23U64.mandatory	U	mandatory	3.1.1.2	81	-	open	Atomic memory operations and LR/SC
+RVA23U64.F	RVA23U64.mandatory	U	mandatory	3.1.1.2	82	-	open	Single precision
+RVA23U64.D	RVA23U64.mandatory	U	mandatory	3.1.1.2	83	-	open	Double precision
+RVA23U64.C	RVA23U64.mandatory	U	mandatory	3.1.1.2	84	-	open	Compressed instructions
+RVA23U64.B	RVA23U64.mandatory	U	mandatory	3.1.1.2	85	-	open	Bit manipulation
+RVA23U64.Zicsr	RVA23U64.mandatory	U	mandatory	3.1.1.2	86	-	open	CSR access, also required by F
+RVA23U64.Zicntr	RVA23U64.mandatory	U	mandatory	3.1.1.2	87	-	open	Basic counters and timers
+RVA23U64.Zihpm	RVA23U64.mandatory	U	mandatory	3.1.1.2	88	-	open	Hardware performance monitoring
+RVA23U64.Ziccif	RVA23U64.mandatory	U	mandatory	3.1.1.2	89-92	-	open	CC fetch support with atomic naturally aligned power-of-two fetches through min(ILEN,XLEN), 32 bits here
+RVA23U64.Ziccrse	RVA23U64.mandatory	U	mandatory	3.1.1.2	93	-	open	CC RsrvEventual
+RVA23U64.Ziccamoa	RVA23U64.mandatory	U	mandatory	3.1.1.2	94	-	open	CC support for every A atomic
+RVA23U64.Zicclsm	RVA23U64.mandatory	U	mandatory	3.1.1.2	95-96	-	open	CC support for misaligned loads and stores
+RVA23U64.Za64rs	RVA23U64.mandatory	U	mandatory	3.1.1.2	97-98	-	open	Contiguous and naturally aligned reservation sets of at most 64 bytes
+RVA23U64.Zihintpause	RVA23U64.mandatory	U	mandatory	3.1.1.2	99	-	open	PAUSE hint
+RVA23U64.Zic64b	RVA23U64.mandatory	U	mandatory	3.1.1.2	100-101	-	open	Naturally aligned 64-byte cache blocks
+RVA23U64.Zicbom	RVA23U64.mandatory	U	mandatory	3.1.1.2	102	-	open	Cache block management
+RVA23U64.Zicbop	RVA23U64.mandatory	U	mandatory	3.1.1.2	103	-	open	Cache block prefetch
+RVA23U64.Zicboz	RVA23U64.mandatory	U	mandatory	3.1.1.2	104	-	open	Cache block zero
+RVA23U64.Zfhmin	RVA23U64.mandatory	U	mandatory	3.1.1.2	105	-	open	Minimal scalar FP16
+RVA23U64.Zkt	RVA23U64.mandatory	U	mandatory	3.1.1.2	106	-	open	Scalar data-independent latency
+RVA23U64.V	RVA23U64.mandatory	U	mandatory	3.1.1.2	110	-	open	Vector processing
+RVA23U64.Zvfhmin	RVA23U64.mandatory	U	mandatory	3.1.1.2	114	-	open	Minimal vector FP16
+RVA23U64.Zvbb	RVA23U64.mandatory	U	mandatory	3.1.1.2	116	-	open	Vector bit manipulation
+RVA23U64.Zvkt	RVA23U64.mandatory	U	mandatory	3.1.1.2	118	-	open	Vector data-independent latency
+RVA23U64.Zihintntl	RVA23U64.mandatory	U	mandatory	3.1.1.2	120	-	open	Non-temporal hints
+RVA23U64.Zicond	RVA23U64.mandatory	U	mandatory	3.1.1.2	122	-	open	Integer conditional operations
+RVA23U64.Zimop	RVA23U64.mandatory	U	mandatory	3.1.1.2	124	-	open	May-be-operations
+RVA23U64.Zcmop	RVA23U64.mandatory	U	mandatory	3.1.1.2	126	-	open	Compressed may-be-operations
+RVA23U64.Zcb	RVA23U64.mandatory	U	mandatory	3.1.1.2	128	-	open	Additional compressed operations
+RVA23U64.Zfa	RVA23U64.mandatory	U	mandatory	3.1.1.2	130	-	open	Additional floating-point operations
+RVA23U64.Zawrs	RVA23U64.mandatory	U	mandatory	3.1.1.2	132	-	open	Wait on a reservation
+RVA23U64.Supm	RVA23U64.mandatory	U	mandatory	3.1.1.2	134-135	-	open	User environment must offer both PMLEN=0 and PMLEN=7 at minimum
+RVA23U64.optional	-	U	optional	3.1.1.3	137-201	-	open	Unprivileged options
+RVA23U64.localized	RVA23U64.optional	U	optional	3.1.1.3.1	139-156	-	open	Regional choices
+RVA23U64.Zvkng	RVA23U64.localized	U	optional	3.1.1.3.1	143	-	open	NIST vector suite with GCM
+RVA23U64.Zvksg	RVA23U64.localized	U	optional	3.1.1.3.1	144	-	open	ShangMi vector suite with GCM
+RVA23U64.development	RVA23U64.optional	U	optional	3.1.1.3.2	158-178	-	open	Candidates for later profiles
+RVA23U64.Zabha	RVA23U64.development	U	optional	3.1.1.3.2	162	-	open	Byte and halfword AMOs
+RVA23U64.Zacas	RVA23U64.development	U	optional	3.1.1.3.2	163	-	open	Compare and swap
+RVA23U64.Ziccamoc	RVA23U64.development	U	optional	3.1.1.3.2	164-170	-	open	CC AMOCASQ PMA level
+RVA23U64.Zvbc	RVA23U64.development	U	optional	3.1.1.3.2	172	-	open	Vector carryless multiply
+RVA23U64.Zama16b	RVA23U64.development	U	optional	3.1.1.3.2	173-178	-	open	Misaligned loads, stores and AMOs to main memory are atomic within one naturally aligned 16-byte granule
+RVA23U64.expansion	RVA23U64.optional	U	optional	3.1.1.3.3	180-194	-	open	Additional capabilities
+RVA23U64.Zfh	RVA23U64.expansion	U	optional	3.1.1.3.3	184	-	open	Scalar FP16
+RVA23U64.Zbc	RVA23U64.expansion	U	optional	3.1.1.3.3	188	-	open	Scalar carryless multiply
+RVA23U64.Zicfilp	RVA23U64.expansion	U	optional	3.1.1.3.3	189	-	open	Landing pads
+RVA23U64.Zicfiss	RVA23U64.expansion	U	optional	3.1.1.3.3	190	-	open	Shadow stack
+RVA23U64.Zvfh	RVA23U64.expansion	U	optional	3.1.1.3.3	191	-	open	Vector FP16
+RVA23U64.Zfbfmin	RVA23U64.expansion	U	optional	3.1.1.3.3	192	-	open	Scalar BF16 conversions
+RVA23U64.Zvfbfmin	RVA23U64.expansion	U	optional	3.1.1.3.3	193	-	open	Vector BF16 conversions
+RVA23U64.Zvfbfwma	RVA23U64.expansion	U	optional	3.1.1.3.3	194	-	open	Vector BF16 widening multiply-add
+RVA23U64.transitory	RVA23U64.optional	U	optional	3.1.1.3.4	196-201	-	open	Empty
+RVA23U64.recommendations	-	U	advisory	3.1.1.4	203-206	-	open	Prefer illegal-instruction exceptions for unimplemented opcodes
+RVA23S64.base	-	S	mandatory	3.1.2.1	215-221	-	open	Supervisor execution environment
+RVA23S64.RV64I	RVA23S64.base	S	mandatory	3.1.2.1	217	-	open	64-bit integer base
+RVA23S64.endian	RVA23S64.base	S	mandatory	3.1.2.1	217	-	open	Little-endian
+RVA23S64.ECALL-U	RVA23S64.base	U	mandatory	3.1.2.1	218-220	-	open	Contain the user ECALL trap in supervisor mode
+RVA23S64.ECALL-S	RVA23S64.base	S	mandatory	3.1.2.1	220-221	-	open	Request a trap to the execution environment for supervisor ECALL
+RVA23S64.mandatory	-	S	mandatory	3.1.2.2	223-331	-	open	Require unprivileged and privileged groups
+RVA23S64.unprivileged	RVA23S64.mandatory	S	mandatory	3.1.2.2	225-236	RVA23U64.mandatory	open	Include the mandatory unprivileged RVA23U64 extensions and add Zifencei
+RVA23S64.Zifencei	RVA23S64.unprivileged	S	mandatory	3.1.2.2	230	-	open	Instruction fetch fence
+RVA23S64.privileged	RVA23S64.mandatory	S	mandatory	3.1.2.2	238-331	-	open	Require supervisor and hypervisor facilities
+RVA23S64.Ss1p13	RVA23S64.privileged	S	mandatory	3.1.2.2	240	-	open	Supervisor architecture 1.13
+RVA23S64.Svbare	RVA23S64.privileged	S	mandatory	3.1.2.2	246	-	open	Support satp Bare
+RVA23S64.Sv39	RVA23S64.privileged	S	mandatory	3.1.2.2	248	-	open	39-bit virtual addresses
+RVA23S64.Svade	RVA23S64.privileged	S	mandatory	3.1.2.2	250-251	-	open	Page fault for access with A clear or write with D clear under Svade
+RVA23S64.Ssccptr	RVA23S64.privileged	S	mandatory	3.1.2.2	253-254	-	open	CC support for hardware page-table reads
+RVA23S64.Sstvecd	RVA23S64.privileged	S	mandatory	3.1.2.2	256-258	-	open	Support stvec.MODE=0 and any valid four-byte-aligned BASE in Direct mode
+RVA23S64.Sstvala	RVA23S64.privileged	S	mandatory	3.1.2.2	260-265	-	open	Record fault VA in stval for instruction/load/store page, access and alignment faults and breakpoints except EBREAK/C.EBREAK. Record instruction for virtual or illegal instruction exceptions
+RVA23S64.Sscounterenw	RVA23S64.privileged	S	mandatory	3.1.2.2	267-268	-	open	Require a writable scounteren bit per hpmcounter except fixed zero counters
+RVA23S64.Svpbmt	RVA23S64.privileged	S	mandatory	3.1.2.2	270	-	open	Page memory types
+RVA23S64.Svinval	RVA23S64.privileged	S	mandatory	3.1.2.2	272	-	open	Selective translation cache invalidation
+RVA23S64.Svnapot	RVA23S64.privileged	S	mandatory	3.1.2.2	276	-	open	Contiguous NAPOT mappings
+RVA23S64.Sstc	RVA23S64.privileged	S	mandatory	3.1.2.2	280	-	open	Supervisor timers
+RVA23S64.Sscofpmf	RVA23S64.privileged	S	mandatory	3.1.2.2	284	-	open	Counter overflow and privilege filtering
+RVA23S64.Ssnpm	RVA23S64.privileged	S/HS	mandatory	3.1.2.2	286-287	-	open	Both senvcfg and henvcfg must support at least PMLEN=0 and PMLEN=7. Resolve PME versus PMM before binding
+RVA23S64.Ssu64xl	RVA23S64.privileged	S	mandatory	3.1.2.2	289-290	-	open	Support sstatus.UXL=2 for 64-bit users
+RVA23S64.Sha	RVA23S64.privileged	HS	mandatory	3.1.2.2	295-329	-	open	Require every member of the augmented hypervisor bundle
+RVA23S64.H	RVA23S64.Sha	HS	mandatory	3.1.2.2	308	-	open	Hypervisor support
+RVA23S64.Ssstateen	RVA23S64.Sha	S/HS	mandatory	3.1.2.2	310-312	-	open	Supply both sstateen0-3 and hstateen0-3
+RVA23S64.Shcounterenw	RVA23S64.Sha	HS	mandatory	3.1.2.2	314	-	open	Require a writable hcounteren bit per hpmcounter except fixed zero counters
+RVA23S64.Shvstvala	RVA23S64.Sha	VS	mandatory	3.1.2.2	316	-	open	Apply Sstvala cases to vstval
+RVA23S64.Shtvala	RVA23S64.Sha	HS	mandatory	3.1.2.2	318-319	-	open	Supply the faulting guest physical address through htval whenever the ISA permits
+RVA23S64.Shvstvecd	RVA23S64.Sha	VS	mandatory	3.1.2.2	321-323	-	open	Support vstvec.MODE=0 and any valid four-byte-aligned BASE in Direct mode
+RVA23S64.Shvsatpa	RVA23S64.Sha	VS	mandatory	3.1.2.2	325	-	open	Support every satp mode in vsatp
+RVA23S64.Shgatpa	RVA23S64.Sha	HS	mandatory	3.1.2.2	327-329	-	open	Require Bare and SvNNx4 in hgatp for every satp SvNN
+RVA23S64.optional	-	S	optional	3.1.2.3	333-393	-	open	Privileged options
+RVA23S64.localized	RVA23S64.optional	S	optional	3.1.2.3.1	335-337	-	open	Empty
+RVA23S64.development	RVA23S64.optional	S	optional	3.1.2.3.2	339-341	-	open	Empty
+RVA23S64.expansion	RVA23S64.optional	S	optional	3.1.2.3.3	343-389	-	open	Additional privileged capabilities
+RVA23S64.Sv48	RVA23S64.expansion	S	optional	3.1.2.3.3	347	-	open	48-bit virtual addresses
+RVA23S64.Sv57	RVA23S64.expansion	S	optional	3.1.2.3.3	349	-	open	57-bit virtual addresses
+RVA23S64.Zkr	RVA23S64.expansion	S	optional	3.1.2.3.3	351	-	open	Entropy CSR
+RVA23S64.Svadu	RVA23S64.expansion	S	optional	3.1.2.3.3	355	-	open	Hardware updates of A/D bits
+RVA23S64.Sdtrig	RVA23S64.expansion	S	optional	3.1.2.3.3	357	-	open	Debug triggers
+RVA23S64.Ssstrict	RVA23S64.expansion	S	optional	3.1.2.3.3	359-382	-	open	Exclude non-conforming extensions. Contain illegal-instruction traps in S for unimplemented standard or reserved opcodes and CSR accesses. This rule leaves custom opcodes and CSRs unspecified
+RVA23S64.Svvptc	RVA23S64.expansion	S	optional	3.1.2.3.3	385-386	-	open	Require bounded visibility for invalid-to-valid PTE changes without a memory-management fence
+RVA23S64.Sspm	RVA23S64.expansion	S	optional	3.1.2.3.3	388-389	-	open	Supervisor environment must offer both PMLEN=0 and PMLEN=7 at minimum
+RVA23S64.transitory	RVA23S64.optional	S	optional	3.1.2.3.4	391-393	-	open	Empty
+RVA23S64.recommendations	-	S	advisory	3.1.2.4	395-399	-	open	Prefer illegal-instruction exceptions for unimplemented opcodes and CSRs
