@@ -15,7 +15,7 @@ class ProofSpec extends AnyFunSuite {
   class SignBugAlu extends Designs.AluShapes { override def high(sign: Bool): Bits = B(0, 32 bits) }
 
   private def prove(name: String)(gen: => Component): (Int, String) = {
-    val r = TestRun.config(name).generateLean(gen)
+    val r = TestRun.config(name).generateLeanWithVerilog(gen)
     val dir = Equivalence.compileLean(r)
     val model = r.design.top.module.namespace
     val word = r.design.top.signals.find(_.rtl.startsWith("when_")).get.lean

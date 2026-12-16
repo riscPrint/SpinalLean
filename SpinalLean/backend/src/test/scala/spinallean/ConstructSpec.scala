@@ -27,7 +27,7 @@ class ConstructSpec extends AnyFunSuite {
   private val coverage = new Coverage(ConstructSpec.fixtures)
 
   private def same(name: String)(gen: => Component): Unit = test(s"Lean matches Verilator: $name") {
-    val report = TestRun.config(name).generateLean(gen)
+    val report = TestRun.config(name).generateLeanWithVerilog(gen)
     coverage.compare(name, report.design.coverage) {
       Equivalence.check(report, seed = name.hashCode)
     }
@@ -48,7 +48,7 @@ class ConstructSpec extends AnyFunSuite {
 
   import SequentialDesigns._
   private def traces(name: String)(gen: => Component): Unit = test(s"Lean matches Verilator over time: $name") {
-    val report = TestRun.sync(name).generateLean(gen)
+    val report = TestRun.sync(name).generateLeanWithVerilog(gen)
     coverage.compare(name, report.design.coverage) {
       SequentialEquivalence.check(report, seed = name.hashCode)
     }

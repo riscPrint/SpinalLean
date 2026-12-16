@@ -9,8 +9,11 @@ object SpinalLean {
   val schema = lean.SpinalLean.schema
   val sequentialSchema = lean.SpinalLean.sequentialSchema
 
-  /** Adds `config.generateLean(new Top)`. */
+  /** Use generateLeanWithVerilog for paired output. A native generateLean member shadows the old extensions. */
   implicit final class SpinalLeanConfig(private val config: SpinalConfig) extends AnyVal {
+    def generateLeanWithVerilog[T <: Component](gen: => T): LeanReport[T] = SpinalLean.generate(config)(gen)
+    def generateLeanWithVerilog[T <: Component](options: LeanOptions)(gen: => T): LeanReport[T] = SpinalLean.generate(config, options)(gen)
+
     def generateLean[T <: Component](gen: => T): LeanReport[T] = SpinalLean.generate(config)(gen)
     def generateLean[T <: Component](options: LeanOptions)(gen: => T): LeanReport[T] = SpinalLean.generate(config, options)(gen)
   }
