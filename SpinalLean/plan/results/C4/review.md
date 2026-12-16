@@ -133,8 +133,7 @@ scripts/with-lock.sh boom bash -ec '
 
 ## Focused evidence
 
-I sourced `/Users/mahir/fun/saviour/spinal-boom/env.sh` on macOS arm64.
-Python 3.15.2 and the pinned Yosys reproduced the saved lowering.
+On macOS arm64, Python 3.15.2 and the pinned Yosys reproduced the saved lowering.
 All 11 C1s Python tests passed. I checked these inputs with `shasum -a 256`.
 
 | File | SHA-256 |
@@ -159,8 +158,14 @@ The unguarded command exited with status 1. Lean reported that
 is false. The guarded example passed. Smoke, C4 scope and
 `git diff --check` passed.
 
-I did not regenerate the backend, compare its two release artifacts or
-run the combined RTL and checker suites. The integrator owns those checks.
+## Independent replay
+
+The integrator started from a clean archive of `5f8123d4a`. One release
+test on Scala 2.13.14 generated both files in the same run. Both byte
+comparisons passed. A fresh lowering matched the third digest above.
+All 11 lowering tests and 19 Lake jobs passed. Both direct checks gave
+the seven axiom lists above. Removing the guard gave exit 1 for the
+false edge 2 equality. All 100 RTL tests and 58 checker tests passed.
 
 ## Trust and cleanup
 
@@ -178,4 +183,4 @@ After the jobs stop, the disposable Lake output is `.lake` under
 `SpinalLean/automation/invariants`, `SpinalLean/rtl` and its
 `sequential/{semantics,lower,counter}` directories. Release replay also
 uses `target`, `project/target` and `project/project` under
-`SpinalLean/backend`. Retain the unmerged checkout until integration.
+`SpinalLean/backend`.
