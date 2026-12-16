@@ -1,0 +1,11 @@
+name = "AddProgress"
+version = "0.1.0"
+defaultTargets = ["AddProgress"]
+
+[[require]]
+name = "AddStart"
+path = "../state"
+
+[[lean_lib]]
+name = "AddProgress"
+globs = ["AddProgress", "AddProgress.+"]
