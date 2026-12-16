@@ -33,8 +33,12 @@ def fixtures(dst, rev, scala, old=None):
         suite += " spinallean.OldSurvey"
         for d in old.glob("v1case*"):
             shutil.copytree(d, backend / "target/from-v1" / d.name)
+    # A temporary directory inside a Git project can inherit a changing HEAD
+    # in SpinalHDL's default Verilog header. Keep this input fixed for both builds.
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env.update(RVW_SPINAL_SOURCE="", GIT_CEILING_DIRECTORIES=str(dst.resolve()))
     subprocess.run([ROOT / "scripts/with-lock.sh", "boom", "sbt", "-batch", f"++{scala}!", suite],
-                   cwd=backend, env={**os.environ, "RVW_SPINAL_SOURCE": ""}, check=True)
+                   cwd=backend, env=env, check=True)
     return backend / "target/lean-tests"
 
 
@@ -58,8 +62,9 @@ def records(folder):
 
 
 def main():
-    rev = subprocess.check_output(["git", "rev-parse", "--verify", "HEAD" if len(sys.argv) == 1
-                                   else sys.argv[1]], text=True).strip()
+    requested = sys.argv[1] if len(sys.argv) > 1 else "HEAD"
+    rev = subprocess.check_output(["git", "rev-parse", "--verify", "--end-of-options",
+                                   requested + "^{commit}"], text=True).strip()
     for scala in ("2.13.14", "2.12.18"):
         with TemporaryDirectory() as tmp:
             old = fixtures(Path(tmp) / "base", BASE, scala)

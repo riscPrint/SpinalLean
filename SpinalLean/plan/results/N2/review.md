@@ -199,3 +199,19 @@ the digests of the files they name. [ByteSurvey](ByteSurvey.scala) adds
 use seed `30300 + id` with 36 nodes. [OldSurvey](OldSurvey.scala) copies
 those earlier files, changes either one artifact or neither and forces
 a width error. It checks which files remain and their bytes.
+
+On each Scala version, the 23 combinational, 25 sequential and 31
+refusal manifests matched exactly. All 40 regeneration checks passed.
+An earlier comparison inside a working checkout changed eight Verilog
+hashes when the parent made a commit between builds. The default RTL
+header includes that commit. The runner now prevents both temporary
+trees from inheriting the enclosing repository. Both a stable checkout
+and the isolated run produced matching bytes.
+
+The [full replay](../../../integration/README.md#replay-the-full-contract)
+used the committed hardware revision and the regenerated Sail reference.
+The Lean, Verilog and manifest bytes matched the v1 baseline. The proof
+digest was `8a7f465473d5e2cf369e990ad6df6a0169364e8a9c010f099bd697b3a5c93e87`.
+The network-restricted checker reproduced both stored reports exactly.
+All seven obligations passed on the production ALU. The zero-extension
+mutant failed ADDW. This covers the fixed ADD and ADDW controls only.
