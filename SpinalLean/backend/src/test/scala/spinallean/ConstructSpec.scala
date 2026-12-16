@@ -7,8 +7,6 @@ import org.scalatest.funsuite.AnyFunSuite
 import spinal.core._
 import spinallean.SpinalLean._
 
-import scala.collection.mutable
-
 object TestRun {
   /** One fresh directory per design, below `target/`, so elan finds the pinned `lean-toolchain`. */
   def config(name: String): SpinalConfig = {
@@ -24,13 +22,15 @@ object TestRun {
 
 class ConstructSpec extends AnyFunSuite {
   import Designs._
-  private val covered = mutable.TreeMap[String, Int]()
+
+  // Each suite instance must verify the complete registry before reporting any counts.
+  private val coverage = new Coverage(ConstructSpec.fixtures)
 
   private def same(name: String)(gen: => Component): Unit = test(s"Lean matches Verilator: $name") {
     val report = TestRun.config(name).generateLean(gen)
-    val bad = Equivalence.check(report, seed = name.hashCode)
-    assert(bad.isEmpty, s"${bad.size} mismatches, first ${bad.headOption}")
-    for ((k, n) <- report.design.coverage) covered(k) = covered.getOrElse(k, 0) + n
+    coverage.compare(name, report.design.coverage) {
+      Equivalence.check(report, seed = name.hashCode)
+    }
   }
 
   same("BoolOps")(new BoolOps)
@@ -49,9 +49,9 @@ class ConstructSpec extends AnyFunSuite {
   import SequentialDesigns._
   private def traces(name: String)(gen: => Component): Unit = test(s"Lean matches Verilator over time: $name") {
     val report = TestRun.sync(name).generateLean(gen)
-    val bad = SequentialEquivalence.check(report, seed = name.hashCode)
-    assert(bad.isEmpty, s"${bad.size} mismatches, first ${bad.headOption}")
-    for ((k, n) <- report.design.coverage) covered(k) = covered.getOrElse(k, 0) + n
+    coverage.compare(name, report.design.coverage) {
+      SequentialEquivalence.check(report, seed = name.hashCode)
+    }
   }
 
   traces("Counter")(new Counter)
@@ -65,7 +65,19 @@ class ConstructSpec extends AnyFunSuite {
   traces("StateNames")(new StateNames)
 
   test("every supported construct was compared with the RTL") {
+    val covered = coverage.totals
     info(covered.map { case (k, n) => s"$k=$n" }.mkString(" "))
     assert((Support.constructs -- covered.keySet).toSeq.sorted == Nil)
   }
+}
+
+object ConstructSpec {
+  // Register names independently of the tests so a deleted comparison cannot go unnoticed.
+  private val fixtures = Seq(
+    "BoolOps", "UIntOps2", "UIntOps4", "UIntOps33", "UIntOps64", "UIntOps65", "UIntOps130",
+    "SIntOps4", "SIntOps33", "SIntOps64", "SIntOps65", "SIntOps130", "BitsOps4", "BitsOps64", "BitsOps100",
+    "Slices", "Literals", "Muxes", "Conditional", "Hierarchy", "Names", "Sharing", "AluShapes",
+    "Counter", "Exchange", "FreeRunning", "RegisterShapes", "WideState",
+    "ControlledHIGH_HIGH", "ControlledHIGH_LOW", "ControlledLOW_HIGH", "ControlledLOW_LOW",
+    "Domains", "StatefulHierarchy", "StateNames")
 }
