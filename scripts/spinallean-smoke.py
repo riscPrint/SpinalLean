@@ -54,7 +54,8 @@ for args in (["-m", "unittest", "discover"], ["check.py", "--top", "Demo", "--la
     subprocess.run([sys.executable, "-B", *args], cwd=sl / "rvfi", check=True)
 subprocess.run([sys.executable, "-B", "-m", "unittest", "SpinalLean.proposals.rv32.test_rv32",
                 "SpinalLean.profiles.rva23.index.test_index",
-                "SpinalLean.profiles.rva23.requirements.test_svade"],
+                "SpinalLean.profiles.rva23.requirements.test_svade",
+                "SpinalLean.profiles.rva23.check.test_closure"],
                cwd=root, check=True)
 subprocess.run([sys.executable, "-B", "-m", "SpinalLean.profiles.add.examples"], cwd=root, check=True)
 print("Repository checks passed. No proof replayed.")
