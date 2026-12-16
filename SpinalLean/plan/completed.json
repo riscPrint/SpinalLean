@@ -1,1 +1,6 @@
-{}
+{
+  "IR2": {
+    "commit": "e5af7202dc9f44dc69ec207ad9904a992f72af31",
+    "reviewer": "Claude Opus 5.5, adversarial review"
+  }
+}
