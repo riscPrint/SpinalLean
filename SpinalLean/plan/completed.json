@@ -2,5 +2,9 @@
   "IR2": {
     "commit": "e5af7202dc9f44dc69ec207ad9904a992f72af31",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "N1": {
+    "commit": "5ee28782514a925438546beb886687a4d895f1f6",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }
