@@ -57,5 +57,7 @@ subprocess.run([sys.executable, "-B", "-m", "unittest", "SpinalLean.proposals.rv
                 "SpinalLean.profiles.rva23.requirements.test_svade",
                 "SpinalLean.profiles.rva23.check.test_closure"],
                cwd=root, check=True)
+subprocess.run([sys.executable, "-B", "-m", "unittest", "discover"],
+               cwd=sl / "profiles/rv64i", check=True)
 subprocess.run([sys.executable, "-B", "-m", "SpinalLean.profiles.add.examples"], cwd=root, check=True)
 print("Repository checks passed. No proof replayed.")
