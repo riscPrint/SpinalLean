@@ -94,5 +94,9 @@
   "P5c": {
     "commit": "abb6351cec26d9abd10a3aba8cd6f5c8b6286a98",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "V3a": {
+    "commit": "c1443eb2705712328dc9e846261e75b5b2d00dcd",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }
