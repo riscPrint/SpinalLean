@@ -110,5 +110,9 @@
   "F0": {
     "commit": "bfd758a35e44a9de56418ff58f3fff136cfedd72",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "RV1b": {
+    "commit": "5f7b4eb1cd111edbd8b1dbc5eb72148e4e49d320",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }
