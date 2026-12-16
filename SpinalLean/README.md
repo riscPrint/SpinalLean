@@ -10,10 +10,11 @@ SpinalLean aims to make Lean a native SpinalHDL output for any digital design. T
 |---|---|---|
 | General emitter | [Current support and refusals](backend/README.md), [class inventory](backend/inventory.tsv) | Native Lean-only API and the remaining digital semantics |
 | Rocket ALU ADD and ADDW | [Seven obligations accepted](integration/evidence/rocket-accepted.json), [zero-extension fault rejected](integration/evidence/rocket-rejected.json) | Decode, retirement and the rest of the core are outside v1 |
-| Single-clock registers | [Verilator comparisons and Lean invariants](backend/EVIDENCE.md) | Independent sequential RTL proof |
+| Single-clock registers | [Verilator comparisons and Lean invariants](backend/EVIDENCE.md). [Counter trace proof](plan/results/C4/review.md) for all 16 initial states and all input sequences | Extend independent RTL checks beyond this counter. The proof relies on Yosys and the checked lowering. |
 | SUB and SUBW | [Sail reference proofs](riscv/sub/README.md) | Separate hardware contract and proof |
 | ADD reference | [All 32,768 ADD encodings](plan/results/P5b/review.md), [dispatch to ADD and four NTL hints](plan/results/P5c/review.md) | Check their composition and reference export. The original decoder depends on one external operation. The original dispatcher depends on 73. |
 | Processor verification | [Explicit Scala bindings](rvfi/README.md#supply-a-map-from-scala), [one- and two-lane trace proofs](rvfi/README.md#trace-rules) and [progress lemmas](plan/results/V3a/review.md) under the [ADD retirement contract](profiles/add/README.md) | Apply the proof to an emitted design. Show safety, progress, reachability and coverage for every permitted execution. |
+| RV64I | [Base instruction inventory](profiles/rv64i/README.md) with 52 main patterns, two FENCE subcases and 30 rules | All entries remain open. Select the execution environment before checking traps. |
 | RVA23S64 | [Ratified profile index](profiles/rva23/index/README.md) with 106 open entries | Map requirements to observations, platform obligations and proofs. The index grants no coverage. |
 
 ## Setup

@@ -4,6 +4,12 @@ This package reads emitted Verilog and gives Lean definitions of what that Veril
 
 **Status.** The [Rocket replay](../integration/README.md) passed for ADD and ADDW. This frontend alone leaves `rtl-correspondence` as `UNKNOWN`. The checker verifies the model against the independently lowered view.
 
+The [sequential counter example](../plan/results/C4/review.md) has a
+separate [lowering](sequential/lower/) and [trace proof](sequential/counter/).
+Lean compares both models for every initial count and input sequence.
+The proof assumes the pinned Yosys output and the mapping of cells and ports.
+The CLI below still accepts combinational designs only.
+
 ## Use
 
 Python 3.11 or later, the pinned Yosys `0.64+174` (`18b832247`) and the Lean toolchain in `lean-toolchain` are necessary. The Lean library uses no external package.
