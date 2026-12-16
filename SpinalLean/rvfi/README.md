@@ -70,8 +70,15 @@ or pending request. It requires a continuing safety relation, fair
 external service and a local progress proof for the selected machine.
 After service, each stall must decrease a natural number. A machine
 that loses a request can satisfy safety forever and still fail this check.
-The witness accepts only one request per reset. Readiness for further
-requests and application to emitted hardware remain open.
+The first witness accepts only one request per reset.
+
+The [repeated-service proof](../plan/results/V3a/review.md) also requires
+readiness. Each offered request must eventually be accepted on a fair
+suffix. The same reference must then reach the full requested count.
+The counterexample retires once and permanently refuses the second offer.
+It satisfies the single-request retirement property and fails both
+readiness and repeated service. These proofs apply to a hardware model
+only after it meets the safety and progress obligations.
 
 ## Conditional processor claim
 

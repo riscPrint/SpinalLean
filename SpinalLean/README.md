@@ -12,7 +12,8 @@ SpinalLean aims to make Lean a native SpinalHDL output for any digital design. T
 | Rocket ALU ADD and ADDW | [Seven obligations accepted](integration/evidence/rocket-accepted.json), [zero-extension fault rejected](integration/evidence/rocket-rejected.json) | Decode, retirement and the rest of the core are outside v1 |
 | Single-clock registers | [Verilator comparisons and Lean invariants](backend/EVIDENCE.md) | Independent sequential RTL proof |
 | SUB and SUBW | [Sail reference proofs](riscv/sub/README.md) | Separate hardware contract and proof |
-| Processor verification | [Explicit Scala bindings](rvfi/README.md#supply-a-map-from-scala), [one- and two-lane trace proofs](rvfi/README.md#trace-rules) and the [ADD retirement contract](profiles/add/README.md) | Conditional trace refinement, reachability, progress and coverage |
+| ADD reference | [All 32,768 ADD encodings](plan/results/P5b/review.md), [dispatch to ADD and four NTL hints](plan/results/P5c/review.md) | Check their composition and reference export. The original decoder depends on one external operation. The original dispatcher depends on 73. |
+| Processor verification | [Explicit Scala bindings](rvfi/README.md#supply-a-map-from-scala), [one- and two-lane trace proofs](rvfi/README.md#trace-rules) and [progress lemmas](plan/results/V3a/review.md) under the [ADD retirement contract](profiles/add/README.md) | Apply the proof to an emitted design. Show safety, progress, reachability and coverage for every permitted execution. |
 | RVA23S64 | Long-term target | Profile matrix, hardware support and complete proofs |
 
 ## Setup
