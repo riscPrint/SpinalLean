@@ -6,7 +6,7 @@ import spinal.core.internals._
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 
-/** Translates the netlist that `PhaseVerilog` is about to print into Lean.
+/** Translates the checked netlist into Lean before any RTL printing.
   *
   * Each driven signal becomes a small function of the signals it reads (`Node.<signal>`). `eval`
   * composes them with `let`. A proof can unfold the nodes it needs and leave the others opaque.
@@ -16,20 +16,31 @@ import scala.collection.mutable.ArrayBuffer
 private[lean] final class Translator(root: String, provenance: Provenance) {
   private val problems = ArrayBuffer[Unsupported]()
   private val coverage = mutable.TreeMap[String, Int]()
-  private val byBody = mutable.HashMap[String, LeanModule]()
+  private val byBody = mutable.HashMap[Translator.Key, LeanModule]()
   private val modules = ArrayBuffer[LeanModule]()
-  private val components = mutable.LinkedHashMap[Component, Elaborated]()
+  private val components = new java.util.IdentityHashMap[Component, NativeSnapshot.Entry]()
   private val namespaces = new LeanNames
 
   private var clocking: Clocking = null
 
-  def design(top: Component): LeanDesign = {
+  def snapshot(top: Component): NativeSnapshot = {
     clocking = new Clocking(top, provenance)
     problems ++= clocking.problems
-    def walk(c: Component): Unit = { c.children.foreach(walk); components(c) = new One(c).result() }
+    val entries = List.newBuilder[NativeSnapshot.Entry]
+    val paths = mutable.HashSet[String]()
+    def walk(c: Component): Unit = {
+      c.children.foreach(walk)
+      val entry = new One(c).result()
+      val segment = if (c eq top) entry.definition else c.getName()
+      if (segment.isEmpty || segment.contains("/") || !paths.add(entry.path) || components.containsKey(c))
+        problems += Unsupported("ambiguous component path", entry.path, "expected a unique path with nonempty segments", entry.source)
+      components.put(c, entry)
+      entries += entry
+    }
     walk(top)
     if (problems.nonEmpty) throw new UnsupportedDesignException(problems.distinct.toList)
-    LeanDesign(modules.toList, components.values.toList, coverage.toMap)
+    val ordered = entries.result()
+    new NativeSnapshot(LeanDesign(modules.toList, ordered.map(_.elaborated), coverage.toMap), ordered)
   }
 
   private def use(id: String): Unit = coverage(id) = coverage.getOrElse(id, 0) + 1
@@ -60,7 +71,7 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
     }
 
     /** The ports with a value in the model. The clock has none. */
-    private def portsOf(x: Component): Seq[BaseType] = x.getOrdredNodeIo.filterNot(clocking.isClock).toList
+    private def portsOf(x: Component): List[BaseType] = x.getOrdredNodeIo.filterNot(clocking.isClock).toList
 
     private def port(bt: BaseType): Port = {
       if (bt.isInOut || bt.isAnalog) reject("inout", bt.getName(), provenance.of(bt))
@@ -71,21 +82,17 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
     private val inputs = mutable.LinkedHashMap[BaseType, Port]() ++ io.filter(_._1.isInput)
     private val outputs = mutable.LinkedHashMap[BaseType, Port]() ++ io.filterNot(_._1.isInput)
     private val instances: Map[Component, Instance] =
-      c.children.map(k => k -> Instance(k.getName(), names(k.getName()), components(k).module)).toMap
+      c.children.map(k => k -> Instance(k.getName(), names(k.getName()), components.get(k).module)).toMap
 
     /** Signals this component drives: its own non-input signals and its children's inputs. */
     private val driven = mutable.LinkedHashMap[BaseType, (String, HwType)]()
     private val childOutputs = mutable.LinkedHashMap[BaseType, (String, HwType, String)]()
     private val drivers = mutable.LinkedHashMap[BaseType, ArrayBuffer[AssignmentStatement]]()
 
-    private def portOf(child: Component, bt: BaseType): Port =
-      { val m = instances(child).module; (m.inputs ++ m.outputs).find(_.rtl == bt.getName()).get }
-
     private def collect(): Unit = {
       for ((bt, p) <- outputs) driven(bt) = (p.lean, p.tpe)
-      for (child <- c.children; bt <- portsOf(child)) {
-        val name = names(instances(child).lean + "_" + bt.getName())
-        val p = portOf(child, bt)
+      for (child <- c.children; NativeSnapshot.Pin(bt, p) <- components.get(child).ports) {
+        val name = names(instances(child).lean + "_" + p.rtl)
         if (bt.isInput) driven(bt) = (name, p.tpe)
         else childOutputs(bt) = (name, p.tpe, s"${instances(child).lean}${if (clocking.isStateful(child)) ".out" else ""}.${p.lean}")
       }
@@ -469,7 +476,7 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
       order.map(items(_)).toList
     }
 
-    def result(): Elaborated = {
+    def result(): NativeSnapshot.Entry = {
       collect()
       val registers = ArrayBuffer[Register]()
       val nodes = driven.keys.toList.flatMap { bt =>
@@ -512,7 +519,7 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
           use("ComponentInstance")
           val inst = instances(k)
           if (clocking.isStateful(k)) use("StatefulInstance")
-          val fields = portsOf(k).filter(_.isInput).map(bt => s"${portOf(k, bt).lean} := ${driven(bt)._1}")
+          val fields = components.get(k).inputs.map(pin => s"${pin.port.lean} := ${driven(pin.node)._1}")
           val call = if (clocking.isStateful(k)) s"step s'.${inst.lean}" else "eval"
           text ++= s"  let ${inst.lean} := ${inst.module.namespace}.$call ${fields.mkString("{ ", ", ", " }")}\n"
       }
@@ -525,19 +532,29 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
         text ++= s"  { next := ${record(next)},\n    out := $out }\n" + Translator.sequential
       }
 
+      // Freeze local metadata before interning. Only code and its namespace may come from a sibling.
+      val definition = c.definitionName
+      val className = c.getClass.getName
+      val source = provenance.of(c)
+      val ports = io.map { case (bt, p) => NativeSnapshot.Pin(bt, p) }
+      val clock = clocking.clockOf(c).map(bt => NativeSnapshot.Clock(bt, bt.getName(), provenance.of(bt)))
+      val regs = registers.toList
+      val bindings = c.children.map(instances).toList
+      val signals = nodes.map(n => Signal(n.target.getName(), n.name, n.tpe, provenance.of(n.target),
+        drivers.getOrElse(n.target, ArrayBuffer()).map(provenance.of(_)).toList,
+        n.locations, instances.get(n.target.component).map(_.rtl), n.target.isReg))
+
       val lines = text.result().linesIterator.toList
-      val clock = clocking.clockOf(c).map(_.getName())
-      val interface = io.map { case (_, p) => s"${p.rtl}:${p.tpe}" } ++ clock ++ registers.map(_.toString) ++ stateful.map(_.rtl)
-      val module = byBody.getOrElseUpdate((interface ++ lines.filterNot(_.startsWith("--@"))).mkString("\n"), {
-        val m = new LeanModule(s"$root.${namespaces(c.definitionName)}", lines.map(_.stripPrefix("--@")).mkString("", "\n", "\n"),
-          inputs.values.toList, outputs.values.toList, registers.toList, stateful, clock)
+      val key = Translator.Key(ports.map(_.port.copy(source = Nil)), clock.map(_.name), regs,
+        stateful.map(_.rtl), lines.filterNot(_.startsWith("--@")))
+      val module = byBody.getOrElseUpdate(key, {
+        val m = new LeanModule(s"$root.${namespaces(definition)}", lines.map(_.stripPrefix("--@")).mkString("", "\n", "\n"),
+          inputs.values.toList, outputs.values.toList, regs, stateful, key.clock)
         modules += m
         m
       })
-      Elaborated(c, module,
-        nodes.map(n => Signal(n.target.getName(), n.name, n.tpe, provenance.of(n.target), drivers.getOrElse(n.target, ArrayBuffer()).map(provenance.of(_)).toList,
-          n.locations, instances.get(n.target.component).map(_.rtl), n.target.isReg)),
-        c.children.map(instances).toList)
+      NativeSnapshot.Entry(Elaborated(c, module, signals, bindings), path, definition, className, source,
+        ports, clock, regs, stateful)
     }
 
     /** A condition over an empty body changes nothing, but its constructs must still be supported. */
@@ -552,6 +569,9 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
 }
 
 private object Translator {
+  private final case class Key(ports: List[Port], clock: Option[String], registers: List[Register],
+                               stateful: List[String], body: List[String])
+
   /** The fixed part of a sequential module. It states which cycle each value belongs to. */
   val sequential: String =
     """

@@ -18,7 +18,9 @@ private[lean] final class LeanTranslation(options: LeanOptions) {
     phases.insert(0, provenance.Install)
   }
 
-  def apply(top: Component): LeanDesign = new Translator(options.namespace, provenance).design(top)
+  def snapshot(top: Component): NativeSnapshot = new Translator(options.namespace, provenance).snapshot(top)
+
+  def apply(top: Component): LeanDesign = snapshot(top).design
 }
 
 /** Deliver the complete model in one call. Sink errors propagate to the caller before sealing. */
