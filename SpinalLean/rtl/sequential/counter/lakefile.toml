@@ -1,0 +1,17 @@
+name = "CounterAgreement"
+version = "0.1.0"
+defaultTargets = ["CounterAgreement", "PriorityFault"]
+
+[[require]]
+name = "Invariants"
+path = "../../../automation/invariants"
+
+[[require]]
+name = "CounterRtl"
+path = "../lower"
+
+[[lean_lib]]
+name = "CounterAgreement"
+
+[[lean_lib]]
+name = "PriorityFault"
