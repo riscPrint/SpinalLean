@@ -1,7 +1,6 @@
 # N2 review record
 
-Base `5708f48746ac44e031bd59672ffc87888b96ef7f`. The parent owns the
-claim and integration. Keep the task checkout until integration.
+Base `5708f48746ac44e031bd59672ffc87888b96ef7f`.
 
 [ManifestWriter.scala](../../../backend/src/main/scala/spinallean/ManifestWriter.scala)
 owns v1 serialization, SHA-256 and early invalidation.

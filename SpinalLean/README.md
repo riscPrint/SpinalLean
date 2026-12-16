@@ -12,7 +12,7 @@ SpinalLean aims to make Lean a native SpinalHDL output for any digital design. T
 | Rocket ALU ADD and ADDW | [Seven obligations accepted](integration/evidence/rocket-accepted.json), [zero-extension fault rejected](integration/evidence/rocket-rejected.json) | Decode, retirement and the rest of the core are outside v1 |
 | Single-clock registers | [Verilator comparisons and Lean invariants](backend/EVIDENCE.md) | Independent sequential RTL proof |
 | SUB and SUBW | [Sail reference proofs](riscv/sub/README.md) | Separate hardware contract and proof |
-| Processor verification | [Explicit RVFI binding checks](rvfi/README.md) | Conditional trace refinement, reachability, progress and coverage |
+| Processor verification | [Explicit Scala bindings](rvfi/README.md#supply-a-map-from-scala) and [single-lane trace proofs](rvfi/README.md#trace-rules) | Conditional trace refinement, reachability, progress and coverage |
 | RVA23S64 | Long-term target | Profile matrix, hardware support and complete proofs |
 
 ## Setup

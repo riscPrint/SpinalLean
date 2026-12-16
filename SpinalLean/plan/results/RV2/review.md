@@ -2,7 +2,7 @@
 
 Base `92f3cf2ba3dcb7d419180febeb1ca0dd201273fd` on `t3/rv2-rvfi-trace`.
 The [package](../../../rvfi/trace/basic/) and this results directory are the only changes.
-Independent review and registration remain open.
+Independent review accepted this scope. See the integration checks below.
 
 ## Claim
 

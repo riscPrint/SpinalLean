@@ -65,7 +65,7 @@ mutated binding and reported these errors.
 
 Scala also rejected an extra field, a repeated port, an empty port, an
 empty top and zero lanes. Smoke, task scope and whitespace checks passed.
-Independent review and integration remain open.
+Independent review accepted this scope. See the integration checks below.
 
 The local sbt run created `target`, `project/target`, `project/project/target`,
 `idslpayload/target`, `idslplugin/target`, `sim/target`, `core/target` and

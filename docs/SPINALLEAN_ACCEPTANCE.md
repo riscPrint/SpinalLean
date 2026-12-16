@@ -57,6 +57,8 @@ The pilot used the revisions in the [reproduction notes](../SpinalLean/README.md
 ## Conditional processor target
 
 - [x] Require explicit top, lane count and output map in the structural check. Reject missing fields, aliases, duplicate keys, wrong direction and wrong widths.
+- [x] Round-trip [two explicit RV64 maps](../SpinalLean/plan/results/RV1/review.md) through the validator. Check every field against the intended port and lane.
+- [x] Prove [one ordered lane](../SpinalLean/plan/results/RV2/review.md) preserves trap events, ignores invalid payloads and rejects unexpected order outside reset.
 - [ ] Pin the binding and hardware identity outside the producer. Require both named assumptions in the checked result. Reject inferred bindings and arbitrary added assumptions.
 - [ ] Check permitted traces against Sail. Check reachability and progress under reviewed fairness assumptions. Reject permanent stalls, skipped events and wrong results.
 - [ ] Prevent a conditional receipt from satisfying the stronger independent RTL claim.

@@ -13,7 +13,28 @@ python3 -B SpinalLean/rvfi/check.py --top Demo --lanes 1 \
 
 The example manifest is synthetic. For a real target, replace both files and specify its top and retirement width. [example.json](example.json) lists each field. Supply a separate object per lane in channel order. The initial format covers RV64, 32-bit instruction containers and distinct top-level outputs. Packed buses, optional CSR channels, memory fault extensions and wider instruction containers need separate reviewed formats. A binding can only support claims for which its observations suffice.
 
-The tool checks completeness, uniqueness, directions and widths. Its output is always `STRUCTURE_ONLY` with `accepted: false` on success. Swapping equal-width signals can still pass. A digest identifies the submitted bytes. It cannot establish their fidelity. The processor prover and the Scala binding API remain future work.
+The tool checks completeness, uniqueness, directions and widths. Its output is always `STRUCTURE_ONLY` with `accepted: false` on success. Swapping equal-width signals can still pass. A digest identifies the submitted bytes. It cannot establish their fidelity. The processor prover and binding to a real elaborated Bundle remain open.
+
+## Supply a map from Scala
+
+The [RV64 serializer](../../lib/src/main/scala/spinal/lib/misc/lean/riscv/binding/Rv64Binding.scala) lives in SpinalHDL lib. Give it the reviewed top name, retirement width and one complete map per lane. The key is an RVFI field in [example.json](example.json). The value is the exact RTL output name. Supply the lanes in binding order. The serializer never sorts them by name or guesses missing ports.
+
+```scala
+import spinal.lib.misc.lean.riscv.binding.Rv64Binding
+
+def binding(top: String, lane0: Map[String, String], lane1: Map[String, String]): String =
+  Rv64Binding.toJson(top, lanes = 2, channels = Vector(lane0, lane1))
+```
+
+See the [complete two-lane example](../../lib/src/test/scala/spinal/lib/misc/lean/riscv/RV1Spec.scala). To check the JSON it supplies to the Python validator, run the following command from the fork root.
+
+```sh
+scripts/with-lock.sh boom sbt -batch 'lib/Test/runMain spinal.lib.misc.lean.riscv.RV1Spec'
+```
+
+## Trace rules
+
+The [single-lane Lean model](trace/basic/RvfiTrace.lean) preserves reports in order. A valid sample outside reset adds one event, including a trap. A gap or repeated order gives an error. A stall adds nothing. A held reset opens one new epoch. See [the proof and negative tests](../plan/results/RV2/review.md). These rules apply to the ordered single-lane model. A serialized binding alone proves none of them about a core.
 
 ## Conditional processor claim
 
