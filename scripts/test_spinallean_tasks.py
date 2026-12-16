@@ -63,6 +63,25 @@ class Contracts(unittest.TestCase):
                 self.assertIn("SpinalLean/backend/inventory.tsv", task.write)
                 self.assertIn(plan.TEST + "ConstructSpec.scala", task.write)
 
+    def test_relocated_compiler_ownership(self):
+        group, _, _ = plan.load()
+        core = "core/src/main/scala/spinal/core/internals/lean/"
+        tests = "SpinalLean/backend/src/test/scala/spinallean/"
+        legacy = "SpinalLean/backend/src/main/scala/spinallean/"
+        self.assertIn(core + "EnumEncoding.scala", group["E1"].write)
+        self.assertIn(core + "LeanModel.scala", group["E1"].write)
+        self.assertIn(tests + "E1Spec.scala", group["E1"].write)
+        self.assertIn(core + "Translator.scala", group["E2"].write)
+        self.assertIn(core + "Support.scala", group["E2"].write)
+        self.assertIn(tests + "ConstructSpec.scala", group["E2"].write)
+        self.assertIn(tests + "Coverage.scala", group["E2"].write)
+        self.assertTrue(plan.overlap(group["N4c"], group["E1"]))
+        self.assertTrue(plan.overlap(group["N5"], group["E2"]))
+        stale = legacy + "Translator.scala"
+        self.assertEqual(plan.outside(group["E2"], [stale]), [stale])
+        self.assertTrue((plan.ROOT / core / "Translator.scala").is_file())
+        self.assertFalse((plan.ROOT / stale).exists(), "second editable translator in the facade")
+
     def test_scope_uses_exact_files_and_subtrees(self):
         task = tasks(row(area="@Translator rvfi/example/"))["A"]
         allowed = [plan.SRC + "Translator.scala", "SpinalLean/rvfi/example/test.py"]

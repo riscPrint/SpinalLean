@@ -9,8 +9,8 @@ from graphlib import TopologicalSorter
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = ROOT / "SpinalLean/plan"
-SRC = "SpinalLean/backend/src/main/scala/spinallean/"
-TEST = SRC.replace("/main/", "/test/")
+SRC = "core/src/main/scala/spinal/core/internals/lean/"
+TEST = "SpinalLean/backend/src/test/scala/spinallean/"
 LIB = "lib/src/main/scala/spinal/lib/misc/lean/riscv/"
 SUITES = {"unit", "emit", "native", "spec", "lib", "bind", "sim", "lean", "rtl"}
 
