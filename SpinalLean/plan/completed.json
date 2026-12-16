@@ -102,5 +102,9 @@
   "T2": {
     "commit": "39b65a92422437d6b8eadc009df9bff8c1631977",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "P5b": {
+    "commit": "c9dc360aed696fa88bc25f4e0827fbc54fd2d037",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }
