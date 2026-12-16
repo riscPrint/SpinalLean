@@ -24,7 +24,9 @@ is available, `config.generateLean(new Top)` on source will emit only Lean.
 
 Use `SpinalLean.generate(config)(new Top)` for a fixed v1 pair on either
 build. If your flow calls SpinalHDL itself, attach the v1 phases.
-Attach again for each design.
+Attach again for each design. Pass the report returned by that
+attachment's `generateVerilog` call. The [identity check](../plan/results/N3a/review.md)
+uses the top component object. Two designs can share a class and file names.
 
 ```scala
 val a = SpinalLean.attach(config)              // after your own phase inserters
@@ -181,7 +183,16 @@ Generation stops with `UnsupportedDesignException` for all other constructs. It 
 - A `switch` without a default whose masked keys overlap, if an earlier arm does not assign the signal. SpinalHDL 1.15.0 omits the label of that arm in Verilog, so the RTL differs from the source.
 - Dependency cycles between whole signals or instances, even if each bit is acyclic. This includes a path from a registered output of a child back to an input of that child.
 - A signed literal shifted left by a `UInt`. SpinalHDL prints illegal Verilog for it, such as `8'hfb[7]`.
-The backend rejects `oneFilePerComponent`, SystemVerilog and VHDL output at configuration time. Keep `emitFullComponentBindings = true` and `mergeAsyncProcess = false`. Other values can change child connections or assignment order during RTL emission.
+
+Use a single Verilog file. The backend rejects `oneFilePerComponent`,
+SystemVerilog and VHDL at attachment time. Keep
+`emitFullComponentBindings = true` and `mergeAsyncProcess = false`.
+Other values can change child connections or assignment order.
+The emitter reserves the suffixes `.lean` and `.spinallean.json` for the
+model and manifest. It checks `netlistFileName` without regard to case.
+If you copy the attached configuration, the emitter checks the effective
+Verilog settings again after invalidation and before it writes a new pair.
+See [generation and failure tests](../plan/results/IR3/review.md).
 
 For a signal with `kind = childInput`, use the parent path, `instance` and `rtl` together. The RTL name identifies a port on that child. Two children can have the same port name.
 
