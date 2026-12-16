@@ -36,6 +36,19 @@ scripts/with-lock.sh boom sbt -batch 'lib/Test/runMain spinal.lib.misc.lean.risc
 
 The [single-lane Lean model](trace/basic/RvfiTrace.lean) preserves reports in order. A valid sample outside reset adds one event, including a trap. A gap or repeated order gives an error. A stall adds nothing. A held reset opens one new epoch. See [the proof and negative tests](../plan/results/RV2/review.md). These rules apply to the ordered single-lane model. A serialized binding alone proves none of them about a core.
 
+The [two-lane model](trace/lanes/RvfiLanes.lean) orders two valid reports
+on the same edge by their order fields. In the [dependency example](../plan/results/RV2a/review.md),
+the second instruction reads the first write. The result is 43. Applying
+the reports by lane number gives 8. A duplicate or a gap fails the step.
+Both models leave cross-cycle reordering and rollback open.
+
+The [ADD retirement contract](../profiles/add/README.md) uses one ordered
+lane. Its examples check synthetic observations against an independent
+instruction image and register state. They include a stall after a correct
+first retirement. The reference boundary starts with the supplied word
+and uses Sail decode and dispatch. It excludes platform memory protection.
+The examples use a Python relation. They do not execute Sail or a processor.
+
 ## Conditional processor claim
 
 Freeze the model, RTL, configuration, reset, clock, allowed environment, RVFI conventions, explicit binding and Sail profile before proof search. Record these two assumptions by name in every processor report.

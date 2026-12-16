@@ -12,12 +12,12 @@ SpinalLean aims to make Lean a native SpinalHDL output for any digital design. T
 | Rocket ALU ADD and ADDW | [Seven obligations accepted](integration/evidence/rocket-accepted.json), [zero-extension fault rejected](integration/evidence/rocket-rejected.json) | Decode, retirement and the rest of the core are outside v1 |
 | Single-clock registers | [Verilator comparisons and Lean invariants](backend/EVIDENCE.md) | Independent sequential RTL proof |
 | SUB and SUBW | [Sail reference proofs](riscv/sub/README.md) | Separate hardware contract and proof |
-| Processor verification | [Explicit Scala bindings](rvfi/README.md#supply-a-map-from-scala) and [single-lane trace proofs](rvfi/README.md#trace-rules) | Conditional trace refinement, reachability, progress and coverage |
+| Processor verification | [Explicit Scala bindings](rvfi/README.md#supply-a-map-from-scala), [one- and two-lane trace proofs](rvfi/README.md#trace-rules) and the [ADD retirement contract](profiles/add/README.md) | Conditional trace refinement, reachability, progress and coverage |
 | RVA23S64 | Long-term target | Profile matrix, hardware support and complete proofs |
 
 ## Setup
 
-From the fork root, check the repository and exercise an explicit RVFI binding with Python 3.11 or later. This needs no network, Lean or hardware tools.
+From the fork root, check the repository and exercise the RVFI binding and ADD retirement examples with Python 3.11 or later. This needs no network, Lean or hardware tools.
 
 ```sh
 python3 -B scripts/spinallean-smoke.py
