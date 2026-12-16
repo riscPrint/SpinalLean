@@ -1,4 +1,4 @@
-package spinallean
+package spinal.core.internals.lean
 
 /** A construct the backend has no exact Lean meaning for. */
 final case class Unsupported(construct: String, where: String, detail: String, source: Seq[SourceFrame]) {

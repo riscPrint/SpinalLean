@@ -156,6 +156,6 @@ class N2Spec extends AnyFunSuite {
         "spinalhdlRevision" -> spinal.core.Info.gitHash),
       "unsupported" -> ujson.Arr(ujson.Obj("construct" -> tricky, "where" -> "path", "detail" -> tricky,
         "source" -> ujson.Arr(ujson.Obj("file" -> "T.scala", "line" -> 7, "class" -> "C", "method" -> tricky)))))
-    assert(ManifestWriter.unsupported(tricky, Seq(problem)).getBytes(UTF_8).sameElements(render(expected)))
+    assert(spinal.core.internals.lean.LeanTestAccess.unsupported(tricky, Seq(problem)).getBytes(UTF_8).sameElements(render(expected)))
   }
 }

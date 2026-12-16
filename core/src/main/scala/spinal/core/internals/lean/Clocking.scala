@@ -1,4 +1,4 @@
-package spinallean
+package spinal.core.internals.lean
 
 import spinal.core._
 import spinal.core.internals._
@@ -9,7 +9,7 @@ import scala.collection.mutable.ArrayBuffer
 /** Finds the registers and checks that one rising top-level clock drives all of them.
   *
   * The model has no clock value. A clock that logic drives or reads therefore has no meaning. */
-private[spinallean] final class Clocking(top: Component, provenance: Provenance) {
+private[lean] final class Clocking(top: Component, provenance: Provenance) {
   private val found = ArrayBuffer[Unsupported]()
   private val nets = mutable.HashSet[BaseType]()
   private val stateful = mutable.HashSet[Component]()
@@ -74,6 +74,6 @@ private[spinallean] final class Clocking(top: Component, provenance: Provenance)
   visit(top)
 }
 
-private[spinallean] object Clocking {
+private[lean] object Clocking {
   def pathOf(c: Component): String = if (c.parent == null) c.definitionName else pathOf(c.parent) + "/" + c.getName()
 }

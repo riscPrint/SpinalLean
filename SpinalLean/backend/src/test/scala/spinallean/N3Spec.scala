@@ -18,7 +18,7 @@ class N3Spec extends AnyFunSuite {
 
   test("a checked graph writes the paired Lean bytes to memory without an RTL file") {
     val options = LeanOptions("Demo", provenanceDepth = 1)
-    val translation = new LeanTranslation(options)
+    val translation = new lean.LeanTestAccess.Translation(options)
     val config = TestRun.config("n3-memory")
     val out = new ByteArrayOutputStream
     var design: LeanDesign = null
@@ -32,7 +32,7 @@ class N3Spec extends AnyFunSuite {
       phases(print) = new PhaseMisc {
         override def impl(pc: PhaseContext): Unit = {
           design = translation(pc.topLevel)
-          LeanPrinter.write(design)(bytes => out.write(bytes))
+          lean.LeanTestAccess.write(design)(bytes => out.write(bytes))
         }
       }
     }
@@ -46,7 +46,7 @@ class N3Spec extends AnyFunSuite {
     assert(out.toByteArray.sameElements(Files.readAllBytes(paired.lean.toPath)))
 
     val fault = new IOException("sink failed")
-    val error = intercept[IOException](LeanPrinter.write(design)(_ => throw fault))
+    val error = intercept[IOException](lean.LeanTestAccess.write(design)(_ => throw fault))
     assert(error eq fault)
   }
 

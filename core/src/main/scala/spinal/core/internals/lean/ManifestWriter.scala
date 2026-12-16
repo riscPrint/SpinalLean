@@ -1,4 +1,4 @@
-package spinallean
+package spinal.core.internals.lean
 
 import java.io.File
 import java.nio.charset.StandardCharsets.UTF_8
@@ -10,7 +10,7 @@ import spinal.core.{Component, SpinalConfig}
 import scala.language.implicitConversions
 
 /** Legacy paired v1 manifests. Field order and whitespace are part of the format. */
-private[spinallean] object ManifestWriter {
+private[lean] object ManifestWriter {
   def invalidate(dir: File, name: String, rtl: => File): Unit = {
     val manifest = new File(dir, name + ".spinallean.json")
     if (manifest.isFile) {

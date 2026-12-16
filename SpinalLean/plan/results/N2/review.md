@@ -2,9 +2,9 @@
 
 Base `5708f48746ac44e031bd59672ffc87888b96ef7f`.
 
-[ManifestWriter.scala](../../../backend/src/main/scala/spinallean/ManifestWriter.scala)
+[ManifestWriter.scala](../../../../core/src/main/scala/spinal/core/internals/lean/ManifestWriter.scala)
 owns v1 serialization, SHA-256 and early invalidation.
-[SpinalLean.scala](../../../backend/src/main/scala/spinallean/SpinalLean.scala)
+[SpinalLean.scala](../../../../core/src/main/scala/spinal/core/internals/lean/SpinalLean.scala)
 still controls phase order, final path cleanup and file writes.
 [N2Spec.scala](../../../backend/src/test/scala/spinallean/N2Spec.scala)
 checks the public generation calls and uses ujson 3.3.1 as a test oracle.

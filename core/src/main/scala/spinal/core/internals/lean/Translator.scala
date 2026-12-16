@@ -1,4 +1,4 @@
-package spinallean
+package spinal.core.internals.lean
 
 import spinal.core._
 import spinal.core.internals._
@@ -13,7 +13,7 @@ import scala.collection.mutable.ArrayBuffer
   *
   * A component with registers gets a `State` and a `step` function instead. Each register becomes a
   * function (`Next.<register>`) of the values before the clock edge. */
-private[spinallean] final class Translator(root: String, provenance: Provenance) {
+private[lean] final class Translator(root: String, provenance: Provenance) {
   private val problems = ArrayBuffer[Unsupported]()
   private val coverage = mutable.TreeMap[String, Int]()
   private val byBody = mutable.HashMap[String, LeanModule]()

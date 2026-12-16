@@ -23,7 +23,7 @@ def generateLeanWithVerilog[T <: Component] (options: LeanOptions)(gen: => T): L
 ```
 
 Publish these types from core, in the same package as the moved
-[LeanDesign](../../backend/src/main/scala/spinallean/LeanModel.scala).
+[LeanDesign](../../../core/src/main/scala/spinal/core/internals/lean/LeanModel.scala).
 They are public despite the `internals` path. No facade import is needed.
 
 ```scala
@@ -66,7 +66,7 @@ object Generate extends App {
 ## Decisions before elaboration
 
 Use the defaults in `SpinalConfig` and the restrictions in
-[attach](../../backend/src/main/scala/spinallean/SpinalLean.scala) with
+[attach](../../../core/src/main/scala/spinal/core/internals/lean/SpinalLean.scala) with
 the following rules for native calls. Throw `IllegalArgumentException`
 with the offending option before evaluating `gen` for invalid inputs.
 
@@ -95,7 +95,7 @@ to an unsupported node. RTL formatting options affect only paired printing.
    Use the sandbox and checked prefix of
    [SpinalVerilogBoot.singleShot](../../../core/src/main/scala/spinal/core/internals/Phase.scala).
    Bypass the retry in `apply`. Do not call two public generators.
-2. Install [provenance](../../backend/src/main/scala/spinallean/Provenance.scala)
+2. Install [provenance](../../../core/src/main/scala/spinal/core/internals/lean/Provenance.scala)
    before the sole `PhaseCreateComponent`. Only that phase forces `gen`.
    Record expression origins immediately afterwards. Keep the existing
    order through `PhaseGetInfoRTL`, including enum lowering to binary
@@ -112,8 +112,8 @@ to an unsupported node. RTL formatting options affect only paired printing.
 
 ## Names and sharing
 
-Follow [Translator.design and One.result](../../backend/src/main/scala/spinallean/Translator.scala)
-and [LeanNames](../../backend/src/main/scala/spinallean/LeanModel.scala).
+Follow [Translator.design and One.result](../../../core/src/main/scala/spinal/core/internals/lean/Translator.scala)
+and [LeanNames](../../../core/src/main/scala/spinal/core/internals/lean/LeanModel.scala).
 For fixed inputs, order and options, both paths must produce the same Lean
 names and bytes. This guarantee excludes changes to source lines and
 nondeterministic user code.
@@ -155,7 +155,7 @@ Use `<top>.lean`, `<top>.spinallean.json` and, only when paired, the
 printer's actual basename. Use the allocated top for filenames. Keep
 [the v1 layouts](../../backend/README.md#manifest) for the legacy facade.
 For native output use the following changes to the fields in
-[Manifest.generated](../../backend/src/main/scala/spinallean/SpinalLean.scala).
+[ManifestWriter.generated](../../../core/src/main/scala/spinal/core/internals/lean/ManifestWriter.scala).
 These JSON fragments show selected fields for the two calls above.
 IDs and digests are illustrative.
 

@@ -39,7 +39,7 @@ Bind the following to each run. Reject missing or inconsistent fields.
 
 These are semantic inputs. K2 needs a new manifest version with this
 policy, bindings and supported subset. Neither the
-[current sequential v1](../../backend/src/main/scala/spinallean/ManifestWriter.scala)
+[current sequential v1](../../../core/src/main/scala/spinal/core/internals/lean/ManifestWriter.scala)
 nor the [native v2 proposal](../native/README.md) describes these extensions.
 Refuse unknown versions. Keep clock levels outside the Lean data inputs.
 
@@ -103,7 +103,7 @@ win on overlap. Unwritten bits hold. Reads always use P.
   pulls clocks, normalizes widths and runs latch, loop and crossing checks.
   [PhasePullClockDomains](../../../core/src/main/scala/spinal/core/internals/Phase.scala#L1393-L1413)
   pulls the actual domain controls. Use the checked graph at
-  [Translate](../../backend/src/main/scala/spinallean/SpinalLean.scala)
+  [Translate](../../../core/src/main/scala/spinal/core/internals/lean/SpinalLean.scala)
   before the Verilog printer. Keep the existing printer configuration
   checks and crossing checks. An event set cannot authorize a crossing.
 * [ClockDomainConfig](../../../core/src/main/scala/spinal/core/ClockDomain.scala#L72-L90)
@@ -133,7 +133,7 @@ win on overlap. Unwritten bits hold. Reads always use P.
   opaque state and any unsupported process or dependency. K6, K7 and
   memory tasks need separate rules. This model makes no metastability,
   setup or hold claim.
-* [Clocking](../../backend/src/main/scala/spinallean/Clocking.scala#L35-L72)
+* [Clocking](../../../core/src/main/scala/spinal/core/internals/lean/Clocking.scala#L35-L72)
   still refuses a second root, falling edges, actual asynchronous reset
   and soft reset. ASYNC without a reset pin has no main reset. K2 to K5
   must enable only tested subsets. On unsupported design input report
@@ -150,15 +150,15 @@ with unchanged inputs. This follows the existing
 Project the trace onto rises. Drive and fall preserve every register.
 At each rise all registers hit, asynchronous and soft tests are false,
 and the table reduces to enable, synchronous reset if initialized, then
-data. This is exactly [Reader.register and block](../../backend/src/main/scala/spinallean/Translator.scala#L357-L413).
+data. This is exactly [Reader.register and block](../../../core/src/main/scala/spinal/core/internals/lean/Translator.scala#L357-L413).
 
-With equal pre-states, [scheduled nodes](../../backend/src/main/scala/spinallean/Translator.scala#L432-L470)
+With equal pre-states, [scheduled nodes](../../../core/src/main/scala/spinal/core/internals/lean/Translator.scala#L432-L470)
 have equal arguments in dependency order. Recursively each child supplies
 its pre-edge output and saves its own next state. Thus the
-[assembled step](../../backend/src/main/scala/spinallean/Translator.scala#L506-L525)
+[assembled step](../../../core/src/main/scala/spinal/core/internals/lean/Translator.scala#L506-L525)
 has the same `out = eval s i` and `next = next s i` field by field.
 The initial states agree by choice. Induction on rises now gives
-[stateAt and observe](../../backend/src/main/scala/spinallean/Translator.scala#L555-L570)
+[stateAt and observe](../../../core/src/main/scala/spinal/core/internals/lean/Translator.scala#L555-L570)
 at every index, including edge zero. This argument assumes the same
 combinational and branch functions on both sides.
 

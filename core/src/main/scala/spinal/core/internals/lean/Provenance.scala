@@ -1,4 +1,4 @@
-package spinallean
+package spinal.core.internals.lean
 
 import java.util.IdentityHashMap
 
@@ -17,7 +17,7 @@ final case class SourceFrame(className: String, method: String, file: String, li
   * SpinalHDL keeps stack traces only for component classes listed before elaboration, which needs a
   * second elaboration to discover them. Every [[ContextUser]] takes an instance number when it is
   * created, so recording the trace there covers all of them in one elaboration. */
-private[spinallean] class LocatedGlobalData(config: SpinalConfig) extends GlobalData(config) {
+private[lean] class LocatedGlobalData(config: SpinalConfig) extends GlobalData(config) {
   private val traces = mutable.HashMap[Int, Throwable]()
 
   override def getInstanceCounter: Int = {
@@ -29,7 +29,7 @@ private[spinallean] class LocatedGlobalData(config: SpinalConfig) extends Global
   def traceOf(id: Int): Option[Throwable] = traces.get(id)
 }
 
-private[spinallean] final class Provenance(depth: Int) {
+private[lean] final class Provenance(depth: Int) {
   private var data: LocatedGlobalData = null
   /** Expression -> instance number of the statement it was first assigned in. SpinalHDL later moves
     * the same expression objects into the statements that use them. */
@@ -77,5 +77,6 @@ private[spinallean] final class Provenance(depth: Int) {
 }
 
 private object Provenance {
-  val hidden = Seq("java.", "jdk.", "sun.", "spinal.idslplugin.", "spinallean.SpinalLean", "spinallean.Provenance", "spinallean.LocatedGlobalData", "org.scalatest.")
+  val hidden = Seq("java.", "jdk.", "sun.", "spinal.idslplugin.", "spinallean.SpinalLean",
+    "spinal.core.internals.lean.", "org.scalatest.")
 }

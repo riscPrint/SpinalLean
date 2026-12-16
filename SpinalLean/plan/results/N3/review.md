@@ -2,9 +2,9 @@
 
 Base `92f3cf2ba3dcb7d419180febeb1ca0dd201273fd`.
 
-[LeanPrinter.scala](../../../backend/src/main/scala/spinallean/LeanPrinter.scala)
+[LeanPrinter.scala](../../../../core/src/main/scala/spinal/core/internals/lean/LeanPrinter.scala)
 captures provenance, translates a checked component and writes UTF-8 bytes
-to a caller-supplied sink. [SpinalLean.scala](../../../backend/src/main/scala/spinallean/SpinalLean.scala)
+to a caller-supplied sink. [SpinalLean.scala](../../../../core/src/main/scala/spinal/core/internals/lean/SpinalLean.scala)
 keeps the paired v1 paths and phase order. The attachment exposes its design
 only after both the Lean file and the manifest have been written.
 
