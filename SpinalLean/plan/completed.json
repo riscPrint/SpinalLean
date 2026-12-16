@@ -6,5 +6,9 @@
   "N1": {
     "commit": "5ee28782514a925438546beb886687a4d895f1f6",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "N2": {
+    "commit": "92f3cf2ba3dcb7d419180febeb1ca0dd201273fd",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }
