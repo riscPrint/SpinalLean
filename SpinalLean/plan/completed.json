@@ -98,5 +98,9 @@
   "V3a": {
     "commit": "c1443eb2705712328dc9e846261e75b5b2d00dcd",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "T2": {
+    "commit": "39b65a92422437d6b8eadc009df9bff8c1631977",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }
