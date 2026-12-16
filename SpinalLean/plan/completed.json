@@ -14,5 +14,9 @@
   "K1": {
     "commit": "133860ccf26f4130ee5985257f14f201e8642923",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "RV1": {
+    "commit": "94bde7ac134851ca656c9e07c3a4fa03656c5de7",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }
