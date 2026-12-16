@@ -13,7 +13,7 @@ Use [the work rules](../WORK.md) and [processor contract](../contracts/processor
 | T4 | T3 | automation/unknown/ | lean | Test a resource budget on a deliberately hard invariant. Preserve open obligations and report UNKNOWN | Count a timeout as success |
 | T5 | T3 MEM5 | automation/arrays/ | lean | Derive read-after-write and frame lemmas for one masked write | Ignore a disabled byte |
 | C0 | - | rtl/sequential/semantics/ | lean | Define a separate one-clock DFF transition and pre-edge observation from a tiny Yosys fixture | Use post-edge output in the current step |
-| C1s | C0 | rtl/sequential/lower/ | rtl | Independently lower exactly the counter cell shapes with reset and enable. Record source and port hashes | Swap the enable polarity or allow an unrecognized cell |
+| C1s | C0 | rtl/sequential/lower/ | rtl | Independently lower the emitted counter and its synchronous reset and enable. Check the exact source, ports, hashes and allowed cells. Reject initial values and unknown bits | Swap the enable polarity or allow an unrecognized cell |
 | C4 | C1s | rtl/sequential/counter/ | rtl | Prove the backend and RTL counter agree for every state and input. Check initial relation and step | Swap reset and enable priority |
 | S1 | - | proposals/sub-v2/ | spec | Freeze separate SUB and SUBW claims, controls, pins and reviewed theorem types. Keep v1 intact | Accept swapped operands or zero extension |
 | S1a | S1 | integration/sub-v2/model/ | lean | Prove both model outputs equal the generated subtraction clauses on the pinned ALU | Swap inputs in the adapter |

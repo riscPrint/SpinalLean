@@ -53,7 +53,11 @@ The [two-lane model](trace/lanes/RvfiLanes.lean) orders two valid reports
 on the same edge by their order fields. In the [dependency example](../plan/results/RV2a/review.md),
 the second instruction reads the first write. The result is 43. Applying
 the reports by lane number gives 8. A duplicate or a gap fails the step.
-Both models leave cross-cycle reordering and rollback open.
+The [bounded buffer](../plan/results/RV2b/review.md) covers one epoch
+and one slot across cycles. It allows one idle cycle while a later report
+waits for its predecessor. It rejects a duplicate, overflow or expired gap.
+A missing final report needs an independent expected count. General
+reordering and rollback remain open.
 
 The [reset model](trace/reset/RvfiReset.lean) rejects wrap after order
 `2^64 - 1`. A report from old work can have the same bits as a new
