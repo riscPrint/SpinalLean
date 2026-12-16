@@ -1,0 +1,75 @@
+"""Check the legacy manifest format against the last implementation with ujson."""
+from collections import Counter
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+BASE = "5708f48746ac44e031bd59672ffc87888b96ef7f"
+HERE = Path(__file__).resolve().parent
+ROOT = Path.cwd()
+BACKEND = Path("SpinalLean/backend")
+SRC = Path("core/src/main/scala/spinal/core/internals/lean")
+
+
+def fixtures(dst, rev, scala, old=None):
+    files = [BACKEND, "scripts/sbt", "scripts/lock.py", "scripts/with-lock.sh"]
+    if subprocess.check_output(["git", "ls-tree", rev, str(SRC)]):
+        files.append(SRC)
+    dst.mkdir()
+    with (dst / "sources.tar").open("wb") as out:
+        subprocess.run(["git", "archive", rev, *files], stdout=out, check=True)
+    subprocess.run(["tar", "-xf", "sources.tar"], cwd=dst, check=True)
+    backend = dst / BACKEND
+    suite = "testOnly spinallean.ByteSurvey spinallean.StrictnessSpec spinallean.ArtifactSpec"
+    spec = backend / "src/test/scala/spinallean"
+    shutil.copy(HERE / "ByteSurvey.scala", spec)
+    if old:
+        shutil.copy(HERE / "OldSurvey.scala", spec)
+        suite += " spinallean.OldSurvey"
+        for d in old.glob("v1case*"):
+            shutil.copytree(d, backend / "target/from-v1" / d.name)
+    subprocess.run([ROOT / "scripts/with-lock.sh", "boom", "sbt", "-batch", f"++{scala}!", suite],
+                   cwd=backend, env={**os.environ, "RVW_SPINAL_SOURCE": ""}, check=True)
+    return backend / "target/lean-tests"
+
+
+def records(folder):
+    results = {}
+    counts = Counter()
+    for path in sorted(folder.glob("*/*.spinallean.json")):
+        raw = path.read_bytes()
+        obj = json.loads(raw)
+        counts[obj["schema"], obj["status"]] += 1
+        if obj["status"] == "GENERATED":
+            for key in ("lean", "rtl"):
+                artifact = obj[key]
+                if sha256((path.parent / artifact["file"]).read_bytes()).hexdigest() != artifact["sha256"]:
+                    raise SystemExit(f"Hash mismatch for {path}, {key}")
+        results[path.relative_to(folder)] = raw
+    if sum(p.parts[0].startswith("v1case") for p in results) != 40:
+        raise SystemExit("Missing v1 fixture")
+    print(counts)
+    return results
+
+
+def main():
+    rev = subprocess.check_output(["git", "rev-parse", "--verify", "HEAD" if len(sys.argv) == 1
+                                   else sys.argv[1]], text=True).strip()
+    for scala in ("2.13.14", "2.12.18"):
+        with TemporaryDirectory() as tmp:
+            old = fixtures(Path(tmp) / "base", BASE, scala)
+            new = fixtures(Path(tmp) / "new", rev, scala, old)
+            a, b = records(old), records(new)
+            changed = sorted(str(p) for p in a.keys() | b.keys() if a.get(p) != b.get(p))
+            if changed:
+                raise SystemExit(f"Different manifests on Scala {scala}: {changed}")
+            print(f"Scala {scala} matched all {len(a)} manifests and checked 40 failed regenerations.")
+
+
+if __name__ == "__main__":
+    main()

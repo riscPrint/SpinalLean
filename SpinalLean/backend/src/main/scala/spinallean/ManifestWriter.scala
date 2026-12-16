@@ -189,9 +189,9 @@ private[spinallean] object ManifestWriter {
             var code = 0
             for (_ <- 1 to 4) {
               val h = next()
-              // The v1 reader treated non-hex ASCII digits as zero nibbles.
-              if (h > 127) invalid()
-              code = code * 16 + math.max(0, Character.digit(h, 16))
+              val digit = Character.digit(h, 16)
+              if (h > 127 || digit < 0) invalid()
+              code = code * 16 + digit
             }
             out += code.toChar
           case ch =>
@@ -213,8 +213,8 @@ private[spinallean] object ManifestWriter {
     }
 
     def read(): Json = {
-      // Only before the root value, v1 skipped literal 'r' instead of carriage return.
-      while (pos < text.length && " \t\nr".indexOf(text(pos)) >= 0) pos += 1
+      // Preserve v1's rejection of a leading carriage return.
+      while (pos < text.length && " \t\n".indexOf(text(pos)) >= 0) pos += 1
       if (pos < text.length && text(pos) == '\r') invalid()
       var stack = List.empty[Container]
       var result: Json = Null

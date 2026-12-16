@@ -130,14 +130,22 @@ class N2Spec extends AnyFunSuite {
     assert(!r.manifest.exists && !r.lean.exists && !r.rtl.exists)
   }
 
-  test("v1 preserves leading whitespace and Unicode quirks in ownership checks") {
+  test("malformed v1 ownership fields cannot delete existing artifacts") {
     val c = TestRun.config("n2-legacy")
     val r = SpinalLean.generate(c)(new Width(false))
-    val json = " r\t" + TestRun.text(r.manifest).replace("\"Width\"", "\"\\uZZ57idth\"")
-    assert(ujson.read(json)("top").str == "Width")
-    Files.write(r.manifest.toPath, json.getBytes(UTF_8))
-    intercept[SpinalExit](SpinalLean.generate(c)(new Width(true)))
-    assert(!r.manifest.exists && !r.lean.exists && !r.rtl.exists)
+    val old = TestRun.text(r.manifest)
+    val lean = bytes(r.lean)
+    val rtl = bytes(r.rtl)
+    val badEscape = old.replace("\"Width\"", "\"\\u0p57idth\"")
+    // The old library gives an unrelated character here. Treat all invalid escapes as errors.
+    assert(ujson.read(badEscape)("top").str != "Width")
+    for (json <- Seq(badEscape, old.replace("\"Width\"", "\"\\uZZ57idth\""), " r\t" + old)) {
+      Files.write(r.manifest.toPath, json.getBytes(UTF_8))
+      val error = intercept[Exception](SpinalLean.generate(c)(new Width(true)))
+      assert(TestRun.text(r.manifest) == json)
+      assert(lean.sameElements(bytes(r.lean)) && rtl.sameElements(bytes(r.rtl)))
+      assert(error.isInstanceOf[IllegalArgumentException] && error.getMessage.startsWith("Invalid manifest JSON"))
+    }
   }
 
   test("diagnostics match the JSON oracle for every control character and Unicode") {

@@ -9,7 +9,7 @@ owns v1 serialization, SHA-256 and early invalidation.
 still controls phase order, final path cleanup and file writes.
 [N2Spec.scala](../../../backend/src/test/scala/spinallean/N2Spec.scala)
 checks the public generation calls and uses ujson 3.3.1 as a test oracle.
-These files and this record are the whole change. N2 cannot edit the
+These files and this record were the initial change. N2 cannot edit the
 backend build. It still declares ujson. The compile check below removes
 that dependency for the session.
 
@@ -28,15 +28,14 @@ A width fault stops the run here. Later translation still clears all three
 output paths as in v1. Do not rely on these checks to protect unrelated
 files through a successful translation.
 
-The reader checks the whole JSON syntax before deleting anything. Missing
-or mistyped fields can still fail later, when first used. A bad RTL digest
-type can therefore leave just the RTL. Duplicate keys use the last value.
-Two unusual rules reproduce the parent. Before the root value it skips
-literal `r` and rejects carriage return. In four-digit Unicode escapes it
-reads non-hex ASCII digits as zero. For example, `\uZZ57idth` can match
-`Width`. These are v1 compatibility rules. The reader is unsuitable for
-strict JSON validation. Exceptions no longer carry ujson types or messages.
-No v2 publication, proof or hardware claim is included.
+The reader parses the complete document before it deletes anything.
+It rejects malformed Unicode escapes and a stray leading `r` even when
+the previous library accepted them. It retains the v1 rejection of a
+leading carriage return. Duplicate keys use the last value. Missing
+or mistyped fields can still fail when first used. A bad RTL digest
+type can therefore leave just the RTL. Exceptions no longer carry
+ujson types or messages. This reader only handles legacy manifests.
+Native output requires a separate, strict ownership check.
 
 ## Reproduce from the fork root
 
@@ -60,7 +59,7 @@ mkdir -p target/n2
 git show "$base:SpinalLean/backend/src/main/scala/spinallean/SpinalLean.scala" > target/n2/SpinalLean.scala
 for axis in release source; do
   if [ "$axis" = source ]; then export RVW_SPINAL_SOURCE="$root"; fi
-  ../../scripts/with-lock.sh boom sbt -batch '++2.13.14!' 'set Compile / unmanagedSources := (Compile / unmanagedSources).value.filterNot(_.getName == "SpinalLean.scala") :+ file("target/n2/SpinalLean.scala").getCanonicalFile' 'testOnly spinallean.N2Spec -- -z v1' > target/n2/"$axis-parent.log" 2>&1
+  ../../scripts/with-lock.sh boom sbt -batch '++2.13.14!' 'set Compile / unmanagedSources := (Compile / unmanagedSources).value.filterNot(_.getName == "SpinalLean.scala") :+ file("target/n2/SpinalLean.scala").getCanonicalFile' 'testOnly spinallean.N2Spec -- -z "v1 bytes"' > target/n2/"$axis-parent.log" 2>&1
   mkdir -p target/n2/"$axis-parent"
   cp -R target/lean-tests/n2-{ports,state,refusal} target/n2/"$axis-parent/"
   ../../scripts/with-lock.sh boom sbt -batch '++2.13.14!' test > target/n2/"$axis-suite.log" 2>&1
@@ -72,7 +71,7 @@ done
 ```
 
 The first sbt invocation substitutes the exact base emitter for the new
-facade. Only the seven public v1 tests run against it. Each axis uses
+facade. Only the three byte tests run against it. Each axis uses
 the same core for the two calls so that `Info.gitHash` stays fixed.
 The second invocation uses the normal source set. Compare each axis
 to its own baseline. The source revision changes after a commit.
@@ -132,7 +131,8 @@ PY
 
 ## Observations
 
-The parent passed the seven public tests on both axes. The swapped
+The first run also tested the old reader on both axes. It passed all
+seven public tests in the original implementation commit. The swapped
 ports first differed at byte 756 on release and 753 on source. The
 equivalent escape first differed at 609 and 606. Offsets start at zero.
 The unsupported fixture reported `Operator.UInt.Div` and left just the
@@ -162,10 +162,40 @@ core at the base revision. Each pair lists release first and source second.
 
 Scope passed. Smoke passed eight planner checks and five RVFI tests.
 The example returned `STRUCTURE_ONLY` and `accepted=false`.
-Independent review and integration remain with the parent.
+See the integration checks below.
 
 Disposable sbt output included `target` under core, sim, idslpayload,
 idslplugin, the backend and both sbt project directories, including
 their nested project directories. The backend target held the comparison
 inputs, logs, classes and simulation outputs. These were removed after
 the jobs stopped.
+
+## Independent checks
+
+Review found a case where the first reader turned a malformed Unicode
+escape into the name of the current top. For a top named `Width`, changing
+the value to `"\u0p57idth"` removed all three files in `635ed568e` before a
+width error. The earlier library read a different name. The integration
+fix rejects non-hex digits and a stray leading `r` before deleting any
+file. The regression checks all three original byte strings.
+
+Both full Scala 2.13.14 suites passed 113 tests after this fix.
+The release and source builds also passed all eight N2 tests on
+Scala 2.12.18. Moving ujson to test scope in the verification builds
+left both main classpaths free of ujson, upickle and geny.
+
+For a separate comparison with the base, run this from the fork root
+at the N2 integration revision. Use a POSIX filesystem that permits
+control characters in filenames.
+
+```sh
+python3 -B SpinalLean/plan/results/N2/compare.py
+```
+
+[The runner](compare.py) builds both committed source sets in temporary
+directories against SpinalHDL 1.15.0. It checks the manifest bytes and
+the digests of the files they name. [ByteSurvey](ByteSurvey.scala) adds
+40 cases with varied frame depths and filenames. Its random designs
+use seed `30300 + id` with 36 nodes. [OldSurvey](OldSurvey.scala) copies
+those earlier files, changes either one artifact or neither and forces
+a width error. It checks which files remain and their bytes.
