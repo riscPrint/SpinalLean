@@ -62,5 +62,9 @@
   "N4": {
     "commit": "2d938def4bd7614f4e2bbaa8174cf7465d18c92b",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "N4a": {
+    "commit": "22763064a56d35b2f088ee94cb1471771aca0b91",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }
