@@ -1,4 +1,5 @@
 """Examples and faults for the RV64I inventory. Run with unittest discovery."""
+from itertools import combinations
 from pathlib import Path
 import shutil
 import tempfile
@@ -34,6 +35,17 @@ class Inventory(unittest.TestCase):
             return {key.removeprefix("RV64I.v1.") for key, row in rows.items()
                     if word & int(row["mask"], 16) == int(row["match"], 16)}
 
+        # Two patterns overlap exactly when their common fixed bits agree.
+        overlaps = set()
+        for a, b in combinations(rows.values(), 2):
+            fixed = int(a["mask"], 16) & int(b["mask"], 16)
+            if not (int(a["match"], 16) ^ int(b["match"], 16)) & fixed:
+                overlaps.add(frozenset((a["id"], b["id"])))
+        self.assertEqual(overlaps, {
+            frozenset(("RV64I.v1.FENCE", "RV64I.v1." + subcase))
+            for subcase in ("FENCE.TSO", "PAUSE")
+        })
+        self.assertEqual(matches(0x8330808f), {"FENCE"})  # pattern only
         for rs2 in range(2, 6):
             self.assertEqual(matches((rs2 << 20) | 0x33), {"ADD"})
         self.assertEqual(matches(0x00000013), {"ADDI"})

@@ -8,7 +8,7 @@ HERE = Path(__file__).resolve().parent
 PREFIX = "RV64I.v1."
 SNAPSHOT = {
     "instructions.tsv": "6db1546f0f4417537df4c58ca9f0f05735932c53d0dff3e93ce83fa9642a8920",
-    "rules.tsv": "98dedfaaffb695899405cc2416899622829ceb76888c462fe419610ea21951f9",
+    "rules.tsv": "95938a1ea107a021666bb7bf1d90b0ed226142a391a69eecbd7f50bc9baf5cd5",
     "sources.sha256": "9696903caab63559f37236f71f52f4e148fe5862eeee6b7c0a992ce90a7d65af",
 }
 FAMILIES = {

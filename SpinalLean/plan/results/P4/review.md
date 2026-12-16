@@ -84,7 +84,9 @@ rules where the base leaves the result unspecified.
 The [audit](../../../profiles/rv64i/check.py) matched eight source hashes.
 It checked line bounds for every rule. It reconstructed the fixed fields
 of 54 listing rows and matched their IDs, line numbers, masks and values.
-The two named FENCE words overlap their parent by design. The audit uses
+The pattern test checks all 1,431 pairs. Only the two named FENCE words
+overlap their parent. A separate test checks that `0x8330808f` matches only
+FENCE in the table. It assigns no ordering to that noncanonical word. The audit uses
 the table layout at this revision. A reviewer must still compare each
 summary with its cited text. The local digests detect edits after newline
 normalization. They do not authenticate the checker or approve inputs.
