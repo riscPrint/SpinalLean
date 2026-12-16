@@ -1,0 +1,13 @@
+name = "Budget"
+version = "0.1.0"
+defaultTargets = ["Budget", "Tests"]
+
+[[require]]
+name = "Invariants"
+path = "../invariants"
+
+[[lean_lib]]
+name = "Budget"
+
+[[lean_lib]]
+name = "Tests"
