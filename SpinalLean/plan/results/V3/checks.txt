@@ -1,0 +1,17 @@
+'SpinalLean.RVFI.Add.Progress.tracked' does not depend on any axioms
+'SpinalLean.RVFI.Add.Progress.serviced' does not depend on any axioms
+'SpinalLean.RVFI.Add.Progress.pending' does not depend on any axioms
+'SpinalLean.RVFI.Add.Progress.handshake' does not depend on any axioms
+'SpinalLean.RVFI.Add.Progress.retire' does not depend on any axioms
+'SpinalLean.RVFI.Add.Progress.Witness.certificate' does not depend on any axioms
+'SpinalLean.RVFI.Add.Progress.Tests.fair' does not depend on any axioms
+'SpinalLean.RVFI.Add.Progress.Tests.run' does not depend on any axioms
+'SpinalLean.RVFI.Add.Progress.Tests.safe' does not depend on any axioms
+'SpinalLean.RVFI.Add.Progress.Tests.admissible' does not depend on any axioms
+'SpinalLean.RVFI.Add.Progress.Tests.immediate' does not depend on any axioms
+'SpinalLean.RVFI.Add.Progress.Tests.delayed' does not depend on any axioms
+'SpinalLean.RVFI.Add.Progress.Tests.silent_forever' does not depend on any axioms
+'SpinalLean.RVFI.Add.Progress.Tests.reject_lost' does not depend on any axioms
+PASS accept, grant and retire on edge 1 with x1 = 16
+PASS accept on 1, grant on 3, stall on 4 and retire on 5 with x1 = 16
+REJECT lost request by reject_lost (silent_forever covers the infinite suffix)
