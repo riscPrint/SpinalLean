@@ -1,0 +1,53 @@
+{
+  "schema": "spinallean.rvfi.rv32.v1",
+  "xlen": 32,
+  "top": "Pair32",
+  "channels": [
+    {
+      "valid": "b_fire",
+      "order": "b_index",
+      "insn": "b_word",
+      "trap": "b_trap",
+      "halt": "b_stop",
+      "intr": "b_interrupt",
+      "mode": "b_mode",
+      "ixl": "b_ixl",
+      "rs1_addr": "b_src1",
+      "rs2_addr": "b_src2",
+      "rd_addr": "b_dst",
+      "rs1_rdata": "b_left",
+      "rs2_rdata": "b_right",
+      "rd_wdata": "b_result",
+      "pc_rdata": "b_pc",
+      "pc_wdata": "b_next",
+      "mem_addr": "b_address",
+      "mem_rmask": "b_read_en",
+      "mem_wmask": "b_write_en",
+      "mem_rdata": "b_read",
+      "mem_wdata": "b_write"
+    },
+    {
+      "valid": "a_fire",
+      "order": "a_index",
+      "insn": "a_word",
+      "trap": "a_trap",
+      "halt": "a_stop",
+      "intr": "a_interrupt",
+      "mode": "a_mode",
+      "ixl": "a_ixl",
+      "rs1_addr": "a_src1",
+      "rs2_addr": "a_src2",
+      "rd_addr": "a_dst",
+      "rs1_rdata": "a_left",
+      "rs2_rdata": "a_right",
+      "rd_wdata": "a_result",
+      "pc_rdata": "a_pc",
+      "pc_wdata": "a_next",
+      "mem_addr": "a_address",
+      "mem_rmask": "a_read_en",
+      "mem_wmask": "a_write_en",
+      "mem_rdata": "a_read",
+      "mem_wdata": "a_write"
+    }
+  ]
+}
