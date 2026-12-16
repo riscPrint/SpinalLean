@@ -18,5 +18,9 @@
   "RV1": {
     "commit": "94bde7ac134851ca656c9e07c3a4fa03656c5de7",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "RV2": {
+    "commit": "ebb4b1e4cd1ab906c1195aac24cb979ebbab4e82",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }
