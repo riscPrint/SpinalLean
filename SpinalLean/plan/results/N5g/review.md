@@ -1,8 +1,7 @@
 # N5g checked graph snapshot
 
 Base `e2fafb7709486b9db2d3a64e5295c31e122b04ff` on
-`t3/capture-graph-instance-identities`. The parent owns the claim and
-integration. Keep this checkout until integration.
+`t3/capture-graph-instance-identities`.
 
 ## Claim and interface
 
@@ -27,15 +26,20 @@ the shared code. The module's port sources describe the first instance only.
 
 `entry.ports` follows flattened allocation order. For manifest order use
 `entry.inputs ++ entry.outputs`. Each pin has a frozen `port` and its original
-`node`. The optional `clock` is separate. Names in `rtl` fields are allocated
+`node`. The ordered `entry.clocks` list is separate. Names in `rtl` fields are allocated
 graph names. N6 can join the printer's results by reference identity using
-`entry.component`, each `pin.node` and `clock.node`. Never read back mutable
+`entry.component`, each `pin.node` and every `clock.node`. Never read back mutable
 names to reconstruct the checked graph.
 
 [Translator](../../../../core/src/main/scala/spinal/core/internals/lean/Translator.scala)
 compares the ordered ports without source frames, clock name, register
 descriptors, stateful child names and all body lines except marked provenance
 comments. The first equal body supplies the namespace and text.
+A single clock can reach a child on more than one input pin. The shared
+body and v1 still use one representative clock. The snapshot keeps every
+pin for the paired printer. In `OneRoot` the test checks both `clkA` and
+`clkB` by identity. A snapshot with only one clock slot fails the check
+that every port occurs exactly once.
 
 ## Replay
 
@@ -75,8 +79,8 @@ a test phase. A separate v1 run supplies RTL for simulation.
 The host ran macOS arm64, Temurin 21.0.13, sbt 1.10.7, Python 3.15.2,
 Lean 4.36.0 and Verilator 5.049 devel at `25d4827bd`. The release reported
 SpinalHDL 1.15.0 at `05a01af3d3345aa0afcaad8e0186dde13a359db2`.
-The source run compiled core from this checkout. Each build passed 48 tests
-on Scala 2.13.14 and 48 on Scala 2.12.18. No tests were skipped.
+The source run compiled core from this checkout. Each build passed 49 tests
+on Scala 2.13.14 and 49 on Scala 2.12.18. No tests were skipped.
 Smoke, whitespace and scope checks passed. Smoke replayed no proofs.
 
 * Five components emitted three namespaces. The two cells used different
@@ -103,5 +107,15 @@ A forced rename must clear the allocated name first. The final runs used
 the corrected fixture and checked that the duplicate name took effect.
 
 These checks do not implement standalone generation, publication, v2 manifests or final
-RTL identity validation. Historical byte comparison, Rocket replay, the full
-backend suite and independent review remain with the integrator.
+RTL identity validation.
+
+## Independent fault replay
+
+In a disposable copy of `Translator.scala`, replace
+`c.getOrdredNodeIo.filter(clocking.isClock).toList` in the clock snapshot
+with `clocking.clockOf(c).toList`. Run `N5gSpec` with SpinalHDL 1.15.0 and
+Scala 2.13.14 as above. This reproduces the one-pin loss without changing
+the sharing key. The tied-clock test failed with
+`snapshot lost a port identity`. With the complete list both child pins
+and the top pin occurred exactly once. All six N5g tests passed on both
+Scala versions and both build axes.

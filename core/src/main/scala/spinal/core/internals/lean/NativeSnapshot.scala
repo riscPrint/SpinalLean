@@ -16,7 +16,7 @@ private[lean] object NativeSnapshot {
     * namespace. Its port origins belong to its first instance. Use this entry for all local data.
     * A stateful child's slot is its binding's Lean field under this particular parent path. */
   final case class Entry(elaborated: Elaborated, path: String, definition: String, className: String,
-                         source: Seq[SourceFrame], ports: List[Pin], clock: Option[Clock],
+                         source: Seq[SourceFrame], ports: List[Pin], clocks: List[Clock],
                          registers: List[Register], stateful: List[Instance]) {
     def component: Component = elaborated.component
     def module: LeanModule = elaborated.module

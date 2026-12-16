@@ -38,6 +38,28 @@ package spinallean {
       q := high.q ## high.plain ## low.q ## low.plain
     }
 
+    class TwoPins extends Component {
+      val clkA, clkB = in Bool()
+      val a = in Bits(2 bits)
+      val p, q = out Bits(2 bits)
+      val first = new ClockingArea(ClockDomain(clkA)) { val r = RegNext(a) }
+      val second = new ClockingArea(ClockDomain(clkB)) { val r = RegNext(a) }
+      p := first.r
+      q := second.r
+    }
+
+    class OneRoot extends Component {
+      val clk = in Bool()
+      val a = in Bits(2 bits)
+      val p, q = out Bits(2 bits)
+      val child = new TwoPins
+      child.clkA := clk
+      child.clkB := clk
+      child.a := a
+      p := child.p
+      q := child.q
+    }
+
     class Twins(rightWidth: Int = 2) extends Component {
       val a = in Bits(2 bits)
       val l = out Bits(2 bits)
@@ -92,6 +114,23 @@ package spinal.core.internals.lean {
       assert(report.generatedSourcesPaths.isEmpty && new File(config.targetDirectory).list().isEmpty)
     }
 
+    test("one root clock keeps both child pins by identity") {
+      checked("clock-aliases")(new OneRoot) { (dut, translation) =>
+        val snapshot = translation.snapshot(dut)
+        assert(snapshot.components.size == 2)
+        for (entry <- snapshot.components) {
+          val pins = entry.ports.map(_.node) ++ entry.clocks.map(_.node)
+          val expected = entry.component.getOrdredNodeIo
+          assert(expected.forall(bt => pins.count(_ eq bt) == 1), "snapshot lost a port identity")
+          assert(pins.size == expected.size)
+        }
+        val clocks = snapshot.components.head.clocks
+        assert(clocks.map(_.name) == List("clkA", "clkB"))
+        assert((clocks.head.node eq dut.child.clkA) && (clocks.last.node eq dut.child.clkB))
+        assert(snapshot.top.clocks.map(_.name) == List("clk"))
+      }
+    }
+
     test("shared nested siblings keep their own pins, origins, names and state") {
       var bytes: Array[Byte] = null
       checked("twins")(new Twins) { (dut, translation) =>
@@ -110,7 +149,8 @@ package spinal.core.internals.lean {
         for ((entry, node) <- snapshot.components.zip(List(dut.step.cellUnit, dut.step, dut.step_1.cellUnit, dut.step_1, dut))) {
           assert(entry.component eq node)
           assert(entry.className == node.getClass.getName && entry.definition == node.definitionName)
-          val clk = entry.clock.get
+          assert(entry.clocks.size == 1)
+          val clk = entry.clocks.head
           assert(clk.name == "clk" && (clk.node eq node.getOrdredNodeIo.find(_.getName() == "clk").get))
           val data = node.getOrdredNodeIo.filterNot(_ eq clk.node)
           assert(data.size == entry.ports.size)
@@ -171,7 +211,7 @@ package spinal.core.internals.lean {
         assert(snapshot.design.modules.size == 5)
         for (entry <- snapshot.components) {
           assert(entry.source.isEmpty && entry.ports.forall(_.port.source.isEmpty))
-          assert(entry.clock.get.source.isEmpty)
+          assert(entry.clocks.forall(_.source.isEmpty))
           assert(entry.signals.forall(s => s.source.isEmpty && s.assignments.flatten.isEmpty && s.expressions.isEmpty))
         }
       }
@@ -192,7 +232,7 @@ package spinal.core.internals.lean {
         val List(first, second, _, other, _) = snapshot.components
         assert((first.module eq second.module) && (first.module ne other.module))
         assert((first.inputs.head.node eq dut.middle.first.io.x) && (second.inputs.head.node eq dut.middle.second.io.x))
-        assert(snapshot.components.forall(e => e.clock.isEmpty && e.registers.isEmpty && e.stateful.isEmpty))
+        assert(snapshot.components.forall(e => e.clocks.isEmpty && e.registers.isEmpty && e.stateful.isEmpty))
       }
     }
 

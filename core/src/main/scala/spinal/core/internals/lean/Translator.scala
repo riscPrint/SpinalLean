@@ -537,7 +537,11 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
       val className = c.getClass.getName
       val source = provenance.of(c)
       val ports = io.map { case (bt, p) => NativeSnapshot.Pin(bt, p) }
-      val clock = clocking.clockOf(c).map(bt => NativeSnapshot.Clock(bt, bt.getName(), provenance.of(bt)))
+      // A child can receive one top clock on several pins. Keep every pin for
+      // the printer join, while v1 and the sharing key keep their single clock.
+      val clocks = c.getOrdredNodeIo.filter(clocking.isClock).toList.map { bt =>
+        NativeSnapshot.Clock(bt, bt.getName(), provenance.of(bt))
+      }
       val regs = registers.toList
       val bindings = c.children.map(instances).toList
       val signals = nodes.map(n => Signal(n.target.getName(), n.name, n.tpe, provenance.of(n.target),
@@ -545,7 +549,7 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
         n.locations, instances.get(n.target.component).map(_.rtl), n.target.isReg))
 
       val lines = text.result().linesIterator.toList
-      val key = Translator.Key(ports.map(_.port.copy(source = Nil)), clock.map(_.name), regs,
+      val key = Translator.Key(ports.map(_.port.copy(source = Nil)), clocking.clockOf(c).map(_.getName()), regs,
         stateful.map(_.rtl), lines.filterNot(_.startsWith("--@")))
       val module = byBody.getOrElseUpdate(key, {
         val m = new LeanModule(s"$root.${namespaces(definition)}", lines.map(_.stripPrefix("--@")).mkString("", "\n", "\n"),
@@ -554,7 +558,7 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
         m
       })
       NativeSnapshot.Entry(Elaborated(c, module, signals, bindings), path, definition, className, source,
-        ports, clock, regs, stateful)
+        ports, clocks, regs, stateful)
     }
 
     /** A condition over an empty body changes nothing, but its constructs must still be supported. */
