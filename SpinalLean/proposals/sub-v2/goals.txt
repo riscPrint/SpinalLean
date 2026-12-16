@@ -1,0 +1,8 @@
+SpinalLean.Cert.RV64.SUB.sailSemantics : ∀ a b : BitVec 64, some (SpinalLean.sailSub a b) = SpinalLean.Riscv.sailSub? a b
+SpinalLean.Cert.RV64.SUB.modelResult : ∀ a b : BitVec 64, SpinalLean.rocketOut 10#5 1#1 a b = SpinalLean.sailSub a b
+SpinalLean.Cert.RV64.SUB.rtlCorrespondence : ∀ a b : BitVec 64, SpinalLean.rtlOut 10#5 1#1 a b = SpinalLean.rocketOut 10#5 1#1 a b
+SpinalLean.Checker.RV64.SUB : ∀ a b : BitVec 64, some (SpinalLean.rtlOut 10#5 1#1 a b) = SpinalLean.Riscv.sailSub? a b
+SpinalLean.Cert.RV64.SUBW.sailSemantics : ∀ a b : BitVec 64, some (SpinalLean.sailSubw a b) = SpinalLean.Riscv.sailSubw? a b
+SpinalLean.Cert.RV64.SUBW.modelResult : ∀ a b : BitVec 64, SpinalLean.rocketOut 10#5 0#1 a b = SpinalLean.sailSubw a b
+SpinalLean.Cert.RV64.SUBW.rtlCorrespondence : ∀ a b : BitVec 64, SpinalLean.rtlOut 10#5 0#1 a b = SpinalLean.rocketOut 10#5 0#1 a b
+SpinalLean.Checker.RV64.SUBW : ∀ a b : BitVec 64, some (SpinalLean.rtlOut 10#5 0#1 a b) = SpinalLean.Riscv.sailSubw? a b

@@ -1,0 +1,53 @@
+{
+  "proposal": "spinallean.rocket.sub.v2",
+  "base": "9e6810d26b25f0a44a3c1fea3232f4b9535243d0",
+  "semantics": {
+    "RV64.SUB": "SpinalLean.Riscv.sailSub?",
+    "RV64.SUBW": "SpinalLean.Riscv.sailSubw?"
+  },
+  "model": "SpinalLean.rocketOut",
+  "rtl": "SpinalLean.rtlOut",
+  "allowedFoundations": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "fileSha256": {
+    "proposals/sub-v2/request.json": "07045b5162b06309d0589e7349625e2c5463533d109aba4e7ef9531700fd07a8",
+    "proposals/sub-v2/goals.txt": "4d1f46f5698eb1b44e5e6316e262bb936e100952a75f37972d75b91f7d379d65",
+    "rtl/rocket-v1.binding.json": "667ae9876bc330cc5e99c09570274dc9ce7a080c8593929e3158fcc2796fc7ca",
+    "integration/evidence/rocket-accepted.json": "2b8454a93437e2a7413af646fae622bc51a0e75a511df48926a1bac2b556793e",
+    "rocket/src/test/scala/boom/spinallean/RocketAluFixture.scala": "1cf880d28beda0a84742a84803a065b1fd09ae62371236519081b3488bd6660c",
+    "rocket/formal/spinallean/comparison.json": "b02c173a7a8a309bc5e733fea340666d33e0ba33cdb16b0f3e7e2e8b5d0508e5",
+    "rocket/formal/spinallean/RocketModel.lean": "8c8792b5d4704f5c5430fc17339fd39a8eb79e5ad6a5defb377498ff8f288e19",
+    "rocket/formal/spinallean/evidence/provenance.json": "72ebd2589a4168e179098cf724f8c237238f221ab14fcc96c779710c9320be16",
+    "rocket/formal/spinallean/evidence/correct/elaboration.json": "601a728239d824ad893444f8a8556c8bf06a273e4201778f2c945c87cb3e9f92",
+    "rocket/formal/spinallean/evidence/correct/RocketALU.v": "3e7ebffd687e767a9dca5b6debe801ba7effb47c6d5c9b1ab5ed86c0c1f4819b",
+    "rocket/formal/spinallean/evidence/mutant/RocketALU.v": "c904ca80c578e1f34d0bdf5dd94e652041d70bec99ed80cbdc4b943954f04f71",
+    "riscv/pins.env": "447bc9b575623460bf00fa917d9d1af4d40d00aa625f54e60f9e88f7de6578be",
+    "riscv/model/lean-rv64d.tar.gz": "cc1d7c352d2ab1a3bb0a172f96888f4f729402e501084f6b58356be407055d26",
+    "riscv/model/SHA256SUMS": "46c77f0aac3b3c12f2a0c4a6a5851e3f91ba69b048f78a692b6c1e6d4c02c97d",
+    "compat/pins.env": "85816d0b96417069706bb028214386c2f301cd905a36b89fa7a7b89d0e49d1f1",
+    "compat/patches/generated-model.patch": "cbb515b4013ab060ed74485ef0bc6e3f7ebf120bdd0183905c6dc3b257f6e29d",
+    "compat/patches/support.patch": "0a9fe539e7fc4cd5003f27c7090dddfea69c8512bb49c798419ad223b747894d",
+    "riscv/SpinalLeanRiscv/Execution.lean": "52c8c4cb820469171376865de215f045de00186b297412af9032b8f1c5466d2d",
+    "riscv/SpinalLeanRiscv/Reference.lean": "681fb8ccae34c3e01e174bef5ab9b8b5b43c9c6cc5f483f707a6f865bd44bdb3",
+    "riscv/SpinalLeanRiscv/Arithmetic.lean": "5f01e31b551d469a32dcc33a86ab7ef6c065b4ea0c6b18f3d79c3782a669863b",
+    "riscv/sub/SpinalLeanRiscvSub/Execution.lean": "6269ce1367ed94831779f310e95288a8539a02e9ed0d618f9d98d9245acb8cd2",
+    "riscv/sub/SpinalLeanRiscvSub/Reference.lean": "b59491b289c641dd45e6ee5339e9288d6e3e69285a52ab560a49a90bf3265a0c",
+    "riscv/sub/SpinalLeanRiscvSub/Destination.lean": "d321583bdc5d7d41003509facceeea8d51403e35a264ca042f4ad70926cf06d7",
+    "riscv/sub/SpinalLeanRiscvSub/Arithmetic.lean": "55a339242dfa5d1d71c877c0c54f52b2fb8e9eb7c0b3d94331d21e277cbf93a6"
+  },
+  "recordedSha256": {
+    "RocketALU.lean": "1799df1a79218d3ab6b8dd66018a6e69fad14d7770e109d82a8f1a986c6664f4",
+    "modelExport": "b831fb56faf0766b104cc0c4c0869decca7cfd7ef7233d51737a22bbb245068a",
+    "netlist": "f2d666066eea675c7c4d097341525798573722cea5187ea2ee6f68ebea47608d"
+  },
+  "pending": [
+    "subReferenceExport",
+    "recipientProfile",
+    "recipientBinding",
+    "proofExport",
+    "independentReplay"
+  ]
+}
