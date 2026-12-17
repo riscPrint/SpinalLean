@@ -218,5 +218,13 @@
   "S1f": {
     "commit": "bbd8578bcee340d9ddc10943d8aba15831000f08",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "IR4": {
+    "commit": "0665710abeba0b9df9ee0884e77dd96c8f95e4ba",
+    "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "IR5": {
+    "commit": "5289d5af49c5557618f2a1f5e2999c166ebbb679",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }

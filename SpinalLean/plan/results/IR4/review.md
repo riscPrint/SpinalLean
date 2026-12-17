@@ -3,7 +3,8 @@
 Base `cad5ffe002c52d72c8caee1bce92a79139fd3ddf`. The only test source is
 [ProvenanceSpec.scala](../../../backend/src/test/scala/spinallean/ProvenanceSpec.scala).
 There is no compiler change. The test calls the explicit v1 facade on both
-builds.
+builds. Independent review accepted commit `434e504e1`. See
+[integration](#integration).
 
 ## Claim and fault
 
@@ -136,3 +137,56 @@ the two review records. The focused set is ProvenanceSpec (3), NamesSpec
 The emitter fault above was replayed on the combined input with the
 release build. It failed one of 22 tests, the first ProvenanceSpec test,
 with the same two pins and `Pair` line 34 in place of 35.
+
+## Integration
+
+An independent Claude Opus 5.5 reviewer accepted the exact commits
+`434e504e19204306def3dac3d55e2cd1956c6e5f` (IR4) and
+`703db6406db303359e17164dfea2643ad302ea86` (IR5). The reviewer rebuilt the
+combined input and checked the stored logs and XML reports: 22 focused
+tests on both builds with Scala 2.13.14 and 2.12.18, 187 full backend tests
+on both builds with Scala 2.13.14, the capture mutants with 768 and 2048
+vectors, the emitter fault and the reservation fault.
+
+The integrator verified that the diff from `cad5ffe00` stays inside the
+paths of `show IR4`. The integrator merged it as
+`0665710abeba0b9df9ee0884e77dd96c8f95e4ba` on `8abf6b194`. IR5 was merged
+next as `5289d5af49c5557618f2a1f5e2999c166ebbb679`. ProvenanceSpec and this
+record in the merge commit are byte-identical to the reviewed commit. The
+next commit adds this section.
+
+The combined replay above used the Git tree
+`28f95feee1de4462cdf2946f8351352feac9aea5`. That tree object was not kept.
+The integrator rebuilt `910c4eb84` with both final commits and got a
+different tree. The stored `ir4.patch` matches the final ProvenanceSpec, and
+the stored `ir5.patch` matches the final `LeanModel.scala`. That
+`ir5.patch` holds the NamesSpec from before the split, blob `ce69e17ea`,
+not the final `31e1005c1`. The two review records in that tree were drafts
+that were never committed. So the integrator could not reproduce the tree
+hash or prove which NamesSpec it held. The integrator therefore repeated the focused suites on the merged
+tree. Main changed after `910c4eb84` only in BO1 and S1f paths and records.
+No backend, core or library file changed.
+
+The integrator checked a `git archive` of main at `5289d5af4`, Git tree
+`1e28f5f566b220c7ec93187296cefbac859159db`. Logs and XML reports are in the
+workspace directory
+`.spinallean-paused-20261216/evidence/ir4-ir5-merged/`. They are not in
+this fork.
+
+| Build | Scala | Passed | Failed |
+|---|---|---:|---:|
+| SpinalHDL 1.15.0 | 2.13.14 | 22 | 0 |
+| This fork | 2.13.14 | 22 | 0 |
+| SpinalHDL 1.15.0 | 2.12.18 | 22 | 0 |
+| This fork | 2.12.18 | 22 | 0 |
+| SpinalHDL 1.15.0 without the 21 reservations | 2.13.14 | 20 | 2 |
+
+Every run reported 768 and 2048 differing vectors for the two capture
+mutants. Without the 21 reservations, the word test gave a wrong name table
+and the second elaboration failed in Lean with `unexpected token
+'declare_bitwise_int_theorems'`. Smoke, the planner check and `git diff
+--check` passed on main.
+
+The integrator did not repeat the full backend suite or the emitter fault.
+Neither the reviewer nor the integrator ran the full backend suite on
+Scala 2.12.18. No reviewer logs are in this record.

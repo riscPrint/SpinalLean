@@ -6,7 +6,8 @@ and this record at `2ed5a76f3`. The integrator reserved 21 additional names
 in a separate change at `156c9c223` and moved their checks into the
 positive fixture. The [combined replay](#combined-replay-with-ir4) then
 split the word fixture. The scope command below applies to the original
-test commit. Later commits also change `LeanModel.scala`.
+test commit. Later commits also change `LeanModel.scala`. Independent review
+accepted commit `703db6406`. See [integration](#integration).
 
 ## Claim
 
@@ -20,7 +21,7 @@ The generated locals `s'` and `v'` do not capture inputs `s` and `v`.
 | HDL keywords | SpinalHDL refuses the other 27 tokens as explicit names, for example `end` and `Type`. |
 | Collisions | A hand table gives the Lean name of 17 local signals, three instances, three namespaces and two child pins. Examples are `_a`, `a`, `a_1` and `__a`, which become `a`, `a_1`, `a_1_1` and `a_2`. |
 | Sequential names | Registers, instances and a wire use `State`, `Step`, `stateAt`, `observe` and `step`. |
-| Second elaboration | Three fixtures are elaborated, then all three again. Names, Lean, Verilog and v1 manifest are equal. Both Lean files compile. |
+| Second elaboration | Each round elaborates five designs: three groups of at most 60 words, the collision fixture and the sequential fixture. A second round elaborates all five again. For each pair, names, Lean, Verilog and v1 manifest are equal, and both Lean files compile. |
 | Capture | See below. |
 
 The word and collision fixtures have one 8-bit input. Lean and Verilator
@@ -156,3 +157,71 @@ failed in Lean with `unexpected token 'declare_bitwise_int_theorems'`.
   imports more modules can see more keywords.
 - Names that SpinalHDL invents, and names with characters that Verilog
   does not allow, are not tested.
+
+## Integration
+
+An independent Claude Opus 5.5 reviewer accepted the exact commits
+`703db6406db303359e17164dfea2643ad302ea86` (IR5) and
+`434e504e19204306def3dac3d55e2cd1956c6e5f` (IR4), with the grouped word
+tests. The reviewer rebuilt the combined input and checked the stored logs
+and XML reports: 22 focused tests on both builds with Scala 2.13.14 and
+2.12.18, 187 full backend tests on both builds with Scala 2.13.14, the
+capture mutants with 768 and 2048 vectors, the emitter fault and the
+reservation fault.
+
+`scope IR5 --base cad5ffe00` reports one path outside the task:
+`LeanModel.scala`. This is the only authorized exception. The integrator
+checked that its diff adds exactly the 21 names in the table above to
+`LeanNames.reserved` and changes nothing else. The set grows from 184 to
+205 names with no duplicates.
+
+The integrator merged IR4 as `0665710abeba0b9df9ee0884e77dd96c8f95e4ba`
+on `8abf6b194`, then IR5 as `5289d5af49c5557618f2a1f5e2999c166ebbb679`.
+NamesSpec, `LeanModel.scala` and this record in the merge commit are
+byte-identical to the reviewed commit. The next commit corrects the
+second-elaboration row and adds this section.
+
+The combined replay above used the Git tree
+`28f95feee1de4462cdf2946f8351352feac9aea5`. That tree object was not kept.
+The integrator rebuilt `910c4eb84` with both final commits and got a
+different tree. The stored `ir4.patch` matches the final ProvenanceSpec, and
+the stored `ir5.patch` matches the final `LeanModel.scala`. That
+`ir5.patch` holds the NamesSpec from before the split, blob `ce69e17ea`,
+not the final `31e1005c1`. The two review records in that tree were drafts
+that were never committed. So the integrator could not reproduce the tree
+hash or prove which NamesSpec it held. The integrator therefore repeated the focused suites on the merged
+tree. Main changed after `910c4eb84` only in BO1 and S1f paths and records.
+No backend, core or library file changed.
+
+The integrator checked a `git archive` of main at `5289d5af4`, Git tree
+`1e28f5f566b220c7ec93187296cefbac859159db`. Logs and XML reports are in the
+workspace directory
+`.spinallean-paused-20261216/evidence/ir4-ir5-merged/`. They are not in
+this fork.
+
+| Build | Scala | Passed | Failed |
+|---|---|---:|---:|
+| SpinalHDL 1.15.0 | 2.13.14 | 22 | 0 |
+| This fork | 2.13.14 | 22 | 0 |
+| SpinalHDL 1.15.0 | 2.12.18 | 22 | 0 |
+| This fork | 2.12.18 | 22 | 0 |
+| SpinalHDL 1.15.0 without the 21 reservations | 2.13.14 | 20 | 2 |
+
+Every run reported 768 and 2048 differing vectors for the two capture
+mutants. Without the 21 reservations, the word test gave a wrong name table
+and the second elaboration failed in Lean with `unexpected token
+'declare_bitwise_int_theorems'`. Smoke, the planner check and `git diff
+--check` passed on main.
+
+The integrator did not repeat the full backend suite or the emitter fault.
+Neither the reviewer nor the integrator ran the full backend suite on
+Scala 2.12.18. No reviewer logs are in this record.
+
+The new reservations change the emitter tree from
+`dec03efcff64ed298713b67891a2da6b3fb3fd22` to
+`6affbba32302beed9a660005d288381abaff0e9c`. The
+[BO1 evidence](../../../examples/boom/evidence.json) records the earlier
+tree. It describes the emitter before IR5. Its offline tests do not compare
+the tree. A new BO1 survey run would record the new tree.
+
+The recursion limit above remains open. It is a follow-up, not part of IR5.
