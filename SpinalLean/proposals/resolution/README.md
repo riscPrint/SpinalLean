@@ -86,7 +86,7 @@ with no resolution function. Verilog uses plain bits. v1 refuses it.
 | 1. Treat digital assignments as separate drivers. Refuse any net bit that receives different bits of the same source signal in the same scope. PhaseAnalog can discard one of them. A later assignment does **not** override an earlier one. This differs from ordinary signals. | `AggregateKey(bt, scope)` in PhaseAnalog | Override, SameScope, Slices, Overlap |
 | 2. The enable is true when all enclosing conditions select that scope. At the root it is constant true. | [ConditionalContext.isTrue](../../../core/src/main/scala/spinal/core/When.scala) | Exclusive |
 | 3. Resolve each bit alone. A bit without an active driver floats. | `Bit` and island construction in PhaseAnalog | Slices |
-| 4. Combine the drivers of connected nets. Refuse connections between distinct bits of the same analog signal in every scope. PhaseAnalog can lose the external connection. | Island merge and the group host in PhaseAnalog | Children, Closed, Internal, SelfLink |
+| 4. Combine the drivers of connected nets. Refuse any connected net containing distinct bits of the same analog signal in any scope. PhaseAnalog can lose the external connection. | Island merge and the group host in PhaseAnalog | Children, Closed, Internal, SelfLink |
 | 5. Refuse a connection between two analog signals inside a `when` or `switch`. PhaseAnalog discards its condition without an error. | The child branch ignores `key.scope`. The alias branch skips other scopes. | CondChild, CondAlias, CondLost |
 | 6. Refuse a driver whose enable or data depends combinationally on the same net. SpinalHDL prints it without an error. | `emitAnalogs` and PhaseAnalog | Feedback |
 | 7. Refuse a variable bit index on an analog target. | `targetRange` match in PhaseAnalog | DynamicBit |
@@ -94,7 +94,7 @@ with no resolution function. Verilog uses plain bits. v1 refuses it.
 
 Check rules 1, 4 and 5 before PhaseAnalog. First resolve type-node
 aliases created by the compiler for slices to their underlying net bits.
-Ignore the alias statements themselves. A write through a slice does
+Ignore the alias statements themselves. Merge connected net bits transitively before applying rules 1 and 4. Rule 1 can conservatively reject digital slices that would keep separate drivers. A write through a slice does
 not read the target. In Slices, the conditional write remains legal.
 
 Overlap drives bits 1 and 0 of a port from a two-bit input and also
