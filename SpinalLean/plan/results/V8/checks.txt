@@ -1,0 +1,29 @@
+'SpinalLean.RVFI.Trap.level_three' does not depend on any axioms
+'SpinalLean.RVFI.Trap.machine_allowed' does not depend on any axioms
+'SpinalLean.RVFI.Trap.entered_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Trap.final_state' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Trap.Epoch.denied' does not depend on any axioms
+'SpinalLean.RVFI.Trap.advance_unique' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Trap.only_trap' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Trap.reject_write' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Trap.at_most_one' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Trap.Witness.status_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Trap.Witness.event_exact' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Trap.Witness.reference' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Trap.Witness.safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Trap.Witness.reports' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Trap.Witness.traps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Trap.Witness.fault_rejected' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Trap.Witness.simulate' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.accept_trap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.trap_values' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.fault_values' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.reject_fault' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.reject_forged' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.reset_cancels' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.outside' does not depend on any axioms
+PASS U-mode csrrw x5,mscratch,x6 traps: mode 0 to 3, pc 0x80001000, mstatus 0xa00006082, mepc 0x80000004, mcause 0x2, mtval 0x340312f3, x5 0x55
+PASS reset cancels it, then S-mode csrrci x7,mstatus,8 traps: mstatus 0xa00006882, mepc 0xfffffffffffffffc
+PASS the same word in M mode writes x5 0x5ec2e7 and mscratch 0xbad
+PASS 4 open variants accepted, 32 single-field faults rejected
+REJECT privilege check removed: trap false, rd x5 = 0x5ec2e7, mscratch 0xbad, mode 0, pc 0x80000008

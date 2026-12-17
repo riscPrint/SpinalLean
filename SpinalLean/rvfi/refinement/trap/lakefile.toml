@@ -1,0 +1,11 @@
+name = "CsrTrap"
+version = "0.1.0"
+defaultTargets = ["CsrTrap"]
+
+[[require]]
+name = "AddInterface"
+path = "../interface"
+
+[[lean_lib]]
+name = "CsrTrap"
+globs = ["CsrTrap", "CsrTrap.+"]
