@@ -223,7 +223,9 @@ private[lean] object NativeManifest {
     root("runId").matching("[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}", "a lowercase UUID v4")
     val tool = root("tool").obj("backend", "spinalhdl", "spinalhdlRevision", "scala")
     Seq("backend", "spinalhdl", "scala").foreach(tool(_).name)
-    tool("spinalhdlRevision").option(_.name)
+    // N1 records an unknown revision as null, never as the ??? marker of the build.
+    val revision = tool("spinalhdlRevision")
+    revision.option(r => check(r.name != "???", r.at, "expected null for an unknown revision"))
     val flags = Seq("dontCareGenAsZero", "allowOutOfRangeLiterals", "noAssert", "privateNamespace", "keepAll", "removePruned")
     val phases = Seq("transformationPhases", "memBlackBoxers")
     val config = root("config").obj(Seq("mode", "globalPrefix", "device") ++ flags ++ phases ++ required.map(_._1): _*)

@@ -465,6 +465,25 @@ package spinal.core.internals.lean {
       assert(files(o.out.manifest.getParent).isEmpty)
     }
 
+    test("an unknown Spinal revision is null, never the ??? marker") {
+      // A build without Git writes null. The v1 writer keeps ???.
+      val o = publish("revision")(new Gate)
+      assert(o.json("tool")("spinalhdlRevision") == revision && revision != ujson.Str("???"))
+      rejectAll(o)(
+        "tool.spinalhdlRevision: expected null for an unknown revision" -> (_("tool")("spinalhdlRevision") = "???"),
+        "tool.spinalhdlRevision: expected a nonempty string" -> (_("tool")("spinalhdlRevision") = ""),
+        "tool.spinalhdlRevision: expected a string" -> (_("tool")("spinalhdlRevision") = 1))
+      // Null and a known revision each permit the deletion.
+      for (value <- Seq[ujson.Value](ujson.Null, "05a01af3d3345aa0afcaad8e0186dde13a359db2", "???-dirty")) {
+        val p = publish("revision")(new Gate)
+        val m = p.json
+        m("tool")("spinalhdlRevision") = value
+        write(p.out.manifest, render(m))
+        p.out.invalidate()
+        assert(files(p.out.manifest.getParent).isEmpty, s"$value did not permit the deletion")
+      }
+    }
+
     test("the manifest of a refused design is strict, has no artifacts and permits a retry") {
       val config = TestRun.sync("n5m-refusal")
       var dut: Divide = null

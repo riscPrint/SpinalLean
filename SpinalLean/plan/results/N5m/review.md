@@ -57,7 +57,7 @@ shows one complete document. These points need N1 detail or extend it.
 | `sequential.clock` | The one top clock, with `name` and `edge`. Each pin in `clocks` carries it. |
 | State slot of a child | `instances[].lean` in the parent, if the child path is in `sequential.components`. |
 | `config` | The v1 fields, the five N1 flags, `globalPrefix`, `privateNamespace`, `keepAll`, `removePruned`, phase classes and `device`. |
-| `tool.spinalhdlRevision` | Null if the Spinal build had no Git revision. |
+| `tool.spinalhdlRevision` | Null if the Spinal build had no Git revision. The reader refuses `???` and the empty string. |
 
 Two pins of a child can carry one clock. Children with one and two clock
 pins can also share Lean code. The reader thus compares ports, registers
@@ -66,6 +66,7 @@ and child bindings of shared code, but not clock pins or sources.
 The reader requires exact field sets in any order and checks:
 
 - schema, status, mode, top, basename, digest format, UUID v4 and flags
+- a null or nonempty Spinal revision other than `???`
 - a namespace, legal Lean names, widths, bit ranges and Lean types
 - one component per instance path, children first, with matching bindings
 - one signal per output and per child input
@@ -163,8 +164,8 @@ require the specific reason.
 - The second replay below did not run the full suites on Scala 2.12.18 or a
   build without Git on that version.
 - N1 must still describe the fields in the layout table.
-- The reader accepts any nonempty `spinalhdlRevision`, including `???`.
-  Only the writer maps `???` to null.
+- The reader refuses only the exact `???` marker as a revision. It does
+  not check that another string is a real Git hash.
 
 ## Second replay
 
@@ -189,7 +190,9 @@ contain `Info.gitHash`. Production behavior did not change.
 | Archive, this fork | 2.13.14 | N5mSpec and N2Spec | 19 of 19 | null |
 
 No test was skipped. The historical comparison matched all 79 v1
-manifests with the base on Scala 2.13.14 and 2.12.18. It also checked 40
+manifests on Scala 2.13.14 and 2.12.18. It compares with its own fixed
+`BASE` in `compare.py`, `5708f48746ac44e031bd59672ffc87888b96ef7f`, the last
+v1 implementation. That is not the task base `24aeb09` above. It also checked 40
 failed regenerations. Smoke, scope and whitespace checks passed on this
 commit.
 
@@ -219,3 +222,36 @@ Run the historical comparison at the fork root. It takes the lock itself.
 ```sh
 python3 -B SpinalLean/plan/results/N2/compare.py "$rev"
 ```
+
+## Unknown revision in the reader
+
+[N1](../../../proposals/native/README.md#native-output-and-failures) records
+an unknown revision as JSON null. The writer did this, but the strict reader
+also accepted the literal `???`. The reader now refuses `???` in
+`tool.spinalhdlRevision` with `expected null for an unknown revision`. It
+still accepts null and any other nonempty string. The empty string was
+already refused as `expected a nonempty string`. The writer never writes it,
+because `Info.gitHash` is a hash or `???`. If a build gave an empty hash, the
+reader would refuse the new manifest and N5s would remove the staged files.
+The v1 writer and reader did not change. `sourceRevision` did not change.
+
+A new N5mSpec test refuses `???`, the empty string and a number. Each
+refusal leaves all files unchanged. Null, a 40-digit hash and `???-dirty`
+each permit the deletion of the model and manifest.
+
+These are new runs on the working tree of the commit that adds this
+section, on the same host. Only this file differed. The results of the
+second replay above apply to `a79ace04cb67554cd8e00c924652857aeb9cce7e` only.
+They were not run again.
+
+| Source and SpinalHDL | Scala | Tests | Passed | `spinalhdlRevision` in v2 |
+|---|---|---|---|---|
+| Clone, 1.15.0 | 2.13.14 and 2.12.18 | N5mSpec and N2Spec | 20 of 20 on each | `05a01af3d3345aa0afcaad8e0186dde13a359db2` |
+| Clone, this fork | 2.13.14 and 2.12.18 | N5mSpec and N2Spec | 20 of 20 on each | `73823df7c8d136aca6431646df37edb4ec86ef0c`, the parent |
+| Archive, this fork | 2.13.14 | N5mSpec and N2Spec | 20 of 20 | null |
+
+N5mSpec now has 12 tests. No test was skipped. In an archive copy with the
+old line `tool("spinalhdlRevision").option(_.name)`, SpinalHDL 1.15.0 and
+Scala 2.13.14, only the new test failed. The `???` refusal did not throw.
+The other 11 tests passed. Smoke, scope and whitespace checks passed. The
+historical comparison was not run again, because the v1 code did not change.
