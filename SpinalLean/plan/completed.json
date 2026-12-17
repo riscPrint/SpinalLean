@@ -206,5 +206,9 @@
   "IO1": {
     "commit": "3a5da369d2cb513c7f36761767ae292c72a0c6ad",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "V9": {
+    "commit": "3d519449e7060f70a305f971ce0e2058f5fb6bc8",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }

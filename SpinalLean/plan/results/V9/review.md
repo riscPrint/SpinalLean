@@ -16,10 +16,11 @@ This is a proposal for review. It changes no approved target.
 | ID | Rule |
 |---|---|
 | INPUT | One RV64I load per reset epoch. Major opcode 3 with funct3 0 to 6 gives LB, LH, LW, LD, LBU, LHU and LWU. Any rd, any rs1 and any 12-bit offset. funct3 7 is outside. |
+| ENV | One hart in M mode with little-endian data (`mstatus.MBE = 0`), `mstatus.MPRV = 0` and pointer masking off (`mseccfg.PMM = 0`). No translation, access fault, interrupt, debug or trigger. |
 | START | Any 4-byte aligned PC, any x1 to x31 and x0 = 0. The epoch fixes them before reset. |
 | MEMORY | The epoch supplies a total map from 64-bit addresses to bytes. It cannot change within the epoch. The fetched word is a separate input. |
 | ALIGN | The address is old x[rs1] plus the sign-extended offset, modulo 2^64. It must be a multiple of the access size. This condition uses epoch inputs only. |
-| DRIVE | The environment offers the word once. It answers a read request only on a later granted edge. The answer is the eight bytes around the requested address. Grants without a request have no effect. |
+| DRIVE | The environment offers the word once. It answers a read request only on a later granted edge. The answer is the eight bytes around the requested address. Grants without a request have no effect. At most one read is outstanding. A new request replaces an unanswered read. Reset discards it. |
 | ADDRESS | `mem_addr` is the address with its low three bits clear. |
 | MASK | Bit i of `mem_rmask` is set exactly when `mem_addr + i` is one of the loaded addresses. `mem_wmask` is zero. |
 | DATA | Every selected lane of `mem_rdata` equals the independent byte at its address. Other lanes and `mem_wdata` are free. |
@@ -153,7 +154,7 @@ directories were removed.
   `execute_LOAD`, `PlatformConfig.lean:2251` for the legal widths,
   `BaseInsts.lean:519` for the extension and `PhysMemInterface.lean:381` for
   the little-endian value. Those lines were read. No theorem links them.
-  Sail also has translation, PMA, PMP and trigger paths. They are outside.
+  Sail also has pointer masking, translation, PMA, PMP and trigger paths. They are outside.
 * Misaligned loads, faults, stores, devices, other harts, reservations and
   memory changes are outside. There is one load per epoch. V9 does not
   compose it with ADD or with a later store.
@@ -166,3 +167,5 @@ directories were removed.
 * No real hardware, RTL, binding or processor was checked. A processor claim
   needs **RVFI fidelity** and **translation fidelity**. The integrator must
   arrange an independent review and update the registry.
+
+The integrator built from clean Lake directories and checked the direct Lean runs with warnings as errors. The test output matched the tracked file, including all 28 axiom reports.
