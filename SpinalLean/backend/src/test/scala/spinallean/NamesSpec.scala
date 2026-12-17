@@ -162,14 +162,19 @@ class NamesSpec extends AnyFunSuite {
 
   private def covered: Seq[String] = keywords.filterNot(w => hdlKeywords(w)) ++ generated
 
+  /** Each word adds three nested lets to the top `eval`. One module for all words exceeds Lean's default `maxRecDepth` of 512. */
+  private def groups(words: Seq[String]): Seq[Seq[String]] = words.grouped(60).toList
+
   test("every covered Lean keyword and generated word is safe as a field and as a local") {
     assert(hdlKeywords.subsetOf(keywords.toSet))
     // Verilator reads SystemVerilog, where `let` is a keyword that SpinalHDL does not refuse. Check it without RTL.
     val words = covered.filterNot(_ == "let")
     assert((generated ++ Seq("def", "theorem", "fun", "match", "at", "from", "have", "where")).forall(words.contains))
-    val r = generate("ir5-words")(new Words(words))
-    checkWords(r, words)
-    checkTable(r, wordTable(words.size))
+    for ((group, n) <- groups(words).zipWithIndex) {
+      val r = generate(s"ir5-words-$n")(new Words(group))
+      checkWords(r, group)
+      checkTable(r, wordTable(group.size))
+    }
 
     val let = generate("ir5-let")(new Words(Seq("let")))
     checkWords(let, Seq("let"))
@@ -208,8 +213,9 @@ class NamesSpec extends AnyFunSuite {
 
   test("a second elaboration gives the same names and files") {
     val words = covered
-    def round(n: Int) = Seq(
-      generate(s"ir5-twice-words-$n")(new Words(words)),
+    def round(n: Int) = groups(words).zipWithIndex.map { case (group, k) =>
+      generate(s"ir5-twice-words-$k-$n")(new Words(group))
+    } ++ Seq(
       generate(s"ir5-twice-collisions-$n")(new Collisions),
       generate(s"ir5-twice-sequential-$n")(new SequentialNames))
     for ((a, b) <- round(1).zip(round(2))) {

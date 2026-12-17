@@ -4,8 +4,9 @@ Base `cad5ffe002c52d72c8caee1bce92a79139fd3ddf`. The change adds
 [NamesSpec.scala](../../../backend/src/test/scala/spinallean/NamesSpec.scala)
 and this record at `2ed5a76f3`. The integrator reserved 21 additional names
 in a separate change at `156c9c223` and moved their checks into the
-positive fixture. The scope command below applies to the original
-test commit.
+positive fixture. The [combined replay](#combined-replay-with-ir4) then
+split the word fixture. The scope command below applies to the original
+test commit. Later commits also change `LeanModel.scala`.
 
 ## Claim
 
@@ -110,9 +111,45 @@ The first draft failed four tests on both axes. It assumed that SpinalHDL
 renames explicit HDL keywords, and its table omitted the inner underscore
 of `u__x`. The author corrected both fixture assumptions before the run above.
 
+## Combined replay with IR4
+
+The first replay at `793c0dccb` failed two of the six NamesSpec tests on
+both Scala 2.13.14 builds. No name was wrong. The fixture put all 172
+words in one component, so its `eval` had 519 nested lets. Lean stopped
+with `maximum recursion depth has been reached` at its default limit of
+512. The same file had no such error with `-DmaxRecDepth=600`. The test
+now uses groups of at most 60 words. It keeps the default limit and all
+checks for each word. Words in different groups no longer share a
+component.
+
+The input was `git archive` of `910c4eb84` with the IR4 and IR5 changes
+applied. Its Git tree is `28f95feee1de4462cdf2946f8351352feac9aea5`. It
+differs from `910c4eb84` only in ProvenanceSpec, NamesSpec, LeanModel and
+the two review records. The focused set is ProvenanceSpec (3), NamesSpec
+(6), ArtifactSpec (7) and N5gSpec (6).
+
+| Build | Suites | Passed | Failed | Pending |
+|---|---|---:|---:|---:|
+| SpinalHDL 1.15.0, Scala 2.13.14 | focused | 22 | 0 | 0 |
+| This fork, Scala 2.13.14 | focused | 22 | 0 | 0 |
+| SpinalHDL 1.15.0, Scala 2.13.14 | full backend, 25 suites | 187 | 0 | 0 |
+| This fork, Scala 2.13.14 | full backend, 25 suites | 187 | 0 | 0 |
+| SpinalHDL 1.15.0, Scala 2.12.18 | focused | 22 | 0 | 0 |
+| This fork, Scala 2.12.18 | focused | 22 | 0 | 0 |
+
+Every run reported 768 and 2048 differing vectors for the two capture
+mutants. As a control, the 21 reservations were removed from a copy of
+the combined input. The release build then failed two of 22 tests. The
+word test reported a wrong name table. The second elaboration test
+failed in Lean with `unexpected token 'declare_bitwise_int_theorems'`.
+
 ## Limits
 
-- Scala 2.12.18 and the full backend suite were not run.
+- The full backend suite was not run on Scala 2.12.18.
+- The emitter does not set `maxRecDepth`. A component whose `eval` has
+  many nested lets can fail in Lean with the default options, even with
+  valid names. It failed here with 519. The exact threshold was not
+  measured, and no test covers it.
 - The tests use finite fixtures and two-state values. They prove nothing
   about all possible names.
 - The keyword list is that of Lean 4.36.0 with `Init` only. A file that
