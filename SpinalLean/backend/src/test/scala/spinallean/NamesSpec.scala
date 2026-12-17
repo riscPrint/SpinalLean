@@ -99,7 +99,8 @@ private object NamesSpec {
   }
 
   /** Words that the text of every module uses. */
-  val generated = Seq("true", "false", "Bool", "BitVec", "Inputs", "Outputs", "Node", "eval", "SpinalLean", "ofBool", "replicate")
+  val generated = Seq("true", "false", "Bool", "BitVec", "Inputs", "Outputs", "Node", "eval", "SpinalLean", "ofBool", "replicate",
+    "mk", "rec", "recOn", "casesOn", "noConfusion", "noConfusionType", "ctorIdx")
 
   /** Lean keywords that are also HDL keywords. SpinalHDL refuses them as explicit names, so they never reach the emitter. */
   val hdlKeywords = Set("Type", "attribute", "break", "class", "continue", "do", "else", "end", "export", "extends", "for", "if",
@@ -107,15 +108,6 @@ private object NamesSpec {
     "variable", "while", "with")
 
   final case class Name(component: String, kind: String, rtl: String, lean: String)
-
-  // The two lists below are open defects of `LeanNames.reserved`. Delete a list with its fix.
-  /** Keywords of the pinned toolchain that the emitter does not reserve. */
-  val openKeywords = Set("declare_bitwise_int_theorems", "declare_bitwise_uint_theorems", "declare_decidable_int_quantifiers",
-    "declare_decidable_uint_quantifiers", "declare_int_theorems", "declare_simp_like_tactic", "declare_syntax_cat",
-    "declare_uint_theorems", "init_grind_norm", "register_error_explanation", "register_sym_dsimp", "register_sym_simp",
-    "register_tactic_tag", "with_weak_namespace")
-  /** Names that Lean adds to every structure, so no field can use them. `let rec` is also a separate form. */
-  val openMembers = Set("mk", "rec", "recOn", "casesOn", "noConfusion", "noConfusionType", "ctorIdx")
 }
 
 /** Lean names stay valid, distinct and stable, and generated locals never capture an input. */
@@ -168,10 +160,10 @@ class NamesSpec extends AnyFunSuite {
     assert(top.signals.filter(s => s.instance.isEmpty && words.contains(s.rtl)).map(s => s.rtl -> s.lean) == expected)
   }
 
-  private def covered: Seq[String] = keywords.filterNot(w => openKeywords(w) || hdlKeywords(w)) ++ generated
+  private def covered: Seq[String] = keywords.filterNot(w => hdlKeywords(w)) ++ generated
 
   test("every covered Lean keyword and generated word is safe as a field and as a local") {
-    assert((openKeywords ++ hdlKeywords).subsetOf(keywords.toSet))
+    assert(hdlKeywords.subsetOf(keywords.toSet))
     // Verilator reads SystemVerilog, where `let` is a keyword that SpinalHDL does not refuse. Check it without RTL.
     val words = covered.filterNot(_ == "let")
     assert((generated ++ Seq("def", "theorem", "fun", "match", "at", "from", "have", "where")).forall(words.contains))
@@ -257,15 +249,4 @@ class NamesSpec extends AnyFunSuite {
       info(s"let $local captures input $local: $wrong of ${vs.size} vectors differ")
     }
   }
-
-  // Each fixture has one name, so one rejected name cannot hide another.
-  for ((what, words) <- Seq("keywords missing from the reserved list" -> openKeywords, "names that Lean adds to a structure" -> openMembers))
-    test(s"open defect: $what") {
-      val rejected = words.toSeq.sorted.flatMap { w =>
-        val r = generate(s"ir5-open-$w")(new Words(Seq(w)))
-        Try(Equivalence.compileLean(r)).failed.toOption.map(e => w -> e.getMessage.linesIterator.find(_.contains(": error")).getOrElse(e.getMessage).take(140))
-      }
-      for ((w, error) <- rejected) info(s"$w: $error")
-      pendingUntilFixed { assert(rejected.isEmpty) }
-    }
 }
