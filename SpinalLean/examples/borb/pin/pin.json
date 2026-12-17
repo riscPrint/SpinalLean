@@ -58,7 +58,8 @@
         "declared": "src/main/formal/RvfiPlugin.scala:14",
         "driver": "src/main/formal/RvfiPlugin.scala:61",
         "class": "wired",
-        "payloads": ["COMMIT", "LANE_SEL"],
+        "payloads": ["COMMIT"],
+        "transitive": ["LANE_SEL"],
         "via": ["src/main/formal/RvfiPlugin.scala:54"]
       },
       {
@@ -66,8 +67,9 @@
         "declared": "src/main/formal/RvfiPlugin.scala:15",
         "driver": "src/main/formal/RvfiPlugin.scala:62",
         "class": "wired",
-        "payloads": [],
-        "via": ["src/main/formal/RvfiPlugin.scala:51", "src/main/formal/RvfiPlugin.scala:54", "src/main/formal/RvfiPlugin.scala:58"]
+        "payloads": ["COMMIT"],
+        "transitive": ["LANE_SEL"],
+        "via": ["src/main/formal/RvfiPlugin.scala:51", "src/main/formal/RvfiPlugin.scala:54", "src/main/formal/RvfiPlugin.scala:57", "src/main/formal/RvfiPlugin.scala:58"]
       },
       {
         "field": "insn",
@@ -75,6 +77,7 @@
         "driver": "src/main/formal/RvfiPlugin.scala:63",
         "class": "wired",
         "payloads": ["DECODED_INSTRUCTION"],
+        "transitive": [],
         "via": []
       },
       {
@@ -83,6 +86,7 @@
         "driver": "src/main/formal/RvfiPlugin.scala:64",
         "class": "wired",
         "payloads": ["TRAP"],
+        "transitive": [],
         "via": []
       },
       {
@@ -119,6 +123,7 @@
         "driver": "src/main/formal/RvfiPlugin.scala:70",
         "class": "wired",
         "payloads": ["RS1_ADDR"],
+        "transitive": [],
         "via": []
       },
       {
@@ -127,6 +132,7 @@
         "driver": "src/main/formal/RvfiPlugin.scala:71",
         "class": "wired",
         "payloads": ["RS2_ADDR"],
+        "transitive": [],
         "via": []
       },
       {
@@ -135,6 +141,7 @@
         "driver": "src/main/formal/RvfiPlugin.scala:74",
         "class": "wired",
         "payloads": ["RS1"],
+        "transitive": [],
         "via": []
       },
       {
@@ -143,6 +150,7 @@
         "driver": "src/main/formal/RvfiPlugin.scala:75",
         "class": "wired",
         "payloads": ["RS2"],
+        "transitive": [],
         "via": []
       },
       {
@@ -151,6 +159,7 @@
         "driver": "src/main/formal/RvfiPlugin.scala:81",
         "class": "wired",
         "payloads": ["RESULT"],
+        "transitive": [],
         "via": ["src/main/formal/RvfiPlugin.scala:77"]
       },
       {
@@ -159,6 +168,7 @@
         "driver": "src/main/formal/RvfiPlugin.scala:82",
         "class": "wired",
         "payloads": ["RESULT"],
+        "transitive": [],
         "via": ["src/main/formal/RvfiPlugin.scala:77"]
       },
       {
@@ -167,6 +177,7 @@
         "driver": "src/main/formal/RvfiPlugin.scala:85",
         "class": "wired",
         "payloads": ["PC"],
+        "transitive": [],
         "via": ["src/main/formal/RvfiPlugin.scala:84"]
       },
       {
@@ -175,6 +186,7 @@
         "driver": "src/main/formal/RvfiPlugin.scala:89",
         "class": "wired",
         "payloads": ["PC", "BRANCH_TAKEN", "BRANCH_TARGET"],
+        "transitive": [],
         "via": ["src/main/formal/RvfiPlugin.scala:84", "src/main/formal/RvfiPlugin.scala:87", "src/main/formal/RvfiPlugin.scala:88"]
       },
       {
@@ -183,6 +195,7 @@
         "driver": "src/main/formal/RvfiPlugin.scala:92",
         "class": "wired",
         "payloads": ["MEM_ADDR"],
+        "transitive": [],
         "via": []
       },
       {
@@ -191,6 +204,7 @@
         "driver": "src/main/formal/RvfiPlugin.scala:93",
         "class": "wired",
         "payloads": ["MEM_RMASK"],
+        "transitive": [],
         "via": []
       },
       {
@@ -199,6 +213,7 @@
         "driver": "src/main/formal/RvfiPlugin.scala:94",
         "class": "wired",
         "payloads": ["MEM_WMASK"],
+        "transitive": [],
         "via": []
       },
       {
@@ -207,6 +222,7 @@
         "driver": "src/main/formal/RvfiPlugin.scala:95",
         "class": "wired",
         "payloads": ["MEM_RDATA"],
+        "transitive": [],
         "via": []
       },
       {
@@ -215,6 +231,7 @@
         "driver": "src/main/formal/RvfiPlugin.scala:96",
         "class": "wired",
         "payloads": ["MEM_WDATA"],
+        "transitive": [],
         "via": []
       }
     ]
@@ -284,8 +301,14 @@
     {
       "id": "next-pc",
       "fields": ["pc_wdata"],
-      "text": "The pc_wdata driver selects the branch target or pc_rdata + 4. It has no other operand. The configuration enables C. pc.sequentialStep comes from fetch.io.pcStep, and the jump link value uses linkStep.",
-      "evidence": ["src/main/formal/RvfiPlugin.scala:89", "src/main/core/Config.scala:26", "src/main/CPU.scala:102", "src/main/execute/branch.scala:101"]
+      "text": "The pc_wdata driver selects the branch target or pc_rdata + 4. It reads no trap payload and no trap vector. The configuration enables C. pc.sequentialStep comes from fetch.io.pcStep, and the jump link value uses linkStep. On a trap, the core sends trapVector to the PC exception port. The pin does not establish pc_wdata after a compressed instruction or a trap. The trap destination in pc_wdata is unresolved.",
+      "evidence": [
+        "src/main/formal/RvfiPlugin.scala:89",
+        "src/main/core/Config.scala:26",
+        "src/main/CPU.scala:102",
+        "src/main/execute/branch.scala:101",
+        "src/main/CPU.scala:739"
+      ]
     },
     {
       "id": "insn-expanded",
@@ -332,7 +355,7 @@
     },
     {
       "id": "valid-register-defaults",
-      "fields": ["valid", "pc_rdata", "pc_wdata"],
+      "fields": ["valid", "order", "pc_rdata", "pc_wdata"],
       "text": "COMMIT and LANE_SEL from stage 5, and PC from stage 3, are registers with init. Pipeline stages also assign them. RVFI reads them at stage 7. The pin does not resolve which assignment drives the value there.",
       "evidence": [
         "src/main/CPU.scala:799",
@@ -467,6 +490,7 @@
     {"file": "src/main/CPU.scala", "line": 487, "text": "down(borb.execute.WriteBack.RESULT).valid.allowOverride := True"},
     {"file": "src/main/CPU.scala", "line": 594, "text": "val pmpExecAllowed = if(config.cExtensionEnabled) {"},
     {"file": "src/main/CPU.scala", "line": 673, "text": "(if(config.cExtensionEnabled) True else False) &&"},
+    {"file": "src/main/CPU.scala", "line": 739, "text": "pc.exception.payload.vector.allowOverride := trapVector"},
     {
       "file": "src/main/CPU.scala",
       "line": 741,
@@ -565,6 +589,7 @@
     {"file": "src/main/formal/RvfiPlugin.scala", "line": 42, "text": "val mem_wdata = Bits(64 bits)"},
     {"file": "src/main/formal/RvfiPlugin.scala", "line": 51, "text": "val order = Reg(UInt(64 bits)) init (0)"},
     {"file": "src/main/formal/RvfiPlugin.scala", "line": 54, "text": "val isCommitted = up(COMMIT) && down.isFiring"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 57, "text": "when(isCommitted) {"},
     {"file": "src/main/formal/RvfiPlugin.scala", "line": 58, "text": "order := order + 1"},
     {"file": "src/main/formal/RvfiPlugin.scala", "line": 61, "text": "io.rvfi.valid := isCommitted"},
     {"file": "src/main/formal/RvfiPlugin.scala", "line": 62, "text": "io.rvfi.order := order"},

@@ -12,6 +12,40 @@ sys.path.insert(0, str(here))
 import b0  # noqa: E402  adds SpinalLean/rvfi to the path
 
 BORB = os.environ.get("B0_BORB")  # optional: a Git repository that contains the pinned commit
+RVFI = "src/main/formal/RvfiPlugin.scala"
+
+
+def field(pin, name):
+    return next(f for f in pin["rvfi"]["fields"] if f["field"] == name)
+
+
+def forge(pin, kind):
+    """A copy of PIN with a payload removed. Every quoted line stays."""
+    pin = copy.deepcopy(pin)
+
+    def drop(symbols, gap=None):
+        pin["payloads"] = [p for p in pin["payloads"] if p["symbol"] not in symbols]
+        pin["gaps"] = [g for g in pin["gaps"] if g["id"] != gap]
+
+    if kind == "A":  # rs1_rdata and rs2_rdata cite their own driver lines; RS1, RS2 and rs-dont-care deleted
+        for name in ("rs1_rdata", "rs2_rdata"):
+            field(pin, name).update(payloads=[], via=[field(pin, name)["driver"]])
+        drop({"RS1", "RS2"}, "rs-dont-care")
+    elif kind in ("B", "B-via"):  # BRANCH_TAKEN deleted from pc_wdata and the payload list
+        field(pin, "pc_wdata")["payloads"].remove("BRANCH_TAKEN")
+        if kind == "B-via":
+            field(pin, "pc_wdata")["via"].remove(f"{RVFI}:87")
+        drop({"BRANCH_TAKEN"})
+    elif kind in ("C", "C-via"):  # RESULT and rd-unqualified deleted
+        for name in ("rd_addr", "rd_wdata"):
+            f = field(pin, name)
+            f["payloads"] = []
+            if kind == "C-via":
+                f["via"] = [f["driver"]]
+        drop({"RESULT"}, "rd-unqualified")
+    elif kind == "alias":  # the local value result = up(RESULT) omitted
+        field(pin, "rd_addr")["via"] = []
+    return pin
 
 
 class Offline(unittest.TestCase):
@@ -23,7 +57,7 @@ class Offline(unittest.TestCase):
             b0.check(pin)
 
     def field(self, pin, name):
-        return next(f for f in pin["rvfi"]["fields"] if f["field"] == name)
+        return field(pin, name)
 
     def test_stored_pin(self):
         s = b0.check(self.pin)
@@ -67,6 +101,35 @@ class Offline(unittest.TestCase):
         rs1["assignments"].append("src/main/formal/RvfiPlugin.scala:74")  # reads RS1
         self.refuse("RS1: src/main/formal/RvfiPlugin.scala:74 does not assign it", pin)
 
+    def test_payload_on_a_driver_or_via_line_must_be_listed(self):
+        self.refuse(f"rs1_rdata: {RVFI}:74 reads payload RS1, which the field does not list", forge(self.pin, "A"))
+        self.refuse(f"pc_wdata: {RVFI}:87 reads payload BRANCH_TAKEN, which the field does not list", forge(self.pin, "B"))
+        self.refuse(f"rd_addr: {RVFI}:77 reads payload RESULT, which the field does not list", forge(self.pin, "C"))
+        self.refuse("rd_addr: payload RESULT is not read on the driver or via lines", forge(self.pin, "alias"))
+
+    def test_offline_check_cannot_see_an_omitted_line(self):
+        for kind in ("B-via", "C-via"):  # verify refuses these. See Borb.
+            b0.check(forge(self.pin, kind))
+
+    def test_original_order_and_valid_entries_are_refused(self):
+        pin = copy.deepcopy(self.pin)
+        self.field(pin, "order").update(payloads=[], transitive=[])
+        self.refuse(f"order: {RVFI}:54 reads payload COMMIT, which the field does not list", pin)
+        pin = copy.deepcopy(self.pin)
+        self.field(pin, "valid").update(payloads=["COMMIT", "LANE_SEL"], transitive=[])
+        self.refuse("valid: payload LANE_SEL is not read on the driver or via lines", pin)
+
+    def test_transitive_payload_needs_a_recorded_reader(self):
+        pin = copy.deepcopy(self.pin)
+        self.field(pin, "valid")["transitive"].append("PC")
+        self.refuse("valid: transitive payload PC is not read by an assignment of COMMIT, LANE_SEL", pin)
+
+    def test_unused_payload_entry_is_refused(self):
+        pin = copy.deepcopy(self.pin)
+        for name in ("valid", "order"):
+            self.field(pin, name)["transitive"] = []
+        self.refuse("LANE_SEL: no RVFI field reads this payload", pin)
+
     def test_dirty_fault_changes_only_build_values(self):
         self.assertEqual(b0.check(self.dirty)["commit"], self.pin["commit"])  # offline rules cannot see a dirty source
         diff = {k for k in self.pin if self.pin[k] != self.dirty[k]}
@@ -82,7 +145,9 @@ class Synthetic(unittest.TestCase):
     """A small repository with a committed source and an uncommitted edit."""
 
     SOURCE = ["object Core {", "  val RS1 = Payload(Bits(64 bits))", "  RS1.assignDontCare()", "  down(RS1) := data",
-              "  io.rvfi.rs1_rdata := up(RS1)", "  io.rvfi := plugin.io.rvfi", "  val w = config.xlen", "}"]
+              "  io.rvfi.rs1_rdata := up(RS1)", "  io.rvfi := plugin.io.rvfi", "  val w = config.xlen",
+              "  val RESULT = Payload(Bits(64 bits))", "  down(RESULT) := data", "  val result = up(RESULT)",
+              "  io.rvfi.rd_wdata := result", "}"]
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -101,8 +166,12 @@ class Synthetic(unittest.TestCase):
             "quotes": [q("build.sbt", 1), q("src/Core.scala", 3), q("src/Core.scala", 4), q("src/Core.scala", 5)],
             "absent": [{"file": "src/Core.scala", "text": "rvfi.trap", "claim": "no trap driver"}],
             "configuration": [{"name": "xlen", "reads": ["src/Core.scala:7"]}],
-            "payloads": [{"symbol": "RS1", "assignments": ["src/Core.scala:3", "src/Core.scala:4"]}],
-            "rvfi": {"connect": "src/Core.scala:6", "fields": [{"field": "rs1_rdata", "driver": "src/Core.scala:5"}]},
+            "payloads": [{"symbol": "RS1", "declared": "src/Core.scala:2", "assignments": ["src/Core.scala:3", "src/Core.scala:4"]},
+                         {"symbol": "RESULT", "declared": "src/Core.scala:8", "assignments": ["src/Core.scala:9"]}],
+            "rvfi": {"connect": "src/Core.scala:6", "fields": [
+                {"field": "rs1_rdata", "driver": "src/Core.scala:5", "class": "wired", "payloads": ["RS1"], "via": []},
+                {"field": "rd_wdata", "driver": "src/Core.scala:11", "class": "wired", "payloads": ["RESULT"],
+                 "via": ["src/Core.scala:10"]}]},
             "submodules": {"gitlinks": [], "unpinned": []},
         }
 
@@ -144,6 +213,21 @@ class Synthetic(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, r"rs1_rdata: RVFI drivers at"):
             b0.verify(pin, self.repo)
 
+    def test_local_alias_is_followed(self):
+        pin = copy.deepcopy(self.pin)
+        pin["rvfi"]["fields"][1]["via"] = []
+        with self.assertRaisesRegex(ValueError, r"rd_wdata: local value lines at \w+ are \['src/Core.scala:10'\]"):
+            b0.verify(pin, self.repo)
+        pin["rvfi"]["fields"][1]["payloads"] = []
+        with self.assertRaisesRegex(ValueError, r"rd_wdata: direct payloads at \w+ are \['RESULT'\]"):
+            b0.verify(pin, self.repo)
+
+    def test_payload_needs_its_declaration(self):
+        pin = copy.deepcopy(self.pin)
+        pin["payloads"][1]["declared"] = "src/Core.scala:10"
+        with self.assertRaisesRegex(ValueError, "RESULT: src/Core.scala:10 is not its Payload declaration"):
+            b0.verify(pin, self.repo)
+
     def test_other_tree_is_refused(self):
         pin = copy.deepcopy(self.pin)
         pin["tree"] = "0" * 40
@@ -168,6 +252,26 @@ class Borb(unittest.TestCase):
         next(p for p in pin["payloads"] if p["symbol"] == "RS1")["assignments"].remove("src/main/dispatch/SrcPlugin.scala:100")
         with self.assertRaisesRegex(ValueError, r"RS1: assignments at e9ebe4c are \['src/main/dispatch/SrcPlugin.scala:100'"):
             b0.verify(pin, BORB)
+
+    def refuse(self, message, pin):
+        with self.assertRaisesRegex(ValueError, message):
+            b0.verify(pin, BORB)
+
+    def test_deleted_payloads_are_derived(self):
+        self.refuse(r"rs1_rdata: direct payloads at e9ebe4c are \['RS1'\]$", forge(self.pin, "A"))
+        for kind in ("B", "B-via"):
+            self.refuse(r"pc_wdata: direct payloads at e9ebe4c are \['BRANCH_TAKEN', 'BRANCH_TARGET', 'PC'\]$", forge(self.pin, kind))
+        for kind in ("C", "C-via"):
+            self.refuse(r"rd_addr: direct payloads at e9ebe4c are \['RESULT'\]$", forge(self.pin, kind))
+
+    def test_local_result_alias_is_required(self):
+        self.refuse(rf"rd_addr: local value lines at e9ebe4c are \['{RVFI}:77'\]$", forge(self.pin, "alias"))
+
+    def test_when_condition_is_required(self):
+        pin = copy.deepcopy(self.pin)
+        field(pin, "order")["via"].remove(f"{RVFI}:57")
+        b0.check(pin)
+        self.refuse(rf"order: local value lines at e9ebe4c are \['{RVFI}:51', '{RVFI}:54', '{RVFI}:57', '{RVFI}:58'\]$", pin)
 
 
 if __name__ == "__main__":
