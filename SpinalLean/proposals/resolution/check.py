@@ -174,6 +174,35 @@ def rejected(rs):
     return bad
 
 
+def dropped_drivers(work):
+    # Bind each sample to the source bit before checking its driver list.
+    bench = work / "loss.v"
+    bench.write_text("""module loss;
+  wire [2:0] a;
+  wire [1:0] b;
+  reg low;
+  Overlap overlap(.v(2'b01), .p(a));
+  SelfLink link(.p(b));
+  assign b[1] = 1'b1;
+  assign b[0] = low ? 1'b0 : 1'bz;
+  initial begin
+    low = 1; #1 $display("overlap %b linked %b", a[1], b);
+    low = 0; #1 $display("released %b", b);
+  end
+endmodule
+""")
+    sh("iverilog", "-g2012", "-s", "loss", "-o", "loss.vvp", bench, "Overlap.v", "SelfLink.v", cwd=work)
+    out = sh("vvp", "-n", "loss.vvp", cwd=work).splitlines()
+    need(out == ["overlap 0 linked 10", "released 1z"], f"unexpected driver loss probes {out}")
+    # a[1] gets v[1] and v[0]. On the linked net, b[1] drives b[0]
+    # even when the external driver on b[0] releases the net.
+    rs = [(1, 2, 1, 0, 1, 1, 0, 0, 0),
+          (1, 1, 1, 1, 1, 0, 0),
+          (1, 1, 1, 1, 0, 0, Z)]
+    need([expected(r) for r in rs] == [X, X, 1] and rejected(rs) == rs, "lost source driver accepted")
+    print("Overlap and SelfLink: rejected both hidden conflicts and the lost level")
+
+
 def main(work):
     status = generate(work)
 
@@ -204,6 +233,7 @@ def main(work):
          and "assign p" not in text("CondLost"), "CondLost")
     print("EnumWire, InPort, OutPort, Feedback, CondLost: generated text as documented")
 
+    dropped_drivers(work)
     seen = {}
     for name in FIXTURES:
         for tool in ("iverilog", "ghdl"):

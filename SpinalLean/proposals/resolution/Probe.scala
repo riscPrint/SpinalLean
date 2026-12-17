@@ -42,6 +42,18 @@ object Probe extends App {
   gen("SameScope")(new Two { p := a; p := b })
   gen("Exclusive")(new Two { when(en) { p := a } otherwise { p := b } })
 
+  gen("Overlap")(new Component {
+    val v = in Bits(2 bits)
+    val p = inout(Analog(Bits(3 bits)))
+    p(1 downto 0) := v
+    p(2 downto 1) := v
+  })
+
+  gen("SelfLink")(new Component {
+    val p = inout(Analog(Bits(2 bits)))
+    p(0) := p(1)
+  })
+
   gen("Slices")(new Component {
     val en = in Bool()
     val a = in Bits(3 bits)

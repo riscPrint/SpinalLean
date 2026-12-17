@@ -83,14 +83,28 @@ with no resolution function. Verilog uses plain bits. v1 refuses it.
 
 | Rule | Basis | Case |
 |---|---|---|
-| 1. Each digital assignment in each scope is a separate driver. A later assignment does **not** override an earlier one. This differs from ordinary signals. | `AggregateKey(bt, scope)` in PhaseAnalog | Override, SameScope, Slices |
+| 1. Treat digital assignments as separate drivers. Refuse any net bit that receives different bits of the same source signal in the same scope. PhaseAnalog can discard one of them. A later assignment does **not** override an earlier one. This differs from ordinary signals. | `AggregateKey(bt, scope)` in PhaseAnalog | Override, SameScope, Slices, Overlap |
 | 2. The enable is true when all enclosing conditions select that scope. At the root it is constant true. | [ConditionalContext.isTrue](../../../core/src/main/scala/spinal/core/When.scala) | Exclusive |
 | 3. Resolve each bit alone. A bit without an active driver floats. | `Bit` and island construction in PhaseAnalog | Slices |
-| 4. Connected nets form one net with the union of all drivers. | Island merge and the group host in PhaseAnalog | Children, Closed, Internal |
+| 4. Combine the drivers of connected nets. Refuse connections between distinct bits of the same analog signal in every scope. PhaseAnalog can lose the external connection. | Island merge and the group host in PhaseAnalog | Children, Closed, Internal, SelfLink |
 | 5. Refuse a connection between two analog signals inside a `when` or `switch`. PhaseAnalog discards its condition without an error. | The child branch ignores `key.scope`. The alias branch skips other scopes. | CondChild, CondAlias, CondLost |
 | 6. Refuse a driver whose enable or data depends combinationally on the same net. SpinalHDL prints it without an error. | `emitAnalogs` and PhaseAnalog | Feedback |
 | 7. Refuse a variable bit index on an analog target. | `targetRange` match in PhaseAnalog | DynamicBit |
 | 8. Keep the external driver as input for every bit. Do not infer it from the direction or from an idle test bench. | Resolution table | External driver hidden |
+
+Check rules 1, 4 and 5 before PhaseAnalog. First resolve type-node
+aliases created by the compiler for slices to their underlying net bits.
+Ignore the alias statements themselves. A write through a slice does
+not read the target. In Slices, the conditional write remains legal.
+
+Overlap drives bits 1 and 0 of a port from a two-bit input and also
+drives bits 2 and 1 from that input. For input 01, bit 1 should have
+conflicting drivers. The aggregate key omits the source bit offset.
+
+SelfLink connects bits 0 and 1 of one port. With bit 1 driven high,
+bit 0 should be high if released and in conflict if driven low.
+The island has only one port signal. Skipping the host signal can
+discard the path between its bits.
 
 For rule 5, CondAlias has `t := a; when(en) { p := t }`. The RTL drives `p`
 from `a` even when `en` is 0. A later phase cannot detect this, because the
@@ -120,6 +134,9 @@ claim and show that some drive satisfies it in each reachable state.
 
 ## Row format
 
+The caller binds the design, port, bit and sample. The row alone
+cannot establish that the caller included every driver.
+
 ```text
 1 n  e1 d1 … en dn  xe xd  net
 ```
@@ -141,7 +158,9 @@ nodes with fixed targets. Give each bit an external enable and data input.
 Return the resolved net and the `legal` result, not just a value. Keep the
 existing refusal for all other shapes.
 
-- Rule 5 needs a check before PhaseAnalog. The current write paths of IO2
+- Check rules 1, 4 and 5 before PhaseAnalog. For the first IO2 subset,
+  reject every analog-to-analog connection after resolving slice aliases.
+  The current write paths of IO2
   cover Translator, Support and Resolved. The phase list is in
   [LeanPrinter.scala](../../../core/src/main/scala/spinal/core/internals/lean/LeanPrinter.scala)
   and [SpinalLean.scala](../../../core/src/main/scala/spinal/core/internals/lean/SpinalLean.scala).

@@ -79,8 +79,8 @@ done
 | Verilator result for float and conflict (Internal) | 6 of 16. Float reads 0 and conflict reads 1. |
 
 - With the fault in `join`, Lean exited 1 for 0 and for 1. It gave seven
-  errors each time: the proofs of `exact` and `external`, the two-driver
-  table, the conflict row and the matching fault row.
+  errors each time. The proofs at lines 80 and 96 gave two errors each.
+  The checks at lines 132, 145 and 147 gave one each.
 - Smoke, scope and whitespace checks passed.
 
 ## Limits
@@ -94,8 +94,24 @@ GHDL accepted the generated VHDL with `--std=08`. Other standards were not
 tested. The text checks for EnumWire, InPort, OutPort, Feedback and CondLost
 confirm the printed form only.
 
-IO2 needs two decisions that this record does not make. The check for rule 5
+IO2 needs two decisions that this record does not make. The check for rules 1, 4 and 5
 must run before PhaseAnalog, outside the write paths of IO2. The manifest
 needs a field for the float policy.
 
-An independent reviewer has not checked this change.
+## Review probes
+
+The integrator repeated the release and source probes under the build
+lock. Both runs reproduced the two additional failures found in review.
+The Icarus Verilog bench in `dropped_drivers` checks these cases.
+
+| Case | Source expectation | Generated Verilog |
+|---|---|---|
+| Overlap, input 01 | Conflict on bit 1 | 0 |
+| SelfLink, drive bits 1 and 0 with 1 and 0 | Conflict | 10 |
+| SelfLink, release bit 0 | Bit 0 reads 1 | 1z |
+
+Lean rejected all three observations against the source drivers. The
+regular vector benches share one external enable across the port. The
+SelfLink probe controls the two bits separately. The two probes show
+why the compiler must check the source before PhaseAnalog. They do
+not add support for analog ports.
