@@ -1,728 +1,728 @@
-tag	kind	name	result	dependencies_or_gap
-different	def	LeanRV64D.Functions.access_within	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.accrue_fflags	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.add_to_TLB	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.aes_decode_rcon	CHECKED	propext
-different	def	LeanRV64D.Functions.allow_chain_at	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.amo_encoding_valid	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.architecture	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.bf16_to_f32	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.bf16_to_f32_set_flags	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.brev8	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.build_exception_context	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.carryless_mul	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.carryless_mulr	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.check_CSR_access	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.check_PTE_permission	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.check_stateen_bit._mutual	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.checked_mem_read	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.checked_mem_write	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.clint_load	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.clint_store	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.compare_address	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.compare_value_mask	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.compare_value_napot	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.compare_value_xlen	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.count_ones	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.csr_id_read_callback	CHECKED	propext
-different	def	LeanRV64D.Functions.csr_id_write_callback	CHECKED	propext
-different	def	LeanRV64D.Functions.csr_name_map_backwards	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.csr_name_write_callback	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.default_access_info	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.dirty_fd_context	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.dirty_fd_context_if_present	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.dirty_v_context	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.doCSR	CHECKED	Classical.choice,Quot.sound,get_16_random_bits,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.effectivePrivilege	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.encdec_amoop_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_backwards	OPEN	NO_PROOF
-different	theorem	LeanRV64D.Functions.encdec_backwards._proof_1	CHECKED	-
-different	theorem	LeanRV64D.Functions.encdec_backwards._proof_2	CHECKED	-
-different	theorem	LeanRV64D.Functions.encdec_backwards._proof_3	CHECKED	-
-different	theorem	LeanRV64D.Functions.encdec_backwards._proof_4	CHECKED	-
-different	def	LeanRV64D.Functions.encdec_biop_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_bop_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_cbop_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_cbop_zicbop_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_csrop_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_fvffunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_fvfmafunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_fvfmfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_fvvfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_fvvmafunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_fvvmfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_fwffunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_fwvffunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_fwvfmafunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_fwvfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_fwvvfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_fwvvmafunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_indexed_mop_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_iop_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_lsop_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_mmfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_mul_op_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_mvvfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_mvvmafunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_mvxfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_mvxmafunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_nfields_pow2_forwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_nifunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_nisfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_nreg_forwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_ntl_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_nvfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_nvsfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_nxfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_nxsfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_reg_backwards	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.encdec_reg_backwards_matches	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.encdec_rfvvfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_rfwvvfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_rivvfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_rmvvfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_rounding_mode_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_uop_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vaesdf_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vaesdm_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vaesef_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vaesem_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vfnunary0_vs1_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vfunary0_vs1_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vfunary1_vs1_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vfwunary0_vs1_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vicmpfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vifunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vimcfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vimfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vimsfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_visgfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vlewidth_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vsha2_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vvcmpfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vvfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vvmcfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vvmfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vvmsfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vxcmpfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vxfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vxmcfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vxmfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vxmsfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_vxsgfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_wmvvfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_wmvxfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_wrsop_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_wvfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_wvvfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_wvxfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_wxfunct6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_zicondop_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_zilx_mode_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_zvabd_vabd_func6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.encdec_zvabd_vwabda_func6_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.exceptionType_bits_backwards	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.exceptionType_bits_backwards_matches	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.exception_vaddr	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_ADDIW	CHECKED	propext
-different	def	LeanRV64D.Functions.execute_AES32DSI	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_AES32DSMI	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_AES32ESI	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_AES32ESMI	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_AES64DS	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_AES64DSM	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_AES64ES	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_AES64ESM	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_AES64IM	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_AES64KS1I	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_AES64KS2	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_AMO	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_BITYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_BREV8	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_BTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_CLMUL	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_CLMULH	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_CLMULR	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_CLZ	CHECKED	propext
-different	def	LeanRV64D.Functions.execute_CLZW	CHECKED	propext
-different	def	LeanRV64D.Functions.execute_CPOP	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_CPOPW	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_CSRImm	CHECKED	Classical.choice,Quot.sound,get_16_random_bits,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_CTZ	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_CTZW	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_C_NOT	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_C_ZEXT_B	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_DIV	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_DIVW	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_FCVTMOD_W_D	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FCVT_BF16_S	CHECKED	Classical.choice,Quot.sound,propext,riscv_f32ToBF16,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FCVT_S_BF16	OPEN	ABSENT:Option.instBEq
-different	def	LeanRV64D.Functions.execute_FENCE	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_FENCEI	CHECKED	propext
-different	def	LeanRV64D.Functions.execute_FENCE_TSO	CHECKED	propext
-different	def	LeanRV64D.Functions.execute_FLEQ_D	CHECKED	Classical.choice,Quot.sound,propext,riscv_f64Le_quiet,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FLEQ_H	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Le_quiet,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FLEQ_S	CHECKED	Classical.choice,Quot.sound,propext,riscv_f32Le_quiet,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FLI_D	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FLI_H	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FLI_S	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FLTQ_D	CHECKED	Classical.choice,Quot.sound,propext,riscv_f64Lt_quiet,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FLTQ_H	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Lt_quiet,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FLTQ_S	CHECKED	Classical.choice,Quot.sound,propext,riscv_f32Lt_quiet,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FMAXM_D	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FMAXM_H	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FMAXM_S	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FMINM_D	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FMINM_H	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FMINM_S	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FMVH_X_D	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FMVP_D_X	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FROUNDNX_D	CHECKED	Classical.choice,Quot.sound,propext,riscv_f64roundToInt,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FROUNDNX_H	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16roundToInt,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FROUNDNX_S	CHECKED	Classical.choice,Quot.sound,propext,riscv_f32roundToInt,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FROUND_D	CHECKED	Classical.choice,Quot.sound,propext,riscv_f64roundToInt,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FROUND_H	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16roundToInt,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FROUND_S	CHECKED	Classical.choice,Quot.sound,propext,riscv_f32roundToInt,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FVFMATYPE	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_FVFMTYPE	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Eq,riscv_f16Le,riscv_f16Lt,riscv_f32Eq,riscv_f32Le,riscv_f32Lt,riscv_f64Eq,riscv_f64Le,riscv_f64Lt,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FVFTYPE	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_FVVMATYPE	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_FVVMTYPE	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Eq,riscv_f16Le,riscv_f16Lt,riscv_f32Eq,riscv_f32Le,riscv_f32Lt,riscv_f64Eq,riscv_f64Le,riscv_f64Lt,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_FVVTYPE	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_FWFTYPE	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_FWVFMATYPE	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_FWVFTYPE	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_FWVTYPE	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_FWVVMATYPE	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_FWVVTYPE	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_F_BIN_F_TYPE_D	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_BIN_F_TYPE_H	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_BIN_RM_TYPE_D	CHECKED	Classical.choice,Quot.sound,propext,riscv_f64Add,riscv_f64Div,riscv_f64Mul,riscv_f64Sub,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_BIN_RM_TYPE_H	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Add,riscv_f16Div,riscv_f16Mul,riscv_f16Sub,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_BIN_RM_TYPE_S	CHECKED	Classical.choice,Quot.sound,propext,riscv_f32Add,riscv_f32Div,riscv_f32Mul,riscv_f32Sub,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_BIN_TYPE_F_S	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_BIN_TYPE_X_S	CHECKED	Classical.choice,Quot.sound,propext,riscv_f32Eq,riscv_f32Le,riscv_f32Lt,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_BIN_X_TYPE_D	CHECKED	Classical.choice,Quot.sound,propext,riscv_f64Eq,riscv_f64Le,riscv_f64Lt,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_BIN_X_TYPE_H	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Eq,riscv_f16Le,riscv_f16Lt,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_MADD_TYPE_D	CHECKED	Classical.choice,Quot.sound,propext,riscv_f64MulAdd,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_MADD_TYPE_H	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16MulAdd,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_MADD_TYPE_S	CHECKED	Classical.choice,Quot.sound,propext,riscv_f32MulAdd,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_UN_F_TYPE_D	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_UN_F_TYPE_H	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_UN_RM_FF_TYPE_D	CHECKED	Classical.choice,Quot.sound,propext,riscv_f32ToF64,riscv_f64Sqrt,riscv_f64ToF32,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_UN_RM_FF_TYPE_H	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Sqrt,riscv_f16ToF32,riscv_f16ToF64,riscv_f32ToF16,riscv_f64ToF16,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_UN_RM_FF_TYPE_S	CHECKED	Classical.choice,Quot.sound,propext,riscv_f32Sqrt,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_UN_RM_FX_TYPE_D	CHECKED	Classical.choice,Quot.sound,propext,riscv_f64ToI32,riscv_f64ToI64,riscv_f64ToUi32,riscv_f64ToUi64,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_UN_RM_FX_TYPE_H	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16ToI32,riscv_f16ToI64,riscv_f16ToUi32,riscv_f16ToUi64,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_UN_RM_FX_TYPE_S	CHECKED	Classical.choice,Quot.sound,propext,riscv_f32ToI32,riscv_f32ToI64,riscv_f32ToUi32,riscv_f32ToUi64,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_UN_RM_XF_TYPE_D	CHECKED	Classical.choice,Quot.sound,propext,riscv_i32ToF64,riscv_i64ToF64,riscv_ui32ToF64,riscv_ui64ToF64,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_UN_RM_XF_TYPE_H	CHECKED	Classical.choice,Quot.sound,propext,riscv_i32ToF16,riscv_i64ToF16,riscv_ui32ToF16,riscv_ui64ToF16,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_UN_RM_XF_TYPE_S	CHECKED	Classical.choice,Quot.sound,propext,riscv_i32ToF32,riscv_i64ToF32,riscv_ui32ToF32,riscv_ui64ToF32,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_UN_TYPE_F_S	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_UN_TYPE_X_S	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_UN_X_TYPE_D	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_F_UN_X_TYPE_H	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_HFENCE_GVMA	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_HFENCE_VVMA	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_HLVTYPE	CHECKED	Classical.choice,Quot.sound,load_reservation,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_HSV	CHECKED	Classical.choice,Quot.sound,match_reservation,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_ITYPE	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.execute_JAL	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_JALR	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_LOAD	CHECKED	Classical.choice,Quot.sound,load_reservation,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_LOADRES	CHECKED	Classical.choice,Quot.sound,load_reservation,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_LOAD_FP	CHECKED	Classical.choice,Quot.sound,load_reservation,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_LPAD	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_MASKTYPEI	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_MASKTYPEV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_MASKTYPEX	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_MMTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_MOVETYPEI	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_MOVETYPEV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_MOVETYPEX	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_MRET	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_MUL	CHECKED	propext
-different	def	LeanRV64D.Functions.execute_MULW	CHECKED	propext
-different	def	LeanRV64D.Functions.execute_MVVCOMPRESS	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_MVVMATYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_MVVTYPE	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_MVXMATYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_MVXTYPE	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_NISTYPE	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_NITYPE	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_NVSTYPE	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_NVTYPE	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_NXSTYPE	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_NXTYPE	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_ORCB	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_REM	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_REMW	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_REV8	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_RFVVTYPE	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Add,riscv_f16Lt_quiet,riscv_f32Add,riscv_f32Lt_quiet,riscv_f64Add,riscv_f64Lt_quiet,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_RFWVVTYPE	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Add,riscv_f16ToF32,riscv_f32Add,riscv_f32ToF64,riscv_f64Add,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_RIVVTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_RMVVTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_RORI	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_RORIW	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_RTYPE	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_RTYPEW	CHECKED	propext
-different	def	LeanRV64D.Functions.execute_SFENCE_VMA	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_SHA256SIG0	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_SHA256SIG1	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_SHA256SUM0	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_SHA256SUM1	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_SHA512SIG0	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_SHA512SIG0H	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_SHA512SIG0L	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_SHA512SIG1	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_SHA512SIG1H	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_SHA512SIG1L	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_SHA512SUM0	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_SHA512SUM0R	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_SHA512SUM1	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_SHA512SUM1R	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_SHIFTIOP	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.execute_SHIFTIWOP	CHECKED	propext
-different	def	LeanRV64D.Functions.execute_SLLIUW	CHECKED	propext
-different	def	LeanRV64D.Functions.execute_SM3P0	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_SM3P1	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_SM4ED	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_SM4KS	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_SRET	CHECKED	Classical.choice,Quot.sound,cancel_reservation,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_SSAMOSWAP	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_SSPOPCHK	CHECKED	Classical.choice,Quot.sound,load_reservation,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_SSPUSH	CHECKED	Classical.choice,Quot.sound,match_reservation,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_STORE	CHECKED	Classical.choice,Quot.sound,match_reservation,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_STORECON	CHECKED	Classical.choice,Quot.sound,cancel_reservation,match_reservation,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_STORE_FP	CHECKED	Classical.choice,Quot.sound,match_reservation,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_UNZIP	CHECKED	propext
-different	def	LeanRV64D.Functions.execute_UTYPE	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.execute_VAESDF	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VAESDM	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VAESEF	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VAESEM	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VAESKF1_VI	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VAESKF2_VI	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_VAESZ_VS	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VANDN_VV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VANDN_VX	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VBREV8_V	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VBREV_V	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VCLMULH_VV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VCLMULH_VX	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VCLMUL_VV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VCLMUL_VX	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VCLZ_V	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VCPOP_M	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VCPOP_V	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VCTZ_V	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VEXTTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VFIRST_M	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VFMERGE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VFMV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VFMVFS	OPEN	TYPE_MISMATCH
-different	def	LeanRV64D.Functions.execute_VFMVSF	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VFNCVTBF16_F_F_W	CHECKED	Classical.choice,Quot.sound,propext,riscv_f32ToBF16,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VFNUNARY0	OPEN	TYPE_MISMATCH
-different	def	LeanRV64D.Functions.execute_VFNUNARY0.match_1	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.execute_VFUNARY0	OPEN	TYPE_MISMATCH
-different	def	LeanRV64D.Functions.execute_VFUNARY1	OPEN	TYPE_MISMATCH
-different	def	LeanRV64D.Functions.execute_VFUNARY1.match_1	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.execute_VFUNARY1.match_3	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.execute_VFWCVTBF16_F_F_V	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VFWMACCBF16_VF	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16MulAdd,riscv_f32MulAdd,riscv_f64MulAdd,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VFWMACCBF16_VV	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16MulAdd,riscv_f32MulAdd,riscv_f64MulAdd,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VFWUNARY0	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_VGHSH_VV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VGMUL_VV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VICMPTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VID_V	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VIMCTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VIMSTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VIMTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VIOTA_M	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VISG	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_VITYPE	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_VLRETYPE	CHECKED	Classical.choice,Quot.sound,load_reservation,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VLSEGFFTYPE	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_VLSEGTYPE	CHECKED	Classical.choice,Quot.sound,load_reservation,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VLSSEGTYPE	CHECKED	Classical.choice,Quot.sound,load_reservation,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VLXSEGTYPE	CHECKED	Classical.choice,Quot.sound,load_reservation,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VMSBF_M	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VMSIF_M	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VMSOF_M	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VMTYPE	CHECKED	Classical.choice,Quot.sound,load_reservation,match_reservation,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VMVRTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VMVSX	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VMVXS	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VREV8_V	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VROL_VV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VROL_VX	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VROR_VI	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VROR_VV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VROR_VX	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VSETIVLI	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VSETVL	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VSETVLI	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VSHA2MS_VV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VSM3C_VI	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VSM3ME_VV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VSM4K_VI	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VSRETYPE	CHECKED	Classical.choice,Quot.sound,match_reservation,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VSSEGTYPE	CHECKED	Classical.choice,Quot.sound,match_reservation,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VSSSEGTYPE	CHECKED	Classical.choice,Quot.sound,match_reservation,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VSXSEGTYPE	CHECKED	Classical.choice,Quot.sound,match_reservation,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VVCMPTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VVMCTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VVMSTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VVMTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VVTYPE	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_VWSLL_VI	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VWSLL_VV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VWSLL_VX	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VXCMPTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VXMCTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VXMSTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VXMTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_VXSG	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_VXTYPE	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.execute_WFI	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_WMVVTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_WMVXTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_WVTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_WVVTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_WVXTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_WXTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_XPERM4	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_XPERM8	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_ZBA_RTYPE	CHECKED	propext
-different	def	LeanRV64D.Functions.execute_ZBA_RTYPEUW	CHECKED	propext
-different	def	LeanRV64D.Functions.execute_ZBB_EXTOP	CHECKED	propext
-different	def	LeanRV64D.Functions.execute_ZBB_RTYPE	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_ZBB_RTYPEW	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_ZBKB_PACKW	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_ZBKB_RTYPE	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_ZBS_IOP	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_ZBS_RTYPE	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.execute_ZICBOP	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_ZICBOZ	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_ZICOND_RTYPE	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.execute_ZILX_LOAD	CHECKED	Classical.choice,Quot.sound,load_reservation,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_ZIMOP_MOP_R	CHECKED	propext
-different	def	LeanRV64D.Functions.execute_ZIMOP_MOP_RR	CHECKED	propext
-different	def	LeanRV64D.Functions.execute_ZIP	CHECKED	propext
-different	def	LeanRV64D.Functions.execute_ZVABD_VV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_ZVABD_VX	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_ZVKSHA2TYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_ZVKSM4RTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_ZVWABDA_VV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_ZVWABDA_VX	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.execute_vsetvl_type	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.ext_data_get_addr	CHECKED	propext
-different	def	LeanRV64D.Functions.ext_exc_type_bits_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.f_is_NaN_D	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.f_is_NaN_H	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.f_is_NaN_S	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.f_is_SNaN_D	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.f_is_SNaN_H	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.f_is_SNaN_S	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.f_is_neg_zero_D	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.f_is_neg_zero_H	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.f_is_neg_zero_S	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.f_is_pos_zero_D	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.f_is_pos_zero_H	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.f_is_pos_zero_S	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.fcvtmod_helper	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.feature_enabled_for_priv	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.fle_D	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.fle_H	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.fle_S	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.float_classify	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.flush_TLB	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.flush_TLB_Entry	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.fp_add	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Add,riscv_f32Add,riscv_f64Add,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.fp_div	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Div,riscv_f32Div,riscv_f64Div,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.fp_eq	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Eq,riscv_f32Eq,riscv_f64Eq,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.fp_ge	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Lt,riscv_f32Lt,riscv_f64Lt,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.fp_gt	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Le,riscv_f32Le,riscv_f64Le,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.fp_le	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Le,riscv_f32Le,riscv_f64Le,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.fp_lt	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Lt,riscv_f32Lt,riscv_f64Lt,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.fp_max	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Lt_quiet,riscv_f32Lt_quiet,riscv_f64Lt_quiet,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.fp_min	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Lt_quiet,riscv_f32Lt_quiet,riscv_f64Lt_quiet,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.fp_mul	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Mul,riscv_f32Mul,riscv_f64Mul,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.fp_muladd	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16MulAdd,riscv_f32MulAdd,riscv_f64MulAdd,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.fp_mulsub	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16MulAdd,riscv_f32MulAdd,riscv_f64MulAdd,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.fp_nmuladd	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16MulAdd,riscv_f32MulAdd,riscv_f64MulAdd,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.fp_nmulsub	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16MulAdd,riscv_f32MulAdd,riscv_f64MulAdd,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.fp_sub	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Sub,riscv_f32Sub,riscv_f64Sub,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.fp_widen	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16ToF32,riscv_f32ToF64,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.from_bytes_le	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.get_fixed_rounding_incr	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.get_hlsv_pmlen	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.get_lmul_pow	CHECKED	propext
-different	def	LeanRV64D.Functions.get_mxr	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.get_num_elem	CHECKED	propext
-different	def	LeanRV64D.Functions.get_scalar_fp	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.get_scountovf	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.get_sew_pow	CHECKED	propext
-different	def	LeanRV64D.Functions.get_shift_amount	CHECKED	propext
-different	def	LeanRV64D.Functions.get_sum	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.get_transformed_data_addr	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.handle_illegal_vtype	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.hex_bits_12_backwards	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.hex_bits_12_forwards	CHECKED	propext
-different	def	LeanRV64D.Functions.hgatp_mode	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.hgatp_mode_width_forwards	CHECKED	propext
-different	def	LeanRV64D.Functions.hpmidx_from_bits	CHECKED	propext
-different	def	LeanRV64D.Functions.htif_load	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.htif_store	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext
-different	def	LeanRV64D.Functions.hw_updates_pte	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.illegal_vstart	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.init_masked_result	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.init_masked_result.match_5	CHECKED	-
-different	def	LeanRV64D.Functions.init_masked_result_carry	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.init_masked_result_cmp	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.init_masked_source	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.interruptType_bits_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.is_CSR_accessible	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.is_aligned_paddr	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.is_aligned_vaddr	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.is_all_ones	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.is_all_zeros	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.is_fiom_active	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.is_highest_one	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.is_highest_zero	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.is_invalid_lmul_pow	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.is_landing_pad_expected	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.is_pmm_applicable	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.is_satp_accessible	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.is_ssp_accessible	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.is_stimecmp_accessible	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.is_supported_action	CHECKED	propext
-different	def	LeanRV64D.Functions.is_svukte_qualified	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.is_vstimecmp_accessible	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.jump_to	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.legalize_cause	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.legalize_henvcfg	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.legalize_hideleg	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.legalize_hpmevent	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.legalize_hstateen0	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.legalize_hstatus	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.legalize_medeleg	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.legalize_menvcfg	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.legalize_mideleg	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.legalize_mie	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.legalize_mip	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.legalize_misa	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.legalize_mseccfg	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.legalize_mstatus	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.legalize_senvcfg	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.legalize_smcntrpmf	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.legalize_sstateen0	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.legalize_sstatus	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.legalize_vsie	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.legalize_vsip	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.legalize_xenvcfg_cbie	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.lift_sie	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.lift_sip	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.lower_mstatus	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.lowest_index_of	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.mag_pma_check	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.make_trigger	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.match_TLB_Entry	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.match_mcontrol6	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.match_memory_trigger_after	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.match_memory_triggers	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.matching_pma_region_bits_range	CHECKED	-
-different	def	LeanRV64D.Functions.mem_write_ea	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.mem_write_value_priv_meta	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.mhselect_match	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.nan_unbox	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.negate_D	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.negate_H	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.negate_S	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.not_bit	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.page_based_mem_type_forwards	CHECKED	propext
-different	def	LeanRV64D.Functions.pmaCheck	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.pmlen_of_mode	CHECKED	propext
-different	def	LeanRV64D.Functions.pmpCheck	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.pmpCheckRWX	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.pmpLocked	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.pmpMatchAddr	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.pmpReadAddrReg	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.pmpReadCfgReg	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.pmpTORLocked	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.pmpWriteAddrReg	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.pmpWriteCfg	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.pmpWriteCfgReg	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.prevent_reentrance	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.process_clean_inval	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.pt_walk._unary	OPEN	TIMEOUT
-different	theorem	LeanRV64D.Functions.pt_walk._unary._proof_1	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.pt_walk_mutrec_vvv_zUservvvvF_zG_Stagev	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.pt_walk_mutrec_vvv_zUservvvvv_zG_Stagev._unary	OPEN	TIMEOUT
-different	theorem	LeanRV64D.Functions.pt_walk_mutrec_vvv_zUservvvvv_zG_Stagev._unary._proof_1	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.pte_is_invalid	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.pte_is_non_leaf	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.rF	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.rF_BF16	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.rF_D	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.rF_H	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.rF_S	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.rF_or_X_D	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.rF_or_X_H	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.rF_or_X_S	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.read_CSR	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.read_mip	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.read_mstatus	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.read_ram	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.read_senvcfg	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.read_single_element	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.read_vmask	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.read_vmask_carry	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.read_vreg	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.read_vreg_seg	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.recip7	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.reg_name_forwards	CHECKED	propext
-different	def	LeanRV64D.Functions.reset_htif	CHECKED	propext
-different	def	LeanRV64D.Functions.rev8	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.reverse_bits	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.riscv_f16Recip7	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.riscv_f32Recip7	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.riscv_f64Recip7	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.rsqrt7	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.satp_mode	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.satp_mode_width_forwards	CHECKED	propext
-different	def	LeanRV64D.Functions.select_instr_or_fcsr_rm	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.selected_vgein_in_hgeip	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.set_mtvec	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.set_next_pc	CHECKED	propext
-different	def	LeanRV64D.Functions.set_stvec	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.set_vstart	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.set_vstvec	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.set_xepc	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.sig_external_interrupts_pending	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.sig_load	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.sig_store	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.signed_saturation	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.split_access	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.split_misaligned	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.split_on_page_boundary	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.sselect_match	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.supported_interrupts_mask	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.tcontrol_mret_from_mmode	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.tick_pc	CHECKED	propext
-different	def	LeanRV64D.Functions.tlb_get_ppn	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.to_bits_checked	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.to_bytes_le	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.translate	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.translateAddr	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.translate_TLB_hit	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.translate_TLB_hit_mutrec_vvvvv_zUservvvv_zG_Stagev	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.translate_TLB_miss	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.translate_TLB_miss_mutrec_vvvvvv_zUservv_zG_Stagev	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.translate_and_read_value	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.translate_and_write_value	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.translate_g_stage	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.translate_mutrec_vvvvvv_zUservv_zG_Stagev	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.translate_stage	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.translate_stage_mutrec_vvv_zUser_zG_Stage	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.translate_validate_address	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.translate_vs_stage	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.trig_action_forwards	CHECKED	propext
-different	def	LeanRV64D.Functions.trig_match_size_forwards	CHECKED	propext
-different	def	LeanRV64D.Functions.trig_match_val_forwards	CHECKED	propext
-different	def	LeanRV64D.Functions.trig_type_bits_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.trigger_write_tdata1	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.unsigned_saturation	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.update_PTE_Bits	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.update_and_write_pte	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.update_and_write_pte_mutrec_vvvv_zG_Stagev	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.valid_disjoint_reg_groups	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.valid_disjoint_reg_groups_segmented	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.valid_fp_op	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.valid_narrowing_fp_conversion	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.valid_rd_mask	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.valid_reg_group	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.valid_reg_overlap	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.valid_rounding_mode	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.valid_src_overlap	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.valid_vm_src_overlap	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.valid_vtype	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.valid_whole_register	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.valid_wide_mvvtype	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.valid_wide_mvxtype	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.valid_wide_vvtype	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.valid_wide_vxtype	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.valid_widening_fp_conversion	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.vext_vs1_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.vmem_read_addr	CHECKED	Classical.choice,Quot.sound,load_reservation,plat_term_write,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.vmem_write_addr	OPEN	TIMEOUT
-different	def	LeanRV64D.Functions.vrev8	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.vsatp_mode	CHECKED	Quot.sound,propext
-different	def	LeanRV64D.Functions.wF	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.wF_D	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.wF_H	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.wF_S	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.wF_or_X_D	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.wF_or_X_H	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.wF_or_X_S	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.wV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.wX	CHECKED	propext
-different	def	LeanRV64D.Functions.wX_pair_bits	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.width_enc_wide_backwards	CHECKED	propext
-different	def	LeanRV64D.Functions.write_CSR	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.write_TLB	CHECKED	propext
-different	def	LeanRV64D.Functions.write_fcsr	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.write_mhpmcounter	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.write_mhpmevent	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.write_mip	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.write_ram	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.write_ram_ea	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.write_single_element	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.write_sip	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.write_vcsr	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.write_velem_oct_vec	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.write_velem_quad	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.write_velem_quad_vec	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.write_vmask	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.write_vreg	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.write_vxsat	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.xreg_write_callback	CHECKED	propext
-different	def	LeanRV64D.Functions.xret_clear_dbltrp	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.xret_modifies_vsstatus	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.zicfilp_restore_elp_on_xret	OPEN	NO_PROOF
-different	def	LeanRV64D.Functions.zicfiss_xSSE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions
-different	def	LeanRV64D.Functions.zvk_check_encdec	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.Functions.zvknhab_check_encdec	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.instBEqExceptionType.beq	CHECKED	-
-different	def	LeanRV64D.instBEqExceptionType.beq.match_1	OPEN	TYPE_MISMATCH
-different	def	LeanRV64D.instBEqPhysaddr.beq	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.instBEqRegidx.beq	CHECKED	Classical.choice,Quot.sound,propext
-different	def	LeanRV64D.instBEqVregidx.beq	CHECKED	Classical.choice,Quot.sound,propext
-different	def	Sail.ArchSem.FreeM.bind	CHECKED	-
-different	def	Sail.ArchSem.FreeM.liftM	CHECKED	-
-different	def	Sail.ArchSem.PreSail.PreSailME.run	CHECKED	-
-different	def	Sail.ArchSem.PreSail.instMonadExceptOfErrorPreSailM.tryCatch	CHECKED	propext
-different	def	Sail.ArchSem.PreSail.instMonadLiftPreSailMPreSailME.lift	CHECKED	-
-different	def	Sail.ArchSem.interpretInstructionEffect	CHECKED	Classical.choice,Quot.sound,propext
-different	def	Sail.ArchSem.readBytes	CHECKED	Classical.choice,Quot.sound,propext
-different	def	Sail.valid_hex_bits	OPEN	ABSENT:instLawfulBEqChar
-different	def	untilFuelM.go	OPEN	NO_PROOF
-only-A	def	LeanRV64D.ExceptionType.match_on_same_ctor._@.LeanRV64D.Defs.3432798784._hygCtx._hyg.149	REBUILT	-
-only-A	def	LeanRV64D.ExceptionType.match_on_same_ctor.het._@.LeanRV64D.Defs.3432798784._hygCtx._hyg.149	REBUILT	-
-only-A	theorem	Sail.ArchSem.readBytes._proof_1	REBUILT	-
-only-A	theorem	Sail.ArchSem.readBytes._proof_2	REBUILT	-
-only-B	def	LeanRV64D.ExceptionType.match_on_same_ctor._@.LeanRV64D.Defs.3432798784._hygCtx._hyg.139	TARGET	-
-only-B	def	LeanRV64D.ExceptionType.match_on_same_ctor.het._@.LeanRV64D.Defs.3432798784._hygCtx._hyg.139	TARGET	-
-only-B	def	LeanRV64D.Functions.execute_VFNUNARY0.match_3	TARGET	-
-only-B	def	LeanRV64D.Functions.execute_VFUNARY1.match_5	TARGET	-
-only-B	def	LeanRV64D.Functions.matching_pma_region_bits_range._f	TARGET	-
-only-B	def	Sail.ArchSem.FreeM.bind._f	TARGET	-
-only-B	def	Sail.ArchSem.FreeM.liftM._f	TARGET	-
-only-B	def	Sail.ArchSem.PreSail.PreSailME.run._f	TARGET	-
-only-B	def	Sail.ArchSem.PreSail.instMonadExceptOfErrorPreSailM.tryCatch._f	TARGET	-
-only-B	def	Sail.ArchSem.PreSail.instMonadLiftPreSailMPreSailME.lift._f	TARGET	-
-only-B	def	Sail.ArchSem.readBytes._f	TARGET	-
-only-B	theorem	Sail.ArchSem.readBytes._proof_3	TARGET	-
-only-B	def	untilFuelM.go._f	TARGET	-
+tag	kind	name	result	dependencies_or_gap	renamed_target
+different	def	LeanRV64D.Functions.access_within	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.accrue_fflags	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.add_to_TLB	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.aes_decode_rcon	CHECKED	propext	-
+different	def	LeanRV64D.Functions.allow_chain_at	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.amo_encoding_valid	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.architecture	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.bf16_to_f32	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.bf16_to_f32_set_flags	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.brev8	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.build_exception_context	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.carryless_mul	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.carryless_mulr	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.check_CSR_access	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.check_PTE_permission	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.check_stateen_bit._mutual	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.checked_mem_read	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.checked_mem_write	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.clint_load	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.clint_store	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.compare_address	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.compare_value_mask	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.compare_value_napot	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.compare_value_xlen	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.count_ones	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.csr_id_read_callback	CHECKED	propext	-
+different	def	LeanRV64D.Functions.csr_id_write_callback	CHECKED	propext	-
+different	def	LeanRV64D.Functions.csr_name_map_backwards	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.csr_name_write_callback	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.default_access_info	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.dirty_fd_context	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.dirty_fd_context_if_present	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.dirty_v_context	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.doCSR	CHECKED	Classical.choice,Quot.sound,get_16_random_bits,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.effectivePrivilege	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.encdec_amoop_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_backwards	OPEN	NO_PROOF	-
+different	theorem	LeanRV64D.Functions.encdec_backwards._proof_1	CHECKED	-	LeanRV64D.Functions.encdec_backwards._proof_4
+different	theorem	LeanRV64D.Functions.encdec_backwards._proof_2	CHECKED	-	LeanRV64D.Functions.encdec_backwards._proof_3
+different	theorem	LeanRV64D.Functions.encdec_backwards._proof_3	CHECKED	-	LeanRV64D.Functions.encdec_backwards._proof_2
+different	theorem	LeanRV64D.Functions.encdec_backwards._proof_4	CHECKED	-	LeanRV64D.Functions.encdec_backwards._proof_1
+different	def	LeanRV64D.Functions.encdec_biop_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_bop_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_cbop_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_cbop_zicbop_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_csrop_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_fvffunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_fvfmafunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_fvfmfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_fvvfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_fvvmafunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_fvvmfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_fwffunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_fwvffunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_fwvfmafunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_fwvfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_fwvvfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_fwvvmafunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_indexed_mop_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_iop_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_lsop_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_mmfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_mul_op_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_mvvfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_mvvmafunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_mvxfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_mvxmafunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_nfields_pow2_forwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_nifunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_nisfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_nreg_forwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_ntl_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_nvfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_nvsfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_nxfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_nxsfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_reg_backwards	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.encdec_reg_backwards_matches	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.encdec_rfvvfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_rfwvvfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_rivvfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_rmvvfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_rounding_mode_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_uop_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vaesdf_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vaesdm_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vaesef_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vaesem_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vfnunary0_vs1_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vfunary0_vs1_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vfunary1_vs1_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vfwunary0_vs1_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vicmpfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vifunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vimcfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vimfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vimsfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_visgfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vlewidth_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vsha2_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vvcmpfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vvfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vvmcfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vvmfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vvmsfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vxcmpfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vxfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vxmcfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vxmfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vxmsfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_vxsgfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_wmvvfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_wmvxfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_wrsop_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_wvfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_wvvfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_wvxfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_wxfunct6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_zicondop_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_zilx_mode_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_zvabd_vabd_func6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.encdec_zvabd_vwabda_func6_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.exceptionType_bits_backwards	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.exceptionType_bits_backwards_matches	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.exception_vaddr	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_ADDIW	CHECKED	propext	-
+different	def	LeanRV64D.Functions.execute_AES32DSI	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_AES32DSMI	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_AES32ESI	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_AES32ESMI	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_AES64DS	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_AES64DSM	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_AES64ES	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_AES64ESM	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_AES64IM	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_AES64KS1I	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_AES64KS2	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_AMO	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_BITYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_BREV8	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_BTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_CLMUL	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_CLMULH	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_CLMULR	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_CLZ	CHECKED	propext	-
+different	def	LeanRV64D.Functions.execute_CLZW	CHECKED	propext	-
+different	def	LeanRV64D.Functions.execute_CPOP	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_CPOPW	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_CSRImm	CHECKED	Classical.choice,Quot.sound,get_16_random_bits,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_CTZ	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_CTZW	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_C_NOT	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_C_ZEXT_B	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_DIV	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_DIVW	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_FCVTMOD_W_D	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FCVT_BF16_S	CHECKED	Classical.choice,Quot.sound,propext,riscv_f32ToBF16,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FCVT_S_BF16	OPEN	ABSENT:Option.instBEq	-
+different	def	LeanRV64D.Functions.execute_FENCE	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_FENCEI	CHECKED	propext	-
+different	def	LeanRV64D.Functions.execute_FENCE_TSO	CHECKED	propext	-
+different	def	LeanRV64D.Functions.execute_FLEQ_D	CHECKED	Classical.choice,Quot.sound,propext,riscv_f64Le_quiet,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FLEQ_H	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Le_quiet,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FLEQ_S	CHECKED	Classical.choice,Quot.sound,propext,riscv_f32Le_quiet,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FLI_D	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FLI_H	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FLI_S	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FLTQ_D	CHECKED	Classical.choice,Quot.sound,propext,riscv_f64Lt_quiet,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FLTQ_H	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Lt_quiet,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FLTQ_S	CHECKED	Classical.choice,Quot.sound,propext,riscv_f32Lt_quiet,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FMAXM_D	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FMAXM_H	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FMAXM_S	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FMINM_D	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FMINM_H	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FMINM_S	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FMVH_X_D	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FMVP_D_X	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FROUNDNX_D	CHECKED	Classical.choice,Quot.sound,propext,riscv_f64roundToInt,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FROUNDNX_H	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16roundToInt,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FROUNDNX_S	CHECKED	Classical.choice,Quot.sound,propext,riscv_f32roundToInt,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FROUND_D	CHECKED	Classical.choice,Quot.sound,propext,riscv_f64roundToInt,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FROUND_H	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16roundToInt,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FROUND_S	CHECKED	Classical.choice,Quot.sound,propext,riscv_f32roundToInt,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FVFMATYPE	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_FVFMTYPE	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Eq,riscv_f16Le,riscv_f16Lt,riscv_f32Eq,riscv_f32Le,riscv_f32Lt,riscv_f64Eq,riscv_f64Le,riscv_f64Lt,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FVFTYPE	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_FVVMATYPE	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_FVVMTYPE	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Eq,riscv_f16Le,riscv_f16Lt,riscv_f32Eq,riscv_f32Le,riscv_f32Lt,riscv_f64Eq,riscv_f64Le,riscv_f64Lt,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_FVVTYPE	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_FWFTYPE	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_FWVFMATYPE	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_FWVFTYPE	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_FWVTYPE	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_FWVVMATYPE	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_FWVVTYPE	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_F_BIN_F_TYPE_D	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_BIN_F_TYPE_H	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_BIN_RM_TYPE_D	CHECKED	Classical.choice,Quot.sound,propext,riscv_f64Add,riscv_f64Div,riscv_f64Mul,riscv_f64Sub,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_BIN_RM_TYPE_H	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Add,riscv_f16Div,riscv_f16Mul,riscv_f16Sub,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_BIN_RM_TYPE_S	CHECKED	Classical.choice,Quot.sound,propext,riscv_f32Add,riscv_f32Div,riscv_f32Mul,riscv_f32Sub,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_BIN_TYPE_F_S	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_BIN_TYPE_X_S	CHECKED	Classical.choice,Quot.sound,propext,riscv_f32Eq,riscv_f32Le,riscv_f32Lt,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_BIN_X_TYPE_D	CHECKED	Classical.choice,Quot.sound,propext,riscv_f64Eq,riscv_f64Le,riscv_f64Lt,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_BIN_X_TYPE_H	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Eq,riscv_f16Le,riscv_f16Lt,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_MADD_TYPE_D	CHECKED	Classical.choice,Quot.sound,propext,riscv_f64MulAdd,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_MADD_TYPE_H	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16MulAdd,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_MADD_TYPE_S	CHECKED	Classical.choice,Quot.sound,propext,riscv_f32MulAdd,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_UN_F_TYPE_D	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_UN_F_TYPE_H	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_UN_RM_FF_TYPE_D	CHECKED	Classical.choice,Quot.sound,propext,riscv_f32ToF64,riscv_f64Sqrt,riscv_f64ToF32,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_UN_RM_FF_TYPE_H	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Sqrt,riscv_f16ToF32,riscv_f16ToF64,riscv_f32ToF16,riscv_f64ToF16,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_UN_RM_FF_TYPE_S	CHECKED	Classical.choice,Quot.sound,propext,riscv_f32Sqrt,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_UN_RM_FX_TYPE_D	CHECKED	Classical.choice,Quot.sound,propext,riscv_f64ToI32,riscv_f64ToI64,riscv_f64ToUi32,riscv_f64ToUi64,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_UN_RM_FX_TYPE_H	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16ToI32,riscv_f16ToI64,riscv_f16ToUi32,riscv_f16ToUi64,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_UN_RM_FX_TYPE_S	CHECKED	Classical.choice,Quot.sound,propext,riscv_f32ToI32,riscv_f32ToI64,riscv_f32ToUi32,riscv_f32ToUi64,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_UN_RM_XF_TYPE_D	CHECKED	Classical.choice,Quot.sound,propext,riscv_i32ToF64,riscv_i64ToF64,riscv_ui32ToF64,riscv_ui64ToF64,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_UN_RM_XF_TYPE_H	CHECKED	Classical.choice,Quot.sound,propext,riscv_i32ToF16,riscv_i64ToF16,riscv_ui32ToF16,riscv_ui64ToF16,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_UN_RM_XF_TYPE_S	CHECKED	Classical.choice,Quot.sound,propext,riscv_i32ToF32,riscv_i64ToF32,riscv_ui32ToF32,riscv_ui64ToF32,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_UN_TYPE_F_S	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_UN_TYPE_X_S	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_UN_X_TYPE_D	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_F_UN_X_TYPE_H	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_HFENCE_GVMA	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_HFENCE_VVMA	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_HLVTYPE	CHECKED	Classical.choice,Quot.sound,load_reservation,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_HSV	CHECKED	Classical.choice,Quot.sound,match_reservation,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_ITYPE	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.execute_JAL	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_JALR	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_LOAD	CHECKED	Classical.choice,Quot.sound,load_reservation,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_LOADRES	CHECKED	Classical.choice,Quot.sound,load_reservation,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_LOAD_FP	CHECKED	Classical.choice,Quot.sound,load_reservation,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_LPAD	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_MASKTYPEI	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_MASKTYPEV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_MASKTYPEX	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_MMTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_MOVETYPEI	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_MOVETYPEV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_MOVETYPEX	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_MRET	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_MUL	CHECKED	propext	-
+different	def	LeanRV64D.Functions.execute_MULW	CHECKED	propext	-
+different	def	LeanRV64D.Functions.execute_MVVCOMPRESS	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_MVVMATYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_MVVTYPE	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_MVXMATYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_MVXTYPE	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_NISTYPE	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_NITYPE	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_NVSTYPE	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_NVTYPE	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_NXSTYPE	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_NXTYPE	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_ORCB	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_REM	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_REMW	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_REV8	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_RFVVTYPE	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Add,riscv_f16Lt_quiet,riscv_f32Add,riscv_f32Lt_quiet,riscv_f64Add,riscv_f64Lt_quiet,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_RFWVVTYPE	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Add,riscv_f16ToF32,riscv_f32Add,riscv_f32ToF64,riscv_f64Add,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_RIVVTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_RMVVTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_RORI	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_RORIW	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_RTYPE	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_RTYPEW	CHECKED	propext	-
+different	def	LeanRV64D.Functions.execute_SFENCE_VMA	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_SHA256SIG0	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_SHA256SIG1	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_SHA256SUM0	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_SHA256SUM1	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_SHA512SIG0	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_SHA512SIG0H	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_SHA512SIG0L	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_SHA512SIG1	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_SHA512SIG1H	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_SHA512SIG1L	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_SHA512SUM0	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_SHA512SUM0R	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_SHA512SUM1	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_SHA512SUM1R	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_SHIFTIOP	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.execute_SHIFTIWOP	CHECKED	propext	-
+different	def	LeanRV64D.Functions.execute_SLLIUW	CHECKED	propext	-
+different	def	LeanRV64D.Functions.execute_SM3P0	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_SM3P1	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_SM4ED	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_SM4KS	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_SRET	CHECKED	Classical.choice,Quot.sound,cancel_reservation,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_SSAMOSWAP	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_SSPOPCHK	CHECKED	Classical.choice,Quot.sound,load_reservation,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_SSPUSH	CHECKED	Classical.choice,Quot.sound,match_reservation,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_STORE	CHECKED	Classical.choice,Quot.sound,match_reservation,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_STORECON	CHECKED	Classical.choice,Quot.sound,cancel_reservation,match_reservation,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_STORE_FP	CHECKED	Classical.choice,Quot.sound,match_reservation,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_UNZIP	CHECKED	propext	-
+different	def	LeanRV64D.Functions.execute_UTYPE	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.execute_VAESDF	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VAESDM	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VAESEF	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VAESEM	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VAESKF1_VI	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VAESKF2_VI	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_VAESZ_VS	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VANDN_VV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VANDN_VX	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VBREV8_V	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VBREV_V	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VCLMULH_VV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VCLMULH_VX	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VCLMUL_VV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VCLMUL_VX	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VCLZ_V	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VCPOP_M	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VCPOP_V	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VCTZ_V	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VEXTTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VFIRST_M	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VFMERGE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VFMV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VFMVFS	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VFMVSF	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VFNCVTBF16_F_F_W	CHECKED	Classical.choice,Quot.sound,propext,riscv_f32ToBF16,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VFNUNARY0	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_VFNUNARY0.match_1	CHECKED	-	LeanRV64D.Functions.execute_VFNUNARY0.match_3
+different	def	LeanRV64D.Functions.execute_VFUNARY0	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_VFUNARY1	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_VFUNARY1.match_1	CHECKED	-	LeanRV64D.Functions.execute_VFUNARY1.match_3
+different	def	LeanRV64D.Functions.execute_VFUNARY1.match_3	CHECKED	-	LeanRV64D.Functions.execute_VFUNARY1.match_5
+different	def	LeanRV64D.Functions.execute_VFWCVTBF16_F_F_V	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VFWMACCBF16_VF	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16MulAdd,riscv_f32MulAdd,riscv_f64MulAdd,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VFWMACCBF16_VV	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16MulAdd,riscv_f32MulAdd,riscv_f64MulAdd,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VFWUNARY0	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_VGHSH_VV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VGMUL_VV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VICMPTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VID_V	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VIMCTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VIMSTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VIMTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VIOTA_M	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VISG	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_VITYPE	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_VLRETYPE	CHECKED	Classical.choice,Quot.sound,load_reservation,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VLSEGFFTYPE	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_VLSEGTYPE	CHECKED	Classical.choice,Quot.sound,load_reservation,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VLSSEGTYPE	CHECKED	Classical.choice,Quot.sound,load_reservation,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VLXSEGTYPE	CHECKED	Classical.choice,Quot.sound,load_reservation,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VMSBF_M	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VMSIF_M	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VMSOF_M	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VMTYPE	CHECKED	Classical.choice,Quot.sound,load_reservation,match_reservation,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VMVRTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VMVSX	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VMVXS	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VREV8_V	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VROL_VV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VROL_VX	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VROR_VI	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VROR_VV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VROR_VX	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VSETIVLI	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VSETVL	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VSETVLI	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VSHA2MS_VV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VSM3C_VI	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VSM3ME_VV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VSM4K_VI	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VSRETYPE	CHECKED	Classical.choice,Quot.sound,match_reservation,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VSSEGTYPE	CHECKED	Classical.choice,Quot.sound,match_reservation,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VSSSEGTYPE	CHECKED	Classical.choice,Quot.sound,match_reservation,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VSXSEGTYPE	CHECKED	Classical.choice,Quot.sound,match_reservation,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VVCMPTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VVMCTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VVMSTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VVMTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VVTYPE	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_VWSLL_VI	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VWSLL_VV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VWSLL_VX	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VXCMPTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VXMCTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VXMSTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VXMTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_VXSG	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_VXTYPE	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.execute_WFI	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_WMVVTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_WMVXTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_WVTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_WVVTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_WVXTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_WXTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_XPERM4	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_XPERM8	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_ZBA_RTYPE	CHECKED	propext	-
+different	def	LeanRV64D.Functions.execute_ZBA_RTYPEUW	CHECKED	propext	-
+different	def	LeanRV64D.Functions.execute_ZBB_EXTOP	CHECKED	propext	-
+different	def	LeanRV64D.Functions.execute_ZBB_RTYPE	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_ZBB_RTYPEW	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_ZBKB_PACKW	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_ZBKB_RTYPE	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_ZBS_IOP	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_ZBS_RTYPE	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.execute_ZICBOP	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_ZICBOZ	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_ZICOND_RTYPE	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.execute_ZILX_LOAD	CHECKED	Classical.choice,Quot.sound,load_reservation,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_ZIMOP_MOP_R	CHECKED	propext	-
+different	def	LeanRV64D.Functions.execute_ZIMOP_MOP_RR	CHECKED	propext	-
+different	def	LeanRV64D.Functions.execute_ZIP	CHECKED	propext	-
+different	def	LeanRV64D.Functions.execute_ZVABD_VV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_ZVABD_VX	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_ZVKSHA2TYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_ZVKSM4RTYPE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_ZVWABDA_VV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_ZVWABDA_VX	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.execute_vsetvl_type	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.ext_data_get_addr	CHECKED	propext	-
+different	def	LeanRV64D.Functions.ext_exc_type_bits_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.f_is_NaN_D	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.f_is_NaN_H	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.f_is_NaN_S	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.f_is_SNaN_D	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.f_is_SNaN_H	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.f_is_SNaN_S	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.f_is_neg_zero_D	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.f_is_neg_zero_H	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.f_is_neg_zero_S	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.f_is_pos_zero_D	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.f_is_pos_zero_H	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.f_is_pos_zero_S	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.fcvtmod_helper	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.feature_enabled_for_priv	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.fle_D	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.fle_H	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.fle_S	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.float_classify	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.flush_TLB	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.flush_TLB_Entry	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.fp_add	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Add,riscv_f32Add,riscv_f64Add,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.fp_div	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Div,riscv_f32Div,riscv_f64Div,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.fp_eq	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Eq,riscv_f32Eq,riscv_f64Eq,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.fp_ge	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Lt,riscv_f32Lt,riscv_f64Lt,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.fp_gt	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Le,riscv_f32Le,riscv_f64Le,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.fp_le	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Le,riscv_f32Le,riscv_f64Le,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.fp_lt	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Lt,riscv_f32Lt,riscv_f64Lt,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.fp_max	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Lt_quiet,riscv_f32Lt_quiet,riscv_f64Lt_quiet,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.fp_min	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Lt_quiet,riscv_f32Lt_quiet,riscv_f64Lt_quiet,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.fp_mul	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Mul,riscv_f32Mul,riscv_f64Mul,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.fp_muladd	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16MulAdd,riscv_f32MulAdd,riscv_f64MulAdd,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.fp_mulsub	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16MulAdd,riscv_f32MulAdd,riscv_f64MulAdd,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.fp_nmuladd	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16MulAdd,riscv_f32MulAdd,riscv_f64MulAdd,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.fp_nmulsub	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16MulAdd,riscv_f32MulAdd,riscv_f64MulAdd,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.fp_sub	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16Sub,riscv_f32Sub,riscv_f64Sub,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.fp_widen	CHECKED	Classical.choice,Quot.sound,propext,riscv_f16ToF32,riscv_f32ToF64,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.from_bytes_le	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.get_fixed_rounding_incr	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.get_hlsv_pmlen	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.get_lmul_pow	CHECKED	propext	-
+different	def	LeanRV64D.Functions.get_mxr	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.get_num_elem	CHECKED	propext	-
+different	def	LeanRV64D.Functions.get_scalar_fp	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.get_scountovf	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.get_sew_pow	CHECKED	propext	-
+different	def	LeanRV64D.Functions.get_shift_amount	CHECKED	propext	-
+different	def	LeanRV64D.Functions.get_sum	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.get_transformed_data_addr	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.handle_illegal_vtype	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.hex_bits_12_backwards	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.hex_bits_12_forwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.hgatp_mode	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.hgatp_mode_width_forwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.hpmidx_from_bits	CHECKED	propext	-
+different	def	LeanRV64D.Functions.htif_load	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.htif_store	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext	-
+different	def	LeanRV64D.Functions.hw_updates_pte	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.illegal_vstart	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.init_masked_result	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.init_masked_result.match_5	CHECKED	-	-
+different	def	LeanRV64D.Functions.init_masked_result_carry	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.init_masked_result_cmp	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.init_masked_source	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.interruptType_bits_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.is_CSR_accessible	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.is_aligned_paddr	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.is_aligned_vaddr	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.is_all_ones	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.is_all_zeros	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.is_fiom_active	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.is_highest_one	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.is_highest_zero	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.is_invalid_lmul_pow	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.is_landing_pad_expected	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.is_pmm_applicable	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.is_satp_accessible	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.is_ssp_accessible	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.is_stimecmp_accessible	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.is_supported_action	CHECKED	propext	-
+different	def	LeanRV64D.Functions.is_svukte_qualified	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.is_vstimecmp_accessible	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.jump_to	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.legalize_cause	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.legalize_henvcfg	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.legalize_hideleg	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.legalize_hpmevent	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.legalize_hstateen0	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.legalize_hstatus	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.legalize_medeleg	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.legalize_menvcfg	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.legalize_mideleg	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.legalize_mie	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.legalize_mip	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.legalize_misa	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.legalize_mseccfg	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.legalize_mstatus	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.legalize_senvcfg	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.legalize_smcntrpmf	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.legalize_sstateen0	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.legalize_sstatus	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.legalize_vsie	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.legalize_vsip	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.legalize_xenvcfg_cbie	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.lift_sie	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.lift_sip	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.lower_mstatus	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.lowest_index_of	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.mag_pma_check	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.make_trigger	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.match_TLB_Entry	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.match_mcontrol6	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.match_memory_trigger_after	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.match_memory_triggers	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.matching_pma_region_bits_range	CHECKED	-	-
+different	def	LeanRV64D.Functions.mem_write_ea	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.mem_write_value_priv_meta	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.mhselect_match	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.nan_unbox	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.negate_D	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.negate_H	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.negate_S	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.not_bit	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.page_based_mem_type_forwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.pmaCheck	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.pmlen_of_mode	CHECKED	propext	-
+different	def	LeanRV64D.Functions.pmpCheck	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.pmpCheckRWX	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.pmpLocked	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.pmpMatchAddr	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.pmpReadAddrReg	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.pmpReadCfgReg	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.pmpTORLocked	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.pmpWriteAddrReg	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.pmpWriteCfg	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.pmpWriteCfgReg	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.prevent_reentrance	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.process_clean_inval	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.pt_walk._unary	OPEN	TIMEOUT	-
+different	theorem	LeanRV64D.Functions.pt_walk._unary._proof_1	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.pt_walk_mutrec_vvv_zUservvvvF_zG_Stagev	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.pt_walk_mutrec_vvv_zUservvvvv_zG_Stagev._unary	OPEN	TIMEOUT	-
+different	theorem	LeanRV64D.Functions.pt_walk_mutrec_vvv_zUservvvvv_zG_Stagev._unary._proof_1	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.pte_is_invalid	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.pte_is_non_leaf	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.rF	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.rF_BF16	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.rF_D	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.rF_H	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.rF_S	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.rF_or_X_D	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.rF_or_X_H	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.rF_or_X_S	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.read_CSR	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.read_mip	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.read_mstatus	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.read_ram	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.read_senvcfg	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.read_single_element	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.read_vmask	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.read_vmask_carry	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.read_vreg	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.read_vreg_seg	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.recip7	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.reg_name_forwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.reset_htif	CHECKED	propext	-
+different	def	LeanRV64D.Functions.rev8	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.reverse_bits	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.riscv_f16Recip7	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.riscv_f32Recip7	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.riscv_f64Recip7	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.rsqrt7	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.satp_mode	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.satp_mode_width_forwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.select_instr_or_fcsr_rm	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.selected_vgein_in_hgeip	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.set_mtvec	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.set_next_pc	CHECKED	propext	-
+different	def	LeanRV64D.Functions.set_stvec	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.set_vstart	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.set_vstvec	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.set_xepc	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.sig_external_interrupts_pending	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.sig_load	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.sig_store	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.signed_saturation	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.split_access	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.split_misaligned	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.split_on_page_boundary	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.sselect_match	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.supported_interrupts_mask	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.tcontrol_mret_from_mmode	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.tick_pc	CHECKED	propext	-
+different	def	LeanRV64D.Functions.tlb_get_ppn	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.to_bits_checked	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.to_bytes_le	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.translate	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.translateAddr	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.translate_TLB_hit	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.translate_TLB_hit_mutrec_vvvvv_zUservvvv_zG_Stagev	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.translate_TLB_miss	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.translate_TLB_miss_mutrec_vvvvvv_zUservv_zG_Stagev	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.translate_and_read_value	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.translate_and_write_value	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.translate_g_stage	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.translate_mutrec_vvvvvv_zUservv_zG_Stagev	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.translate_stage	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.translate_stage_mutrec_vvv_zUser_zG_Stage	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.translate_validate_address	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.translate_vs_stage	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.trig_action_forwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.trig_match_size_forwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.trig_match_val_forwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.trig_type_bits_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.trigger_write_tdata1	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.unsigned_saturation	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.update_PTE_Bits	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.update_and_write_pte	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.update_and_write_pte_mutrec_vvvv_zG_Stagev	CHECKED	Classical.choice,Quot.sound,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.valid_disjoint_reg_groups	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.valid_disjoint_reg_groups_segmented	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.valid_fp_op	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.valid_narrowing_fp_conversion	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.valid_rd_mask	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.valid_reg_group	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.valid_reg_overlap	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.valid_rounding_mode	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.valid_src_overlap	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.valid_vm_src_overlap	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.valid_vtype	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.valid_whole_register	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.valid_wide_mvvtype	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.valid_wide_mvxtype	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.valid_wide_vvtype	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.valid_wide_vxtype	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.valid_widening_fp_conversion	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.vext_vs1_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.vmem_read_addr	CHECKED	Classical.choice,Quot.sound,load_reservation,plat_term_write,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.vmem_write_addr	OPEN	TIMEOUT	-
+different	def	LeanRV64D.Functions.vrev8	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.vsatp_mode	CHECKED	Quot.sound,propext	-
+different	def	LeanRV64D.Functions.wF	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.wF_D	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.wF_H	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.wF_S	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.wF_or_X_D	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.wF_or_X_H	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.wF_or_X_S	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.wV	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.wX	CHECKED	propext	-
+different	def	LeanRV64D.Functions.wX_pair_bits	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.width_enc_wide_backwards	CHECKED	propext	-
+different	def	LeanRV64D.Functions.write_CSR	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.write_TLB	CHECKED	propext	-
+different	def	LeanRV64D.Functions.write_fcsr	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.write_mhpmcounter	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.write_mhpmevent	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.write_mip	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.write_ram	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.write_ram_ea	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.write_single_element	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.write_sip	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.write_vcsr	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.write_velem_oct_vec	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.write_velem_quad	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.write_velem_quad_vec	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.write_vmask	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.write_vreg	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.write_vxsat	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.xreg_write_callback	CHECKED	propext	-
+different	def	LeanRV64D.Functions.xret_clear_dbltrp	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.xret_modifies_vsstatus	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.zicfilp_restore_elp_on_xret	OPEN	NO_PROOF	-
+different	def	LeanRV64D.Functions.zicfiss_xSSE	CHECKED	Classical.choice,Quot.sound,propext,sys_enable_experimental_extensions	-
+different	def	LeanRV64D.Functions.zvk_check_encdec	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.Functions.zvknhab_check_encdec	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.instBEqExceptionType.beq	CHECKED	-	-
+different	def	LeanRV64D.instBEqExceptionType.beq.match_1	OPEN	TYPE_MISMATCH	-
+different	def	LeanRV64D.instBEqPhysaddr.beq	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.instBEqRegidx.beq	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	LeanRV64D.instBEqVregidx.beq	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	Sail.ArchSem.FreeM.bind	CHECKED	-	-
+different	def	Sail.ArchSem.FreeM.liftM	CHECKED	-	-
+different	def	Sail.ArchSem.PreSail.PreSailME.run	CHECKED	-	-
+different	def	Sail.ArchSem.PreSail.instMonadExceptOfErrorPreSailM.tryCatch	CHECKED	propext	-
+different	def	Sail.ArchSem.PreSail.instMonadLiftPreSailMPreSailME.lift	CHECKED	-	-
+different	def	Sail.ArchSem.interpretInstructionEffect	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	Sail.ArchSem.readBytes	CHECKED	Classical.choice,Quot.sound,propext	-
+different	def	Sail.valid_hex_bits	OPEN	ABSENT:instLawfulBEqChar	-
+different	def	untilFuelM.go	OPEN	NO_PROOF	-
+only-A	def	LeanRV64D.ExceptionType.match_on_same_ctor._@.LeanRV64D.Defs.3432798784._hygCtx._hyg.149	REBUILT	-	-
+only-A	def	LeanRV64D.ExceptionType.match_on_same_ctor.het._@.LeanRV64D.Defs.3432798784._hygCtx._hyg.149	REBUILT	-	-
+only-A	theorem	Sail.ArchSem.readBytes._proof_1	REBUILT	-	-
+only-A	theorem	Sail.ArchSem.readBytes._proof_2	REBUILT	-	-
+only-B	def	LeanRV64D.ExceptionType.match_on_same_ctor._@.LeanRV64D.Defs.3432798784._hygCtx._hyg.139	TARGET	-	-
+only-B	def	LeanRV64D.ExceptionType.match_on_same_ctor.het._@.LeanRV64D.Defs.3432798784._hygCtx._hyg.139	TARGET	-	-
+only-B	def	LeanRV64D.Functions.execute_VFNUNARY0.match_3	TARGET	-	-
+only-B	def	LeanRV64D.Functions.execute_VFUNARY1.match_5	TARGET	-	-
+only-B	def	LeanRV64D.Functions.matching_pma_region_bits_range._f	TARGET	-	-
+only-B	def	Sail.ArchSem.FreeM.bind._f	TARGET	-	-
+only-B	def	Sail.ArchSem.FreeM.liftM._f	TARGET	-	-
+only-B	def	Sail.ArchSem.PreSail.PreSailME.run._f	TARGET	-	-
+only-B	def	Sail.ArchSem.PreSail.instMonadExceptOfErrorPreSailM.tryCatch._f	TARGET	-	-
+only-B	def	Sail.ArchSem.PreSail.instMonadLiftPreSailMPreSailME.lift._f	TARGET	-	-
+only-B	def	Sail.ArchSem.readBytes._f	TARGET	-	-
+only-B	theorem	Sail.ArchSem.readBytes._proof_3	TARGET	-	-
+only-B	def	untilFuelM.go._f	TARGET	-	-

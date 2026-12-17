@@ -56,6 +56,9 @@ def account(expected, allowed, code, log):
         raise ValueError(f"Lean exited with status {code}")
     if any(s in log for s in ("maximum recursion depth", "error:", "warning:", "panic")):
         raise ValueError("Lean reported an error")
+    aligned = [tuple(s.split()[1:]) for s in log.splitlines() if s.startswith("ALIGNED ")]
+    if sorted(aligned) != sorted(RENAMES.items()):
+        raise ValueError("wrong helper mapping")
     results = {}
     for line in log.splitlines():
         if not line.startswith(("CHECKED ", "REBUILT ", "TARGET ", "OPEN ")):
@@ -99,6 +102,10 @@ def controls(expected, allowed, log):
     reject("missing result", 0, log.replace(first + "\n", "", 1))
     reject("unexpected result", 0, first + "\n" + log)
     reject("Lean reported an error", 0, "maximum recursion depth has been reached\n" + log)
+    gap = next(line for line in log.splitlines() if line.startswith("  NOT SHOWN def "))
+    reject("deep recursion detected", 0, log.replace(
+        gap, gap.split(": ", 1)[0] + ": (kernel) deep recursion detected", 1))
+    reject("wrong helper mapping", 0, log.replace("ALIGNED ", "SKIPPED ", 1))
     reject("inconsistent", 0, log.rsplit("P5T FINISHED", 1)[0])
     reject("status 124", 124, log)
     reject("dependencies", 0, log.replace(first, " ".join(first.split()[:3]) + " sorryAx", 1))
@@ -119,29 +126,89 @@ def work(rows, lines):
 
 def report(rows, expected, log):
     gaps = proof_gaps(log)
-    out = ["tag\tkind\tname\tresult\tdependencies_or_gap"]
+    out = ["tag\tkind\tname\tresult\tdependencies_or_gap\trenamed_target"]
     for name, (tag, kind) in expected.items():
         status, axioms = rows[name]
         detail = gaps.get(name) or ",".join(axioms) or "-"
-        out.append("\t".join((tag, kind, name, status, detail)))
+        out.append("\t".join((tag, kind, name, status, detail, RENAMES.get(name, "-"))))
     return "\n".join(out) + "\n"
 
 
-def verify_names():
-    # The target gives the four decoder array-size proofs new suffixes.
-    # Check the complete statement dumps, ignoring only the name.
-    def helpers(path):
-        prefix = "theorem LeanRV64D.Functions.encdec_backwards._proof_"
-        return {s.split()[1].rsplit("_", 1)[1]: s.split(" ", 2)[2].strip()
-                for s in path.read_text().split("\n\n") if s.startswith(prefix)}
+PREFIX = "LeanRV64D.Functions."
+RENAMES = {
+    **{PREFIX + f"encdec_backwards._proof_{n}": PREFIX + f"encdec_backwards._proof_{5 - n}"
+       for n in range(1, 5)},
+    PREFIX + "execute_VFNUNARY0.match_1": PREFIX + "execute_VFNUNARY0.match_3",
+    PREFIX + "execute_VFUNARY1.match_1": PREFIX + "execute_VFUNARY1.match_3",
+    PREFIX + "execute_VFUNARY1.match_3": PREFIX + "execute_VFUNARY1.match_5",
+}
 
-    before = helpers(BASE / "model.txt")
-    after = helpers(IMPORT / ".build/target/dump/model.txt")
-    if set(before) != {"1", "2", "3", "4"} or set(before) != set(after):
-        raise ValueError("changed decoder helper set")
-    for key, body in before.items():
-        if after[str(5 - int(key))] != body:
-            raise ValueError(f"statement changed for decoder helper {key}")
+
+def verify_names():
+    # Compare the complete dumped statements (and bodies for definitions).
+    # Keep kind and universe information. Ignore only the generated name.
+    def helpers(path, names):
+        result = {}
+        for block in path.read_text().split("\n\n"):
+            if not block:
+                continue
+            kind, name, body = block.split(" ", 2)
+            if name in names:
+                if name in result:
+                    raise ValueError(f"duplicate helper {name}")
+                result[name] = kind, body
+        if result.keys() != set(names):
+            raise ValueError("missing generated helper")
+        return result
+
+    before = helpers(BASE / "model.txt", RENAMES)
+    after = helpers(IMPORT / ".build/target/dump/model.txt", RENAMES.values())
+    for name, other in RENAMES.items():
+        if before[name] != after[other]:
+            raise ValueError(f"helper differs under renaming {name} to {other}")
+
+
+def impact(model, rows, roots):
+    # Same term edges as Block.uses. This is syntactic reachability only.
+    uses = {}
+    definitions = set()
+    for block in model.read_text().split("\n\n"):
+        if not block:
+            continue
+        header, *lines = block.splitlines()
+        names = set()
+        for line in lines:
+            words = line.split(": ", 1)[1].split()
+            if words[0] == "proj":
+                names.add(words[1])
+            elif len(words) > 1 and words[1].startswith("["):
+                names.add(words[0])
+        name = header.split()[1]
+        if header.startswith("def "):
+            definitions.add(name)
+        uses[name] = names
+    if not set(roots) <= uses.keys():
+        raise ValueError("unknown model root")
+
+    def reach(starts, graph):
+        seen = set()
+        todo = list(starts)
+        while todo:
+            n = todo.pop()
+            if n not in seen:
+                seen.add(n)
+                todo.extend(graph.get(n, ()))
+        return seen
+
+    opened = {n for n, (status, _) in rows.items() if status == "OPEN"}
+    reverse = {}
+    for name, deps in uses.items():
+        for d in deps:
+            reverse.setdefault(d, set()).add(name)
+    affected = reach(opened, reverse)
+    checked = {n for n, (status, _) in rows.items() if status == "CHECKED"}
+    by_root = {r: sorted(reach([r], uses) & opened) for r in roots}
+    return by_root, len(affected & checked & definitions)
 
 
 def main():
@@ -162,6 +229,15 @@ def main():
     except ValueError:
         print(result.stdout, end="")
         raise
+    roots = [line.split()[1] for line in (IMPORT / "evidence/summary.txt").read_text().splitlines()
+             if line.startswith("root ")]
+    if len(set(roots)) != 7:
+        raise ValueError("expected seven P5a roots")
+    for side in ("base", "target"):
+        by_root, affected = impact(IMPORT / ".build" / side / "dump/model.txt", rows, roots)
+        print(f"{side}: {affected} locally checked definitions depend on open definitions")
+        for root, names in by_root.items():
+            print(f"  {root} reaches {len(names)} open definitions")
     controls(expected, allowed, result.stdout)
     work(rows, (HERE / "work.tsv").read_text().splitlines())
     evidence = report(rows, expected, result.stdout)
