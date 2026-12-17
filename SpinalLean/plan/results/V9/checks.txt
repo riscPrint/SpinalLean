@@ -1,0 +1,40 @@
+'SpinalLean.RVFI.Load.drive_causal' depends on axioms: [propext]
+'SpinalLean.RVFI.Load.mask_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Load.gather_lanes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Load.byte_bus' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Load.Read.payload' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Load.Effect.bus_agrees' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Load.bytes_fixed' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Load.detects' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Load.frame' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Load.Advance.unique' depends on axioms: [propext]
+'SpinalLean.RVFI.Load.Matches.unique' depends on axioms: [propext]
+'SpinalLean.RVFI.Load.Matches.boot' depends on axioms: [propext]
+'SpinalLean.RVFI.Load.Matches.event' depends on axioms: [propext]
+'SpinalLean.RVFI.Load.Witness.report_effect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Load.Witness.safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Load.Witness.retires' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Load.Witness.reachable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Load.Witness.bus_lanes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Load.Witness.same_run' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Load.Witness.seeded_accepts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Load.Witness.memory_rejects' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Load.Tests.table' depends on axioms: [propext]
+'SpinalLean.RVFI.Load.Tests.outside' depends on axioms: [propext]
+'SpinalLean.RVFI.Load.Tests.rejects' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Load.Tests.free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Load.Tests.right_run' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Load.Tests.reject_seed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Load.Tests.second_reset' depends on axioms: [propext, Classical.choice, Quot.sound]
+PASS lb x6,-8(x5) addr 0x0000000000001000#64 mask 0x01#8 value 0xffffffffffffff88#64
+PASS lbu x6,-1(x5) addr 0x0000000000001000#64 mask 0x80#8 value 0x00000000000000f1#64
+PASS lh x6,-2(x5) addr 0x0000000000001000#64 mask 0xc0#8 value 0xfffffffffffff122#64
+PASS lhu x6,-2(x5) addr 0x0000000000001000#64 mask 0xc0#8 value 0x000000000000f122#64
+PASS lw x6,-4(x5) addr 0x0000000000001000#64 mask 0xf0#8 value 0xfffffffff12233c4#64
+PASS lwu x6,-4(x5) addr 0x0000000000001000#64 mask 0xf0#8 value 0x00000000f12233c4#64
+PASS lw x6,-8(x5) addr 0x0000000000001000#64 mask 0x0f#8 value 0x0000000055667788#64
+PASS ld x6,-8(x5) addr 0x0000000000001000#64 mask 0xff#8 value 0xf12233c455667788#64
+PASS lw x5,-4(x5) addr 0x0000000000001000#64 mask 0xf0#8 value 0xfffffffff12233c4#64
+PASS lw x0,-4(x5) addr 0x0000000000001000#64 mask 0xf0#8 value 0x0000000000000000#64
+PASS lw x6,-8(x5) addr 0xfffffffffffffff8#64 mask 0xf0#8 value 0x0000000004030201#64
+REJECT byte at 0x1004: memory 0xc4#8, report 0xc5#8
