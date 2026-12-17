@@ -10,7 +10,8 @@ import spinal.core.{SpinalConfig, Verilog}
 /** Standalone native v2 manifests. Keep these rules apart from the permissive v1 reader.
   *
   * `read` is the reader for [[NativeOutputs]]. It checks prior bytes before any deletion and new bytes
-  * before publication. It accepts only what `generated` and `unsupported` can write. */
+  * before publication. It requires the exact field sets of `generated` and `unsupported` and consistent
+  * metadata. It does not compare the metadata with the Lean text. */
 private[lean] object NativeManifest {
   import ManifestJson._
 

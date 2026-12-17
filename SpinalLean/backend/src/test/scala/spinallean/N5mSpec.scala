@@ -62,6 +62,9 @@ package spinal.core.internals.lean {
     private val id = UUID.fromString("654168a3-7c32-4720-a438-88e330102613")
     private type Edit = ujson.Value => Unit
 
+    /** The exact Spinal revision, or null for a source build without Git. v1 keeps the `???` marker. */
+    private val revision: ujson.Value = if (Info.gitHash == "???") ujson.Null else Info.gitHash
+
     /** A published run. `legacy` is the v1 text for the same checked graph. */
     private case class Output(out: NativeOutputs, snapshot: NativeSnapshot, run: NativeManifest.Run, legacy: String) {
       def text: String = read(out.manifest)
@@ -168,6 +171,8 @@ package spinal.core.internals.lean {
         }
       }
       assert(v2.obj.get("sequential") == v1.obj.get("sequential"))
+      assert(v1("tool")("spinalhdlRevision").str == Info.gitHash)
+      v1("tool")("spinalhdlRevision") = revision
       for (key <- Seq("top", "status", "ports", "components", "coverage", "lean")) assert(v2(key) == v1(key), key)
       for (key <- Seq("tool", "config"); (k, v) <- v1(key).obj) assert(v2(key)(k) == v, k)
       assert(v2("lean")("sha256").str == digest(o.out.lean))
@@ -190,7 +195,7 @@ package spinal.core.internals.lean {
       val namespace = "SpinalLean.Generated.Gate"
       val expected = ujson.Obj("schema" -> "spinallean.generated.v2", "status" -> "GENERATED", "mode" -> "lean", "top" -> "Gate",
         "runId" -> id.toString, "tool" -> ujson.Obj("backend" -> "0.1.0", "spinalhdl" -> Info.version,
-          "spinalhdlRevision" -> Info.gitHash, "scala" -> scala.util.Properties.versionNumberString),
+          "spinalhdlRevision" -> revision, "scala" -> scala.util.Properties.versionNumberString),
         "options" -> ujson.Obj("namespace" -> "SpinalLean.Generated", "provenanceDepth" -> 0), "config" -> config,
         "parameters" -> ujson.Null, "sourceRevision" -> ujson.Null,
         "lean" -> ujson.Obj("file" -> "Gate.lean", "sha256" -> digest(o.out.lean), "eval" -> (namespace + ".eval")), "ports" -> ports,
