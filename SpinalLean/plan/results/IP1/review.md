@@ -62,13 +62,13 @@ python3 -B -m SpinalLean.proposals.blackbox.check --top Top \
 rm -r "$temp"
 ```
 
-`replay.py` takes about 4 minutes. Each case that passes the inspection runs
+`replay.py` takes several minutes. Each case that passes the inspection runs
 `leanchecker --fresh`, which checks all of `Init` and `Std` again. `check.sh`
 also runs `replay.py`.
 
 ## Observations
 
-* **Checker.** All 14 test methods passed on Python 3.15.2 and 3.11. The
+* **Checker.** All 15 test methods passed on Python 3.15.2 and 3.11. The
   example returned `STRUCTURE_ONLY` and `accepted: false`. Both boxes
   showed the guarantee as `assumed` and the environment as open. The slot also
   showed `independence` as `assumed`. An
@@ -86,8 +86,9 @@ also runs `replay.py`.
   `Independent` for a Lean model of the two registers of `ExtSlot`.
 * **Replay.** `replay.py` checked the compiled statements, vocabulary and axioms
   and the fresh kernel replay for both examples and for a slot with a same-edge
-  `q.d` entry. It refused nine faulty relations, each with the expected
-  reason. Only the kernel replay found the false proof with
+  `q.d` entry. It refused 19 faulty relations. Each reason was the exact
+  expected text. A reason that prints a type or a kernel message was compared
+  up to that part. Only the kernel replay found the false proof with
   `debug.skipKernelTC`. Lean itself reported no axioms for it.
 * **Leaf RTL.** Icarus Verilog matched the Lean tables on 4368 rows. These
   are 240 legal divider inputs, 4096 slot inputs and 32 slot states. 3584 slot
@@ -150,6 +151,41 @@ The old `replay.py` accepted the first four cases at commit
 The first record gave 182 rows for the divider decoy. That was a count of `diff`
 output lines. `check.sh` now compares row by row. The correct count is 180.
 
+## Changes after the third review
+
+The recheck of `5a35c274e` found three false passes. The recipient replay
+accepted a recursive `unsafe def` as a proof of `Moore sameCycle`. It accepted
+the same for `Total` of an empty relation with all latencies `0`. It accepted an
+unsafe contract value with an unsafe proof. `leanchecker --fresh` skips unsafe
+and partial declarations and gives no message. I confirmed this with an
+ill-typed definition from `addDecl` with `debug.skipKernelTC`. The checker
+refused it as `safe` and exited with 0 as `unsafe` and as `partial`.
+
+| Finding | Change | Test that fails without it |
+|---|---|---|
+| A proof root can be an unsafe definition. | [Inspect.lean](Inspect.lean) requires a theorem for `total` and `late`. | `replay.py`: `recursive unsafe proof of Moore`, `recursive unsafe proof of Total for an empty relation`, `safe definition in place of a theorem` |
+| The contract and the proofs can use unsafe or partial declarations. | The inspector follows all constants below the contract value and below each proof. It refuses each unsafe or partial declaration. | `replay.py`: `unsafe empty contract with a recursive unsafe proof` |
+| The texts said that `leanchecker` checks every declaration. | Inspect.lean, replay.py and the README say that it skips unsafe and partial declarations. | None. Text only. |
+| `disable` can stop a named block of the caller. | The checker refuses `disable`. | `test_caller_resolved_calls` |
+| A call of a function or task that the module does not define selects a body of the caller. | The checker refuses it. A name after a label, a delay or an event is never an instance name. | `test_caller_resolved_calls` |
+| An escaped name can hold a macro, a string or a comment. | The checker refuses `` ` ``, `"`, `//` and `/*` in an escaped name. | `test_caller_resolved_calls` |
+
+Each replay case now gives an exact reason. I ran the new cases with the
+`Inspect.lean` of `5a35c274e`. It accepted the three unsafe cases and the safe
+definition. A safe definition is checked by the kernel, so it was not a false
+pass. The new rule requires a theorem. The old inspector refused
+`axiom with spoofed output` as `axioms: forged uses forged`. The kernel replay
+refused four other cases with `uncaught exception: while replaying declaration`.
+The new inspector refuses all of them first, with the unsafe or partial name.
+
+The interrupted call rule missed a call after a label, a delay or an event,
+when that name was also a pinned module. It also missed `@(a or f(b))`. Six
+cases of `test_caller_resolved_calls` fail with that rule.
+
+`check.sh` was not run again on either axis. The leaf RTL, the probe and the
+example sites did not change. Its `replay.py` step is the focused replay above.
+Its extracted callers use the changed checker. A recheck must run it.
+
 ## Limits
 
 * The probe covers Verilog output from small designs. It does not cover
@@ -170,6 +206,10 @@ output lines. `check.sh` now compares row by row. The correct count is 180.
 * The RTL check is a word search. It is not a parser. It refuses most vendor
   files, because they use macros. It does not see tool options or the effect of
   one file on a later file. IP2 must use an RTL front end.
+* The call rule reads words. It does not find an unnamed instance of a user
+  primitive if a function or task of the same module has the same name. v1
+  defers this case to IP2. The rule refuses some harmless files, for example an
+  instance in a generate `case` item or a gate with a delay and a name.
 * The `modules` list comes from the probe. The checker cannot detect a false list.
 * The import rule is a text search. It can refuse a comment that has the
   word `import`.

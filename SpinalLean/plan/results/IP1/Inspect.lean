@@ -3,7 +3,8 @@
    `lean --run Inspect.lean VOCABULARY_DIR RELATION_DIR SPEC` loads two compiled modules.
    `importModules` does not run their initializers or extensions. Nothing here parses
    the supplied source or reads what its elaboration printed. This program does not run
-   the kernel. The caller must also run `leanchecker --fresh` on the same file. -/
+   the kernel. The caller must also run `leanchecker --fresh` on the same file. That tool
+   skips each unsafe or partial declaration. Thus this program must refuse them. -/
 import Lean
 open Lean
 
@@ -133,12 +134,23 @@ def check (vocabularyDir relationDir specFile : String) : IO Unit := do
   for info in ← closure own (vocabulary ++ allowed ++ [``True, ``And, ``Eq]) do
     unless env.find? info.name == some info do
       refuse "vocabulary" s!"{info.name} differs from the recipient's copy"
-  for (name, type) in ← expected env spec do
-    unless (← get env name).type == type do
-      refuse "statement" s!"{name} does not have the type {type}"
-    for info in ← closure env [name] do
+  let statements ← expected env spec
+  -- `leanchecker` does not check an unsafe or partial declaration. It gives no message.
+  let checked (user : String) (names : List Name) : IO Unit := do
+    for info in ← closure env names do
+      if info.isUnsafe || info.isPartial then
+        refuse "unchecked" s!"{user} uses the unsafe or partial declaration {info.name}"
       if info matches .axiomInfo _ && !allowed.contains info.name then
-        refuse "axioms" s!"{name} uses {info.name}"
+        refuse "axioms" s!"{user} uses {info.name}"
+  checked s!"the contract {spec.contract}" [spec.contract.toName]
+  for (name, type) in statements do
+    let proof ← get env name
+    unless proof.type == type do
+      refuse "statement" s!"{name} does not have the type {type}"
+    -- An unsafe definition can have this type and call itself. Only a theorem is a proof.
+    unless proof matches .thmInfo _ do
+      refuse "proof" s!"{name} is not a theorem"
+    checked name.toString [name]
 
 end SpinalLean.BlackBox.Inspect
 

@@ -104,8 +104,11 @@ else. The checker reads the words of each source and refuses these items.
 |---|---|
 | Each compiler directive except `` `timescale ``, `` `default_nettype ``, `` `resetall ``, `` `celldefine `` and `` `endcelldefine `` | `` `include `` reads another file. A macro or `` `ifdef `` can get its value from a tool option or an earlier file. |
 | Each system task except `$signed`, `$unsigned` and `$clog2` | `$readmemh`, `$readmemb`, `$fread` and others read a file. `$test$plusargs` reads a tool option. |
-| `bind`, `config`, `defparam`, `export`, `extern`, `import`, `include`, `interface`, `library`, `package`, `program` | They can name or change something outside the pinned files. |
+| `bind`, `config`, `defparam`, `disable`, `export`, `extern`, `import`, `include`, `interface`, `library`, `package`, `program` | They can name or change something outside the pinned files. `disable` can stop a named block of the caller. |
 | A hierarchical name | It can read a net of the caller. |
+| A call of a function or task that the same module does not define | Verilog searches for the name in the modules above the instance. The caller then selects the body. |
+| A function or task inside `begin` or `fork` | The search reads only the functions and tasks of a module. |
+| An escaped name that contains `` ` ``, `"`, `//` or `/*` | A preprocessor can read a macro, a string or a comment in it. |
 | An instance of a module that no pinned source defines | The tool would search for it. |
 | A source list that defines the module zero times or two times | The name would not identify the bytes. |
 
@@ -116,10 +119,12 @@ source files. Two boxes can share a helper only through equal file bytes.
 The build then compiles that file once.
 
 The search reads words, not the grammar. It ignores comments and strings. It
-can refuse a harmless file. It does not find a user primitive with no
-instance name if a task of the file has the same name, or if the instance
-directly follows `if (...)`. IP2 must repeat these checks with an RTL front
-end.
+can refuse a harmless file, for example an instance in a generate `case` item.
+A name before `(` or `;` is a call, unless it is an instance name, a pin, a
+gate or a module header. A name after a label, a delay or an event is never an
+instance name. The search does not find a user primitive with no instance name
+if a function or task of the same module has the same name. v1 does not refuse
+this case. IP2 must refuse it and repeat all these checks with an RTL front end.
 
 Port order has no meaning because the printer uses named connections. Do
 not extend, truncate, slice, reorder or guess a pin.
@@ -238,10 +243,13 @@ kernel or print false reports. The recipient must do these steps.
    entries are `1`. Otherwise it is one `Late` statement for each output that has
    a `1` entry. Its relation equates all inputs that have a `0` entry. The fields
    of the two pin structures must be the `lean` names of the ports.
-5. Follow all constants below the theorem in the compiled module. Permit only the
+   Require a theorem. An unsafe definition can have the type and call itself.
+5. Follow all constants below the contract value and below each theorem in the
+   compiled module. Refuse each unsafe or partial declaration. Permit only the
    axioms `propext`, `Classical.choice` and `Quot.sound`.
 6. Run `leanchecker --fresh` on the same module. It sends each declaration to the
-   kernel again, also those of `Init` and `Std`.
+   kernel again, also those of `Init` and `Std`. It skips each unsafe or partial
+   declaration and gives no message. Thus step 5 must refuse them.
 
 The report gives the statements in `statements` for a reader. The check does not
 use this text. [replay.py](../../plan/results/IP1/replay.py) and
@@ -282,7 +290,7 @@ caller, not to the contract.
 | Same module name, other source bytes | Refuse | [lockName](../../../core/src/main/scala/spinal/core/internals/Phase.scala#L3032-L3037) keeps the name. Fact 1. |
 | One module name with two implementations in one design | Refuse | Verilog has one module namespace. [PhaseVerilog](../../../core/src/main/scala/spinal/core/internals/PhaseVerilog.scala#L67-L79) prints both. Fact 1. |
 | Inline RTL, with or without a source path | Refuse | Spinal prints the text as a second definition. Fact 20. |
-| Source with `` `include ``, `$readmemh`, `$readmemb`, a macro or a helper with no definition | Refuse | [RTL dependencies](#rtl-dependencies). The digest does not cover the second file. |
+| Source with `` `include ``, `$readmemh`, `$readmemb`, a macro, a helper with no definition or a call that the caller resolves | Refuse | [RTL dependencies](#rtl-dependencies). The digest does not cover the second file. |
 | Component with the module name of a box or of a helper | Refuse | The default `setDefinitionName` keeps the name. Other names also stay if the component comes first. Facts 23 to 25. |
 | Two boxes with one helper name and different source files | Refuse | One Verilog namespace |
 | No source bytes, a missing path, or an encrypted primitive | Refuse | [addRTLPath](../../../core/src/main/scala/spinal/core/BlackBox.scala#L126-L129) stores only a path. Facts 2 and 3. |
@@ -340,6 +348,10 @@ example. Fact 26 compares the `modules` list with the emitted text. See the [rev
   verify the axioms before a result uses `Total` or `Late`.
 * Put `ASSUMED` guarantees in the manifest and in every report.
 * Compare the declared ports with the RTL source in an independent front end.
+* Resolve each function, task and primitive name in that front end. Refuse a
+  name that the pinned files do not define, also an unnamed primitive instance
+  with the name of a function or task of the same module. v1 does not refuse
+  this last case.
 
 ## Limits
 

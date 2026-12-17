@@ -23,9 +23,10 @@ PARAMETERS = {"int": int, "bool": bool, "string": str}
 DIRECTIVES = {"`timescale", "`default_nettype", "`resetall", "`celldefine", "`endcelldefine"}
 SYSTEM = {"$signed", "$unsigned", "$clog2"}
 # These words can name or change something outside the pinned files.
-OUTSIDE = {"bind", "config", "defparam", "export", "extern", "import", "include", "interface", "library", "package", "program"}
+# `disable` can stop a named block of the caller.
+OUTSIDE = {"bind", "config", "defparam", "disable", "export", "extern", "import", "include", "interface", "library", "package", "program"}
 KEYWORDS = OUTSIDE | set("""
-    always and assign automatic begin buf bufif0 bufif1 case casex casez cell cmos deassign default design disable edge else end
+    always and assign automatic begin buf bufif0 bufif1 case casex casez cell cmos deassign default design edge else end
     endcase endconfig endfunction endgenerate endmodule endprimitive endspecify endtable endtask event for force forever fork
     function generate genvar highz0 highz1 if ifnone incdir initial inout input instance integer join large liblist localparam
     macromodule medium module nand negedge nmos nor noshowcancelled not notif0 notif1 or output parameter pmos posedge primitive
@@ -33,7 +34,17 @@ KEYWORDS = OUTSIDE | set("""
     rtranif0 rtranif1 scalared showcancelled signed small specify specparam strong0 strong1 supply0 supply1 table task time tran
     tranif0 tranif1 tri tri0 tri1 triand trior trireg unsigned use uwire vectored wait wand weak0 weak1 while wire wor xnor xor
     """.split())
-ITEM_START = {";", "begin", "else", "end", "endcase", "endfunction", "endgenerate", "endspecify", "endtask", "generate"}
+GATES = set("""
+    and buf bufif0 bufif1 cmos nand nmos nor not notif0 notif1 or pmos pulldown pullup rcmos rnmos rpmos rtran rtranif0 rtranif1
+    tran tranif0 tranif1 xnor xor""".split())
+DEFINES = {"module", "macromodule", "primitive"}
+# A function or task after one of these words is in the scope of the module, outside `begin`.
+ITEM_END = {";", "end", "endcase", "endfunction", "endgenerate", "endspecify", "endtask", "generate"}
+# A name between one of these words and `;` is a task call.
+STATEMENT = ITEM_END | {"always", "begin", "default", "else", "forever", "fork", "initial", "join"}
+OPERATORS = set("=+-*/%&|^~!<>?,{")
+# A name after one of these words is a delay, an event or a label. It is never the module of an instance.
+CONTROLS = {"#", "@", ":"}
 TOKEN = re.compile(r"""//[^\r\n]*|/\*.*?\*/|"(?:\\.|[^"\\\r\n])*"|`\w*|\\\S+|[$A-Za-z_][\w$]*|'[sS]?[bodhBODH]\s*[\w?]+|\d[\w.]*|\S""",
                    re.ASCII | re.DOTALL)
 
@@ -111,32 +122,107 @@ def rtl_names(data, where):
 
     Refuse every construct that can make the module depend on bytes outside the pinned files.
     This reads words, not the grammar. It can refuse a harmless file. An instance is a name before
-    a second name or `#`, or a name that starts an item before `(` and is not a task of the file.
+    a second name or `#`.
     """
     words, table = [], False
     for t in TOKEN.findall(data.decode("latin-1")):
         if t.startswith(("//", "/*")):
             continue
         need(t[0] != "`" or t in DIRECTIVES, f"{where}: v1 refuses the directive {t}")
+        # A preprocessor can read a macro, a string or a comment in an escaped name.
+        need(t[0] != "\\" or not re.search(r'[`"]|//|/\*', t), f"{where}: v1 refuses the escaped name {t}")
         need(t[0] != "$" or t in SYSTEM, f"{where}: v1 refuses the system task {t}")
         need(t not in OUTSIDE, f"{where}: v1 refuses {t}")
         table = (table or t == "table") and t != "endtable"
         if not table:
             # An escaped name is never a keyword and equals the plain name.
             words.append((t[1:] if t[0] == "\\" else t, t[0] == "\\" or bool(re.match(r"[A-Za-z_]", t)) and t not in KEYWORDS))
-    defined, instances, calls, tasks = [], set(), set(), set()
+    defined, instances = [], set()
     for (before, name_before), (word, is_name), (after, name_after) in zip([("", False)] + words, words, words[1:] + [("", False)]):
         need(after != "." or not (is_name or word == "]"), f"{where}: v1 refuses the hierarchical name after {word}")
-        if not name_before and before in ("module", "macromodule", "primitive"):
+        if not name_before and before in DEFINES:
             need(is_name, f"{where}: cannot read a module name")
             defined.append(word)
-        elif is_name and before in ("task", "automatic"):
-            tasks.add(word)
         elif is_name and (name_after or after == "#"):
             instances.add(word)
-        elif is_name and after == "(" and before in ITEM_START:
-            calls.add(word)
-    return defined, instances | calls - tasks
+    local_calls(words, where)
+    return defined, instances
+
+
+def local_calls(words, where):
+    """Refuse a function or task call if the same module does not define the name.
+
+    Verilog searches for such a name in the modules above the instance. The caller then selects the
+    body. `words` holds pairs of a word and a flag for a name.
+    """
+    calls, local, opened = [], set(), []
+    begins, declares = 0, None
+    # The number of `?` without `:` at each depth, and the position of the last closed bracket.
+    choices, closed = [0], 0
+    label = False
+
+    def at(n):
+        return words[n] if 0 <= n < len(words) else ("", False)
+
+    def module(n):
+        """Can the word at `n` be the module or gate of an instance? Instances are outside brackets."""
+        word, is_name = at(n)
+        return not opened and (is_name and at(n - 1)[0] not in CONTROLS or word in GATES)
+
+    for n, (word, is_name) in enumerate(words):
+        (before, name_before), after = at(n - 1), at(n + 1)[0]
+        if is_name:
+            if declares == len(opened):
+                need(after in ("(", ";"), f"{where}: cannot read the name of a function or task")
+                local.add(word)
+                declares = None
+            elif after == "(":
+                # An instance, a pin or a module header. Every other name is a call.
+                parameters = before == ")" and at(closed - 1)[0] == "#" and module(closed - 2)
+                if not (module(n - 1) or before in DEFINES | {"."} or parameters):
+                    calls.append(word)
+            elif after == ";":
+                if name_before:
+                    # No instance has the form `A B;`. `B` follows a label, a delay or an event.
+                    value = False
+                elif before == "]":
+                    value = not at(closed - 1)[1]
+                elif before == ":":
+                    value = not label
+                elif before == "*":
+                    value = at(n - 2)[0] != "@"
+                else:
+                    value = before in OPERATORS or before in KEYWORDS - STATEMENT
+                if not value:
+                    calls.append(word)
+            continue
+        if word in ("function", "task"):
+            need(begins == 0 and before in ITEM_END, f"{where}: v1 refuses a {word} in an inner scope")
+            declares = len(opened)
+        elif word in ("begin", "fork"):
+            begins += 1
+        elif word in ("end", "join"):
+            begins -= 1
+        elif word in ("(", "[", "{"):
+            opened.append(n)
+            choices.append(0)
+        elif word in (")", "]", "}"):
+            need(opened, f"{where}: unbalanced {word}")
+            closed = opened.pop()
+            choices.pop()
+        elif word == "?":
+            choices[-1] += 1
+        elif word == ":":
+            # The `:` of a choice comes before a value. The `:` of a case item comes before a statement.
+            label = choices[-1] == 0
+            choices[-1] -= not label
+        elif word == ";":
+            choices[-1] = 0
+        elif word in ("endmodule", "endprimitive"):
+            for name in calls:
+                need(name in local, f"{where}: v1 refuses the call of {name}, because its module does not define it")
+            calls, local = [], set()
+    need(not calls, f"{where}: a module has no end")
 
 
 def late_terms(c):

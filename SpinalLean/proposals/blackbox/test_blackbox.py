@@ -211,7 +211,7 @@ class BlackBoxTest(unittest.TestCase):
                    (body("Core #(.W(4)) core (a, b, y);"), "no pinned source defines Core"),
                    (body("Core /* u */ \\u! [1:0] (a, b, y);"), "no pinned source defines Core"),
                    (body("\\Core  core (a, b, y);"), "no pinned source defines Core"),
-                   (body("core_udp (y, a, b);"), "no pinned source defines core_udp"),
+                   (body("core_udp (y, a, b);"), "v1 refuses the call of core_udp"),
                    (lambda: self.pin_divider(good.replace(b"ExtDiv #", b"Other #")), "the sources do not define module ExtDiv"),
                    (lambda: self.pin_divider(good, good), "the sources define module ExtDiv twice"))
         for text in ('// `include "x.vh" $readmemh\nassign y = a / b;', 'wire [8*9:1] s = "`include \\" $readmemh"; assign y = a / b;',
@@ -220,6 +220,55 @@ class BlackBoxTest(unittest.TestCase):
                 self.setUp()
                 core = b"`timescale 1ns/1ps\nmodule \\Core (input [3:0] a, b, output [3:0] y); assign y = a / b; endmodule\n"
                 self.pin_divider(good.replace(b"  assign y = a / b;", text.encode()), core)
+                self.run_check()
+
+    def test_caller_resolved_calls(self):
+        """A call of a function or task that the module does not define selects a body of the caller."""
+        good = raw("example/ExtDiv.v")
+        # A pinned module with the name of a label, delay or event below. The instance rule accepts it.
+        blk = b"module blk; endmodule\n"
+
+        def body(text, *more):
+            return lambda: self.pin_divider(good.replace(b"  assign y = a / b;", text.encode()), *more)
+
+        call = "v1 refuses the call of {}, because its module does not define it"
+        self.cases((body("assign y = f(a);"), call.format("f")),
+                   (body("assign y = f (* keep *) (a);"), call.format("f")),
+                   (body("assign y = a; initial t;"), call.format("t")),
+                   (body("assign y = a; initial t(a);"), call.format("t")),
+                   (body("assign y = a; initial #2 t;"), call.format("t")),
+                   (body("assign y = a; initial @* t;"), call.format("t")),
+                   (body("assign y = a; initial @(a) t(a);"), call.format("t")),
+                   (body("assign y = a; initial if (a) t; else t2;"), call.format("t")),
+                   (body("assign y = a; initial if (a) ; else t2;"), call.format("t2")),
+                   (body("assign y = a; initial case (a) 1: t; endcase"), call.format("t")),
+                   (body("assign y = a; initial case (a) 1: ; default: t(a); endcase"), call.format("t")),
+                   (body("assign y = a; initial @(a or f(b)) ;"), call.format("f")),
+                   (body("assign y = a; initial begin (* x *) t; end"), call.format("t")),
+                   (body("localparam P = f(1); assign y = a;"), call.format("f")),
+                   (body("wire [f(1):0] w; assign y = a;"), call.format("f")),
+                   (body("reg [3:0] r; initial r = #(1) f(a); assign y = a;"), call.format("f")),
+                   (body("assign y = a; initial begin : blk t; end", blk), call.format("t")),
+                   (body("assign y = a; initial begin : blk t(a); end", blk), call.format("t")),
+                   (body("assign y = a; initial begin : blk #(1) t(a); end", blk), call.format("t")),
+                   (body("assign y = a; initial #blk t(a);", blk), call.format("t")),
+                   (body("assign y = a; initial @blk t;", blk), call.format("t")),
+                   # The other module defines `f`. Each module has its own functions.
+                   (body("assign y = f(a);", b"module Core; function f(input x); f = x; endfunction endmodule\n"), call.format("f")),
+                   (body("assign y = a; initial begin : b task t; ; endtask end"), "v1 refuses a task in an inner scope"),
+                   (body("assign y = \\a`EXTRA ;"), "v1 refuses the escaped name \\\\a`EXTRA"),
+                   (body('assign y = \\a"b ;'), "v1 refuses the escaped name"),
+                   (body("assign y = \\a//b ;"), "v1 refuses the escaped name"),
+                   (body("assign y = \\a/*b ;"), "v1 refuses the escaped name"))
+        for text in ("function [3:0] f (input [3:0] x); f = x; endfunction\nassign y = f(a) / b;",
+                     "function [3:0] g;\ninput [3:0] x;\ng = x;\nendfunction\nassign y = g(a) / b;",
+                     "task automatic t; ; endtask\ninitial begin t; #1 t; end\nassign y = a / b;",
+                     "assign y = b ? a / b : a;",
+                     "reg [3:0] r; always @* case (a) 1: r = a; default: r = b ? a : b; endcase\nassign y = r;",
+                     "wire w; and g (w, a[0], b[0]); or (w, a[1], b[1]);\nassign y = a / b;"):
+            with self.subTest(text):
+                self.setUp()
+                self.pin_divider(good.replace(b"  assign y = a / b;", text.encode()))
                 self.run_check()
 
     def test_module_namespace(self):

@@ -1,8 +1,10 @@
 """Check the named `total` and `late` proofs as an IP2 recipient must. Run from the fork root.
 
 The recipient compiles the pinned relation unchanged. Nothing here reads its syntax or its output.
-Inspect.lean compares the compiled theorem types, vocabulary and axioms. Then `leanchecker --fresh`
-checks every declaration with the kernel again, also those of Init and Std.
+Inspect.lean compares the compiled theorem types, vocabulary and axioms. It refuses a proof that is
+not a theorem, and each unsafe or partial declaration below a proof or the contract. Then
+`leanchecker --fresh` checks the other declarations with the kernel again, also those of Init and
+Std. It skips unsafe and partial declarations and gives no message.
 
 Elaboration runs code from the relation with the rights of this user. Review the pinned source
 first, or use an isolated machine. The checks below do not protect against a relation that
@@ -96,6 +98,21 @@ theorem forged : {moore} := absurd trivial (by decide +kernel)
 local macro_rules | `({v1}Moore $_) => `(True)
 theorem forged : {moore} := trivial
 """
+    # An unsafe definition can call itself. It then has any type, and `leanchecker` skips it.
+    lie = total + f"unsafe def forged : {moore} := forged\n"
+    no_kernel = "set_option debug.skipKernelTC true in\n"
+    # All entries are 0, so only `Total` is required. The relation `hidden` is empty, so `Total` is false.
+    empty = change(div, contract="hidden", total="forged")
+    empty["ports"], empty["clocking"] = copy.deepcopy(slot["ports"]), slot["clocking"]
+    empty["latency"] = {o: dict.fromkeys(row, 0) for o, row in slot["latency"].items()}
+    slot_type = f"{v1}Contract {v1}Slot {v1}SlotIn {v1}SlotOut (BitVec 4)"
+    hidden = f"\ndef hidden : {slot_type} := {v1}emptyRelation\n"
+    unsafe_hidden = "\nunsafe " + hidden[1:]
+    partial_hidden = f"\n{no_kernel}def hidden : {slot_type} := (fun (_ : Nat) => {v1}emptyRelation) (spin._unsafe_rec 0)\n"
+    unsafe_total = f"unsafe def forged : {v1}Total hidden := forged\n"
+    # The compiler makes the partial definition `spin._unsafe_rec`. `leanchecker` skips it.
+    spin = "\npartial def spin (n : Nat) : Nat := spin (n + 1)\n"
+    unchecked_by = "unchecked: {} uses the unsafe or partial declaration {}"
     # A short relation with its own `Moore`. The theorem and its type look correct.
     slot_text = good[good.index("structure SlotIn"):good.index("theorem slotLate")]
     bypass_text = good[good.index("def sameCycle"):good.index("theorem sameCycle_fails")]
@@ -106,22 +123,47 @@ theorem forged : {moore} := trivial
         ("divider", div, good, None),
         ("slot", slot, good, None),
         ("slot with a same-edge q.d entry", mixed, good + mixed_proof, None),
-        ("false proof without a kernel check", bypass, good + unchecked, "kernel: uncaught exception: while replaying declaration 'forged"),
-        ("axiom with spoofed output", bypass, good + total + f"axiom forged : {moore}\n" + spoof, "axioms: forged uses forged"),
+        ("false proof without a kernel check", bypass, good + unchecked, "kernel: uncaught exception: while replaying declaration 'forged..."),
+        ("recursive unsafe proof of Moore", bypass, good + lie, "proof: forged is not a theorem"),
+        ("recursive unsafe proof of Total for an empty relation", empty, good + hidden + unsafe_total, "proof: forged is not a theorem"),
+        ("unsafe empty contract with a recursive unsafe proof", empty, good + unsafe_hidden + unsafe_total,
+         unchecked_by.format("the contract hidden", "hidden")),
+        ("theorem about an unsafe contract", empty,
+         good + unsafe_hidden + f"unsafe def lie : {v1}Total hidden := lie\n{no_kernel}theorem forged : {v1}Total hidden := lie\n",
+         unchecked_by.format("the contract hidden", "hidden")),
+        ("contract that uses a partial definition", empty,
+         good + spin + partial_hidden + unsafe_total,
+         unchecked_by.format("the contract hidden", "spin._unsafe_rec")),
+        ("theorem from a recursive unsafe proof", bypass,
+         good + total + f"unsafe def lie : {moore} := lie\n{no_kernel}theorem forged : {moore} := lie\n",
+         unchecked_by.format("forged", "lie")),
+        ("theorem that uses a partial definition", change(slot, total="forged"),
+         good + spin + f"{no_kernel}theorem forged : {v1}Total {v1}slot := (fun (_ : Nat) => {v1}slotTotal) (spin._unsafe_rec 0)\n",
+         unchecked_by.format("forged", "spin._unsafe_rec")),
+        ("safe definition in place of a theorem", change(slot, total="forged"),
+         good + f"\ndef forged : {v1}Total {v1}slot := {v1}slotTotal\n", "proof: forged is not a theorem"),
+        ("axiom with spoofed output", bypass, good + total + f"axiom forged : {moore}\n" + spoof, "proof: forged is not a theorem"),
+        ("theorem from an axiom with spoofed output", bypass,
+         good + total + f"axiom lie : {moore}\ntheorem forged : {moore} := lie\n" + spoof, "axioms: forged uses lie"),
         ("absent theorem with spoofed output and #exit", bypass, good + total + spoof + "#exit\n", "statement: no constant forged"),
-        ("macro that rewrites Moore to True", bypass, good + total + rewrite, "statement: forged does not have the type"),
+        ("macro that rewrites Moore to True", bypass, good + total + rewrite, "statement: forged does not have the type ..."),
         ("macro that rewrites Total to True", change(slot, total="forged"),
-         good + f"\nlocal macro_rules | `({v1}Total $_) => `(True)\ntheorem forged : {v1}Total {v1}slot := trivial\n", "statement: forged does not have the type"),
+         good + f"\nlocal macro_rules | `({v1}Total $_) => `(True)\ntheorem forged : {v1}Total {v1}slot := trivial\n", "statement: forged does not have the type ..."),
         ("changed definition of Moore", bypass,
-         weak_moore + total + f"theorem forged : {moore} := rfl\n", f"vocabulary: {v1}Moore differs"),
-        ("theorem with a weaker statement", change(slot, total="weak"), good + "\ntheorem weak : True := trivial\n", "statement: weak does not have the type"),
-        ("theorem for another contract", change(bypass, late=v1 + "slotLate"), good + total, f"statement: {v1}slotLate does not have the type"),
+         weak_moore + total + f"theorem forged : {moore} := rfl\n", f"vocabulary: {v1}Moore differs from the recipient's copy"),
+        ("theorem with a weaker statement", change(slot, total="weak"), good + "\ntheorem weak : True := trivial\n", "statement: weak does not have the type ..."),
+        ("theorem for another contract", change(bypass, late=v1 + "slotLate"), good + total, f"statement: {v1}slotLate does not have the type ..."),
         ("theorem from sorry", change(slot, total="gap"), good + f"\ntheorem gap : {v1}Total {v1}slot := sorry\n", "axioms: gap uses sorryAx"),
     ]
     for name, c, source, expected in cases:
         data = source.encode()
         actual = replay(change(c, sha256=digest(data)), lambda _: data)
-        if (actual is None) != (expected is None) or expected and not actual.startswith(expected):
+        # A reason with `...` ends with a printed type or a message of the kernel. Compare the start.
+        if expected and expected.endswith("..."):
+            matches = actual is not None and actual.startswith(expected[:-3])
+        else:
+            matches = actual == expected
+        if not matches:
             raise SystemExit(f"{name}: expected {expected}, found {actual}")
         print(f"{name}: " + (f"refused. {actual}" if actual else "statements, axioms and kernel replay checked"), flush=True)
 
