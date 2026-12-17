@@ -73,7 +73,8 @@ unchanged. The attachment refused the old report.
 ## Combined replay
 
 At `f1c9bf8464a148f2b5cd6e64e7dc316ec03c5e4b`, all 178 tests in 23
-suites passed on Scala 2.13.14 with both SpinalHDL 1.15.0 and the fork.
+suites passed on all four builds. The runs used Scala 2.13.14 and
+2.12.18 with both SpinalHDL 1.15.0 and the fork.
 The XML reports for each build include all eight OptionsSpec cases
 listed above. The reports also include SuffixSpec (1), LiteralSpec (1),
 QA4Spec (3), H1Spec (6), N5sSpec (14), N5gSpec (6) and N3aSpec (8).
