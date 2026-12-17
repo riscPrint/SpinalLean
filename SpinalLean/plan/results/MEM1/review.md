@@ -18,9 +18,14 @@ checks it. The helper is `private[lean]` and no emitter code calls it.
 - `MemoryContents` holds exactly one word per address, word 0 first. Each word
   is the unsigned value of its raw bits. It refuses a wrong word count, a word
   that does not fit, and a read outside the depth.
-- `of` refuses an empty memory and declared initial contents. The diagnostic
-  names the construct, the path, the memory and the source line. The second
-  refusal prevents silent loss of a power-on value.
+- `of` refuses an empty memory, declared initial contents and `randBoot`.
+  The diagnostic names the construct, the path, the memory and the source
+  line of the `Mem`. The second and third refusals prevent silent loss of a
+  power-on value.
+- `randBoot` leaves `initialContent` empty and adds only the `randomBoot`
+  tag. The Verilog emitter then writes an `initial` block that sets every
+  word to all ones. The refusal is `power-on value`, the construct name that
+  `Clocking.scala` uses for a register with `randBoot`.
 
 ## Hand check
 
@@ -46,7 +51,7 @@ against the SpinalHDL printer, not against the helper.
 
 ## Observed results
 
-`MEM1Spec` (7 tests) and `StrictnessSpec` (33 tests) passed on SpinalHDL
+`MEM1Spec` (8 tests) and `StrictnessSpec` (33 tests) passed on SpinalHDL
 1.15.0 and on this checkout. Each build ran on Scala 2.13.14 and 2.12.18.
 The tools were Temurin 21.0.13, sbt 1.10.7 and Lean 4.36.0.
 
@@ -56,6 +61,20 @@ The tools were Temurin 21.0.13, sbt 1.10.7 and Lean 4.36.0.
   the three-word type. The proofs use only `propext` and `Quot.sound`.
 - A local variable named `Vector` does not capture the generated type.
 - Memories remain refused by the emitter, as `StrictnessSpec` checks.
+- `Mem(Bits(8 bits), 3).randBoot()` is refused with
+  `power-on value in unnamed: memory words: an initial block in the RTL sets
+  every word to all ones at MEM1Spec.scala:58`. The same test finds the
+  `initial` loop over 3 words with `words[verilogIndex] = -1` in the RTL.
+
+## Random boot replay
+
+An independent review found that `of` accepted a `randBoot` memory and
+returned its shape. The RTL of that memory has an `initial` block. The new
+test was first run without the `hasTag(randomBoot)` check in a disposable
+copy of `Memory.scala`. On SpinalHDL 1.15.0 and Scala 2.13.14 it failed with
+`Expected exception ... UnsupportedDesignException to be thrown, but no
+exception was thrown (MEM1Spec.scala:143)`. The other 7 tests passed. With
+the check restored, all four runs in the reproduction below passed.
 
 The smoke, scope and whitespace checks passed.
 
@@ -100,6 +119,10 @@ git diff --check "$base"
 - The helper gives address 3 no meaning. It does not say what the RTL returns
   for it. MEM2 must decide that before it accepts such a read.
 - It models no port, write, mask, collision, clock or technology attribute.
+- It checks only the `randomBoot` tag and `initialContent`. Other tags that
+  change the power-on value of a memory are not known here. With
+  `SpinalConfig.noRandBoot`, `randBoot` adds no tag and the RTL has no
+  `initial` block, so `of` accepts the memory.
 - SpinalHDL changes some memories before the translation point. By default
   `PhaseMemBlackboxing` turns a one-word memory into a register. The fixtures
   for zero and one word call `preventAsBlackBox()` to keep the `Mem`.

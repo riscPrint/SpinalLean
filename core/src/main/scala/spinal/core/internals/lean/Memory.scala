@@ -1,6 +1,6 @@
 package spinal.core.internals.lean
 
-import spinal.core.Mem
+import spinal.core.{Mem, randomBoot}
 
 /** The exact shape of one memory. The depth is the declared word count, never a power of two above it.
   * An address can therefore have values that select no word. This type gives them no meaning. */
@@ -14,7 +14,8 @@ private[lean] final case class MemoryDescriptor(depth: Int, width: Int) {
 
 private[lean] object MemoryDescriptor {
   /** Reads the shape from the checked graph, where SpinalHDL has already removed zero-width memories.
-    * Initial contents would be lost here, so it refuses them. */
+    * Power-on contents would be lost here, so it refuses them. `randBoot` records them only as a tag,
+    * and the Verilog emitter writes them as an initial block. */
   def of(mem: Mem[_], provenance: Provenance): MemoryDescriptor = {
     def reject(construct: String, detail: String): Nothing =
       throw new UnsupportedDesignException(List(Unsupported(construct, Clocking.pathOf(mem.getComponent()),
@@ -22,6 +23,7 @@ private[lean] object MemoryDescriptor {
 
     if (mem.wordCount <= 0) reject("empty memory", "it has no words")
     if (mem.initialContent != null) reject("memory initial contents", "the descriptor holds only the shape")
+    if (mem.hasTag(randomBoot)) reject("power-on value", "an initial block in the RTL sets every word to all ones")
     MemoryDescriptor(mem.wordCount, mem.width)
   }
 }

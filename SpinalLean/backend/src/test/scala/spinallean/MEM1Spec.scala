@@ -137,6 +137,18 @@ package spinallean {
       refuses("memory initial contents")(Mem(Bits(8 bits), 3).initBigInt(table))
     }
 
+    test("a random boot memory is refused, because its RTL has an initial block") {
+      val report = MEM1Probe.inspect(TestRun.config("mem1-rand-boot"))(new ThreeWords { words.randBoot() }) { (top, describe) =>
+        assert(top.words.initialContent == null) // only the tag records the power-on value
+        val problem = intercept[UnsupportedDesignException](describe(top.words)).problems match { case Seq(p) => p }
+        assert(problem.construct == "power-on value" && problem.detail == "memory words: an initial block in the RTL sets every word to all ones")
+        assert(problem.source.headOption.exists(_.file == "MEM1Spec.scala"))
+        info(problem.toString)
+      }
+      val rtl = report.getRtlString()
+      assert("""initial begin\s+for[^\n]*verilogIndex < 3;[^\n]*\s+words\[verilogIndex\] = -1;""".r.findFirstIn(rtl).isDefined, rtl)
+    }
+
     test("Lean reads back every supplied word") {
       val small = MEM1Probe.shape(3, 2)
       val all = for (a <- 0 until 4; b <- 0 until 4; c <- 0 until 4) yield small.contents(a, b, c)
