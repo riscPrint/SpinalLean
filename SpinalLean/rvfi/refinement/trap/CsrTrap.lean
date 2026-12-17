@@ -70,6 +70,43 @@ def deliver (a : Arch) (w : Insn) : Arch :=
       mcause := 2
       mtval := w.setWidth 64 } }
 
+/-! ## Register values that a hart can hold -/
+
+/-- mstatus in U or S mode with SXLEN = UXLEN = 64. MPP is not the reserved
+    mode. MPRV is zero because each return below M mode clears it. SD is the
+    summary of FS, VS and XS. The other fields are reserved or belong to an
+    extension that the slice excludes. -/
+def LegalStatus (s : Word) : Prop :=
+  s.extractLsb' 32 2 = 2 ∧ s.extractLsb' 34 2 = 2 ∧ s.extractLsb' 11 2 ≠ 2 ∧
+  s.extractLsb' 17 1 = 0 ∧
+  (s.extractLsb' 63 1 = 1 ↔
+    s.extractLsb' 13 2 = 3 ∨ s.extractLsb' 9 2 = 3 ∨ s.extractLsb' 15 2 = 3) ∧
+  s.extractLsb' 0 1 = 0 ∧ s.extractLsb' 2 1 = 0 ∧ s.extractLsb' 4 1 = 0 ∧
+  s.extractLsb' 23 9 = 0 ∧ s.extractLsb' 38 25 = 0
+
+/-- Standard synchronous causes without the hypervisor and double traps. -/
+def exceptions : List Word := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 15, 18, 19]
+
+/-- Standard interrupt causes. Cause 13 is the counter overflow. -/
+def interrupts : List Word := [1, 3, 5, 7, 9, 11, 13]
+
+def LegalCause (c : Word) : Prop :=
+  c ∈ exceptions ∨ c ^^^ 0x8000000000000000 ∈ interrupts
+
+/-- Bits outside this mask are reserved, custom or read-only zero. Bit 11 is
+    ECALL from M mode and bit 16 is the double trap. -/
+def delegable : Word := 0xcb3ff
+
+/-- CSR values that the ISA permits together in U or S mode. A CSR that is not
+    named can hold any value. A hart can support fewer values. See Held. -/
+def Legal (c : Csrs) : Prop :=
+  LegalStatus c.mstatus ∧ c.medeleg &&& ~~~delegable = 0 ∧
+  c.mtvec.extractLsb' 1 1 = 0 ∧ c.mepc.extractLsb' 0 1 = 0 ∧ LegalCause c.mcause
+
+instance (c : Csrs) : Decidable (Legal c) := by
+  unfold Legal LegalStatus LegalCause
+  infer_instance
+
 /-! ## Observation extension -/
 
 /-- One RVFI CSR channel. The masks select the valid bits. -/
@@ -121,17 +158,15 @@ instance (old : Arch) (w : Insn) (r : Report Observed) : Decidable (Event old w 
 
 /-! ## Environment -/
 
-/-- Legal boot inputs. None depends on the hardware. The zero status field is
-    GVA, MPV, reserved bit 40, MPELP and MDT. Illegal instructions are not
-    delegated. The mtvec mode is direct or vectored. -/
+/-- Legal boot inputs. None depends on the hardware. Illegal instructions are
+    not delegated. -/
 structure Epoch where
   boot : Arch
   aligned : boot.pc.toNat % 4 = 0
   zero : boot.x 0 = 0
   origin : boot.mode = 0 ∨ boot.mode = 1
-  status : boot.csr.mstatus.extractLsb' 38 5 = 0
+  csrs : Legal boot.csr
   direct : boot.csr.medeleg.extractLsb' 2 1 = 0
-  vectors : boot.csr.mtvec.extractLsb' 1 1 = 0
   word : Insn
   legal : IsCsr word
 
@@ -144,6 +179,13 @@ theorem Epoch.denied (e : Epoch) : Denied e.boot.mode e.word := by
   refine ⟨e.legal, ?_⟩
   rw [level_three e.legal]
   rcases e.origin with h|h <;> rw [h] <;> decide
+
+/-- The ixl value in Event is the effective XLEN of the origin. -/
+theorem Epoch.xlen (e : Epoch) :
+    e.boot.csr.mstatus.extractLsb' (32 + 2 * e.boot.mode.toNat) 2 = 2 := by
+  rcases e.origin with h|h <;> rw [h]
+  · exact e.csrs.1.1
+  · exact e.csrs.1.2.1
 
 structure Edge where
   epoch : Epoch
@@ -255,6 +297,40 @@ def Matches {m : Machine H} {s : Schedule} (r : Run m s) (ref : Nat → Boundary
   ∀ t, Advance (s.edge t) (r.count t) (ref t) (r.output t) (ref (t+1)) ∧
        Related m (r.state (t+1)) (r.count (t+1)) (ref (t+1))
 
+/-! ## Target obligation -/
+
+/-- The PC and CSR values that one target can hold. A reviewer fixes it before
+    the proof. It cannot restrict the privilege, GPRs or instruction. At least
+    one legal start must remain. -/
+structure Held where
+  pc : Word → Prop
+  csr : Csrs → Prop
+  start : ∃ p c, p.toNat % 4 = 0 ∧ Legal c ∧ c.medeleg.extractLsb' 2 1 = 0 ∧ pc p ∧ csr c
+
+def Held.Covers (k : Held) (s : Schedule) : Prop :=
+  ∀ t, k.pc (s.edge t).epoch.boot.pc ∧ k.csr (s.edge t).epoch.boot.csr
+
+/-- The whole claim for one target. The target has no duty on a start that its
+    registers cannot hold. -/
+structure Supports (m : Machine H) (k : Held) : Prop where
+  safe : ∀ (s : Schedule) (r : Run m s), k.Covers s → ∃ ref, Matches r ref
+  progress : ∀ (s : Schedule) (r : Run m s), k.Covers s → ∀ t,
+    (s.edge t).reset = true → s.FairFrom (t+1) → ∃ v, t+1 ≤ v ∧ (r.output v).valid = true
+
+/-- Both origins, all GPR values and all instructions stay in each claim. -/
+theorem Held.every (k : Held) {mode : BitVec 2} (origin : mode = 0 ∨ mode = 1)
+    {x : Reg → Word} (zero : x 0 = 0) {w : Insn} (legal : IsCsr w) :
+    ∃ e : Epoch, k.pc e.boot.pc ∧ k.csr e.boot.csr ∧
+      e.boot.mode = mode ∧ e.boot.x = x ∧ e.word = w := by
+  obtain ⟨p, c, aligned, csrs, direct, hp, hc⟩ := k.start
+  exact ⟨⟨⟨p, x, mode, c⟩, aligned, zero, origin, csrs, direct, w, legal⟩, hp, hc, rfl, rfl, rfl⟩
+
+/-- A target that holds more values has the stronger claim. -/
+theorem Supports.mono {m : Machine H} {k less : Held} (ok : Supports m k)
+    (pc : ∀ p, less.pc p → k.pc p) (csr : ∀ c, less.csr c → k.csr c) : Supports m less :=
+  have wide : ∀ s, less.Covers s → k.Covers s := fun _ h t => ⟨pc _ (h t).1, csr _ (h t).2⟩
+  ⟨fun s r h => ok.safe s r (wide s h), fun s r h => ok.progress s r (wide s h)⟩
+
 /-! ## Consequences -/
 
 /-- A per-bit statement of the mstatus update, separate from its layout. -/
@@ -315,6 +391,36 @@ theorem final_state (e : Epoch) :
   · change (e.word.setWidth 64).toNat = _
     rw [BitVec.toNat_setWidth]
     exact Nat.mod_eq_of_lt (Nat.lt_trans e.word.isLt (by decide))
+
+theorem entered_keeps (s : Word) (p : BitVec 2) (low n : Nat)
+    (h : ∀ i, i < n → low + i < 64 ∧ low + i ≠ 3 ∧ low + i ≠ 7 ∧ low + i ≠ 11 ∧ low + i ≠ 12) :
+    (entered s p).extractLsb' low n = s.extractLsb' low n := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i lt
+  obtain ⟨bound, a, b, c, d⟩ := h i lt
+  simp only [BitVec.getLsbD_extractLsb', entered_bits s p _ bound, a, b, c, d, ite_false]
+
+/-- The trap never needs a CSR value that the domain excludes. -/
+theorem final_legal (e : Epoch) : Legal e.final.csr := by
+  obtain ⟨⟨uxl, sxl, -, mprv, sd, a, b, c, d, f⟩, deleg, vec, -, -⟩ := e.csrs
+  have keep := entered_keeps e.boot.csr.mstatus e.boot.mode
+  refine ⟨?_, deleg, vec, ?_, .inl (by change (2 : Word) ∈ exceptions; decide)⟩
+  · change LegalStatus (entered _ _)
+    unfold LegalStatus
+    rw [keep 32 2 (by omega), keep 34 2 (by omega), keep 17 1 (by omega), keep 63 1 (by omega),
+      keep 13 2 (by omega), keep 9 2 (by omega), keep 15 2 (by omega), keep 0 1 (by omega),
+      keep 2 1 (by omega), keep 4 1 (by omega), keep 23 9 (by omega), keep 38 25 (by omega)]
+    refine ⟨uxl, sxl, ?_, mprv, sd, a, b, c, d, f⟩
+    have mpp := (final_state e).2.2.2.1
+    change (entered _ _).extractLsb' 11 2 = _ at mpp
+    rw [mpp]
+    rcases e.origin with h|h <;> rw [h] <;> decide
+  · change e.boot.pc.extractLsb' 0 1 = 0
+    apply BitVec.eq_of_toNat_eq
+    have := e.aligned
+    rw [BitVec.extractLsb'_toNat, Nat.shiftRight_zero]
+    change e.boot.pc.toNat % 2 = 0
+    omega
 
 /-- One reference step as a function. It reads ready and valid, never the
     payload, except for the RV2 order. -/

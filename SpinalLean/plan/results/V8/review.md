@@ -7,6 +7,38 @@ package imports the unchanged [V0 interface](../../../rvfi/refinement/interface/
 and RV2. It follows the V1 method of an independent start. V0 cannot
 hold privilege, CSRs or a word other than ADD, so V8 adds its own types.
 
+This is the second revision. The first one is
+`851213172993ba94025eb22992f21792a1bbe898`. Its independent review found
+two blockers in the input domain. See [Revision](#revision).
+
+## Revision
+
+| Finding | Change |
+|---|---|
+| STATUS permitted UXL = 1, but `Event` requires ixl = 2 | `Legal` requires UXL = SXL = 2. `Epoch.xlen` proves that the report value is the XLEN of the origin. |
+| Both tests had FS = 3 with SD = 0 | `Legal` requires SD to be the summary of FS, VS and XS. Both tests now start with `0x8000000a0000780a`. The trap results and field faults have SD = 1. |
+| MPP = 2 was permitted | `Legal` excludes it. |
+
+An audit of the other CSR fields found more starts that no hart in the
+slice can hold. `Legal` excludes them too.
+
+| Field | Excluded values |
+|---|---|
+| mstatus | MPRV = 1 below M mode, nonzero reserved fields, SPELP and SDT |
+| medeleg | Bits 11 and 16, which are read-only zero. Hypervisor, reserved and custom causes. |
+| mepc | Bit 0 set |
+| mcause | Reserved, hypervisor, double trap, platform and custom codes. The first tests used the reserved code `0x22`. They now use `0x8000000000000007`, so the trap must also clear the interrupt bit. |
+
+mtvec, mscratch and mtval did not change. The [table](../../../rvfi/refinement/trap/README.md#legal-csr-values)
+gives each reason.
+
+A real hart can hold fewer values than `Legal`. The first text required
+each target to hold every start or to reject the version. `Supports` now
+states the target claim for a fixed set of PC and CSR values in `Held`.
+The set must contain a legal start. It cannot restrict the origin, GPRs
+or instruction. The reference, `Event`, `Advance`, `Matches` and the
+witness datapath did not change.
+
 ## Claim
 
 [spinallean.rv64.csr-trap.v1](../../../rvfi/refinement/trap/README.md)
@@ -29,6 +61,9 @@ only this result. A proof cannot pick a different reference for a run.
 | `safe` | The checked machine meets `Matches` on every run |
 | `traps` | After a reset, fair service leads that machine to the trap and to the exact final state |
 | `fault_rejected` | The same machine without the privilege check fails on every fair run |
+| `final_legal` | The trap result is legal for each legal start |
+| `supports` | The checked machine meets safety and progress for each `Held` set |
+| `fault_unsupported`, `not_supports` | No `Held` set hides the fault. This holds for U and S mode separately. |
 
 `safe` covers every legal start, word, schedule, later reset, power-on
 state and unused payload. `simulate` builds a run for each schedule,
@@ -51,28 +86,43 @@ x5 = 0x55.
 | trap, rd address | 1, 0 | 0, 5 |
 | x5, mscratch | 0x55, 0x5ec2e7 | 0x5ec2e7, 0xbad |
 | Privilege, PC | M, 0x80001000 | U, 0x80000008 |
-| mepc, mcause | 0x80000004, 2 | 0x10, 0x22 |
+| mstatus | 0x8000000a00006082 | 0x8000000a0000780a |
+| mepc, mcause | 0x80000004, 2 | 0x10, 0x8000000000000007 |
 
 `reject_fault` proves that no reference matches the faulty run. A forged
 trap bit does not help, as `reject_forged` shows. Another run cancels
-this trap with a reset and traps `csrrci x7,mstatus,8` from S mode. The
-executable also changes one report field at a time. It rejects 32
+this trap with a reset and traps `csrrci x7,mstatus,8` from S mode. On
+the same schedule the fault copies mstatus to x7, clears MIE and stays in
+S mode. `reject_leak` rejects that run.
+
+The executable also changes one report field at a time. It rejects 34
 changes and accepts four variants of fields that the slice leaves open.
 In M mode the same word is a normal write on the checked machine. This
 shows that the rejection depends on privilege.
 
 ## Results
 
+`no_impossible_start` proves that no `Epoch` has any of 22 bad CSR
+values. `status_bits` and `medeleg_bits` change each single bit of a legal
+value. They compare the legal results with lists written from the manual.
+`narrow` is an example of a smaller hart. It has no V, is little-endian,
+keeps FS at Off or Dirty and has 39-bit virtual addresses. It holds both
+test starts.
+
+Nine changes to `Legal` were tried on a temporary copy. Each one relaxed
+one rule: UXL, SXL, MPP, MPRV, the XS part of SD, bits 23 and 24,
+medeleg[11], mepc[0] or the causes. Each change broke a proof or a test.
+
 [checks.txt](checks.txt) holds the output of [Tests.lean](../../../rvfi/refinement/trap/Tests.lean):
-24 axiom reports, four `PASS` lines and one `REJECT` line. `REJECT`
+44 axiom reports, five `PASS` lines and two `REJECT` lines. `REJECT`
 means that the test detected the fault. Any failed check stops the
 program with an error.
 
 | Axioms | Theorems |
 |---|---|
-| None | 4, including `Epoch.denied` and `machine_allowed` |
-| `propext`, `Quot.sound` | 14, including `advance_unique`, `fault_rejected` and `reject_fault` |
-| `propext`, `Classical.choice`, `Quot.sound` | 6: `entered_bits`, `final_state`, `status_exact`, `safe`, `traps` and `accept_trap` |
+| None | 3: `level_three`, `machine_allowed` and `outside` |
+| `propext`, `Quot.sound` | 17, including `Epoch.xlen`, `advance_unique`, `fault_rejected` and `not_supports` |
+| `propext`, `Classical.choice`, `Quot.sound` | 24, including `final_legal`, `safe`, `traps`, `supports` and the tests that contain an `Epoch` |
 
 The [checker policy](../../../checker/README.md) approves these three
 axioms and no others. There is no `sorry`, `native_decide` or
@@ -126,10 +176,16 @@ git diff --check "$base"
   minstret, mcycle, mtval2, mtinst and tcontrol.
 * `mtval` must hold the word. A core that writes zero is legal under the
   ISA and fails this version.
-* START quantifies over raw CSR and PC values. It includes values that no
-  hart can hold, such as a reserved MPP or an SD bit that disagrees with
-  FS. The test mstatus has FS = 3 and SD = 0. A real core with narrower
-  WARL fields needs a reviewed change to the domain.
+* `Legal` is handwritten. It was compared with the manual and the pinned
+  Sail source by inspection. No proof connects it to the Sail
+  `legalize` functions.
+* `Held` depends on the target. Lean checks only that it contains a legal
+  start. A reviewer must check that it contains every legal value that the
+  target can hold. No real core has a reviewed `Held` set yet.
+* The slice excludes Ssdbltrp, platform interrupt codes and custom causes.
+  Some harts can hold these values. They need a new version.
+* `Legal` checks values. It does not prove that software can reach each
+  value or combination in U or S mode.
 * The witness is a Lean model. No emitted design, RTL, simulation or
   RVFI binding was checked. The binding format has no CSR or `nextMode`
   fields. A target must prove `Matches` and progress for itself.

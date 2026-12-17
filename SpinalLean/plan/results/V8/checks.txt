@@ -2,7 +2,11 @@
 'SpinalLean.RVFI.Trap.machine_allowed' does not depend on any axioms
 'SpinalLean.RVFI.Trap.entered_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
 'SpinalLean.RVFI.Trap.final_state' depends on axioms: [propext, Classical.choice, Quot.sound]
-'SpinalLean.RVFI.Trap.Epoch.denied' does not depend on any axioms
+'SpinalLean.RVFI.Trap.final_legal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Trap.Epoch.denied' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Trap.Epoch.xlen' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Trap.Held.every' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Trap.Supports.mono' depends on axioms: [propext, Quot.sound]
 'SpinalLean.RVFI.Trap.advance_unique' depends on axioms: [propext, Quot.sound]
 'SpinalLean.RVFI.Trap.only_trap' depends on axioms: [propext, Quot.sound]
 'SpinalLean.RVFI.Trap.reject_write' depends on axioms: [propext, Quot.sound]
@@ -13,17 +17,35 @@
 'SpinalLean.RVFI.Trap.Witness.safe' depends on axioms: [propext, Classical.choice, Quot.sound]
 'SpinalLean.RVFI.Trap.Witness.reports' depends on axioms: [propext, Quot.sound]
 'SpinalLean.RVFI.Trap.Witness.traps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Trap.Witness.supports' depends on axioms: [propext, Classical.choice, Quot.sound]
 'SpinalLean.RVFI.Trap.Witness.fault_rejected' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Trap.Witness.fault_unsupported' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Trap.Witness.not_supports' depends on axioms: [propext, Quot.sound]
 'SpinalLean.RVFI.Trap.Witness.simulate' depends on axioms: [propext, Quot.sound]
 'SpinalLean.RVFI.Trap.Tests.accept_trap' depends on axioms: [propext, Classical.choice, Quot.sound]
-'SpinalLean.RVFI.Trap.Tests.trap_values' depends on axioms: [propext, Quot.sound]
-'SpinalLean.RVFI.Trap.Tests.fault_values' depends on axioms: [propext, Quot.sound]
-'SpinalLean.RVFI.Trap.Tests.reject_fault' depends on axioms: [propext, Quot.sound]
-'SpinalLean.RVFI.Trap.Tests.reject_forged' depends on axioms: [propext, Quot.sound]
-'SpinalLean.RVFI.Trap.Tests.reset_cancels' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.trap_values' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.fault_values' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.reject_fault' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.reject_forged' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.reset_cancels' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.accept_supervisor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.leak_values' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.reject_leak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.refuses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.no_impossible_start' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.no_narrow_user' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.no_stale_summary' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.status_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.medeleg_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.delegated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.narrow_user' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.narrow_both' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.RVFI.Trap.Tests.narrow_claim' depends on axioms: [propext, Classical.choice, Quot.sound]
 'SpinalLean.RVFI.Trap.Tests.outside' does not depend on any axioms
-PASS U-mode csrrw x5,mscratch,x6 traps: mode 0 to 3, pc 0x80001000, mstatus 0xa00006082, mepc 0x80000004, mcause 0x2, mtval 0x340312f3, x5 0x55
-PASS reset cancels it, then S-mode csrrci x7,mstatus,8 traps: mstatus 0xa00006882, mepc 0xfffffffffffffffc
+PASS U-mode csrrw x5,mscratch,x6 traps: mode 0 to 3, pc 0x80001000, mstatus 0x8000000a00006082, mepc 0x80000004, mcause 0x2, mtval 0x340312f3, x5 0x55
+PASS reset cancels it, then S-mode csrrci x7,mstatus,8 traps: mstatus 0x8000000a00006882, mepc 0xfffffffffffffffc
 PASS the same word in M mode writes x5 0x5ec2e7 and mscratch 0xbad
-PASS 4 open variants accepted, 32 single-field faults rejected
+PASS both starts and both trap results are legal, 22 impossible starts rejected
+PASS 4 open variants accepted, 34 single-field faults rejected
 REJECT privilege check removed: trap false, rd x5 = 0x5ec2e7, mscratch 0xbad, mode 0, pc 0x80000008
+REJECT privilege check removed in S mode: trap false, rd x7 = 0x8000000a0000780a, mstatus 0x8000000a00007802, mode 1, pc 0x0

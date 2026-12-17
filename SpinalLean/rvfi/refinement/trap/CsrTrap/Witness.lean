@@ -399,6 +399,12 @@ theorem fault_rejected (r : Run (machine false) s) (t : Nat) (rst : (s.edge t).r
   obtain ⟨v, le, valid, trap⟩ := reports r t rst fair
   exact reject_write r v (fair.1 v le) valid (.inl trap)
 
+/-- The checked machine holds every legal start, so it supports each target set. -/
+theorem supports (k : Held) : Supports (machine true) k :=
+  ⟨fun _ r _ => ⟨reference r, safe r⟩, fun _ r _ t rst fair =>
+    have ⟨v, le, valid, _⟩ := reports r t rst fair
+    ⟨v, le, valid⟩⟩
+
 /-! ## Runs exist for every schedule -/
 
 private def before (check : Bool) (s : Schedule) (power : Core) (noise : Nat → Output) :
@@ -427,5 +433,22 @@ def simulate (check : Bool) (s : Schedule) (power : Core) (noise : Nat → Outpu
       unfold driveAt
       rw [counts]
       exact ⟨noise t, rfl⟩ }
+
+/-- No choice of supported values hides the fault. The same holds if only one
+    of the two origins is run. -/
+theorem fault_unsupported (k : Held) {mode : BitVec 2} (origin : mode = 0 ∨ mode = 1) :
+    ∃ s, k.Covers s ∧ (∀ t, (s.edge t).epoch.boot.mode = mode) ∧
+      ∀ r : Run (machine false) s, ¬ ∃ ref, Matches r ref := by
+  obtain ⟨e, pc, csr, m, -, -⟩ :=
+    k.every origin (x := fun _ => 0) rfl (w := 0x340312f3) (by unfold IsCsr; decide)
+  let s : Schedule := ⟨fun t => ⟨e, decide (t = 0), true⟩, rfl, fun _ _ => rfl⟩
+  exact ⟨s, fun _ => ⟨pc, csr⟩, fun _ => m, fun r => fault_rejected r 0 rfl
+    ⟨fun t h => decide_eq_false (by omega), fun t _ => ⟨t, Nat.le_refl t, rfl⟩⟩⟩
+
+theorem not_supports (k : Held) : ¬ Supports (machine false) k := by
+  intro ok
+  obtain ⟨s, covers, -, bad⟩ := fault_unsupported k (.inl rfl)
+  let r := simulate false s (load ⟨0, fun _ => 0, 0, ⟨0, 0, 0, 0, 0, 0, 0⟩⟩) fun _ => silent
+  exact bad r (ok.safe s r covers)
 
 end SpinalLean.RVFI.Trap.Witness

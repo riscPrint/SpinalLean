@@ -13,16 +13,18 @@ to x5 and continues in U mode. That run has no matching reference run.
 
 This slice is separate from [spinallean.rv64.add.v1](../../../profiles/add/README.md),
 where every trap is an error. It changes no rule of that slice. It has
-no approval as a processor request. A change to the input domain,
+no approval as a processor request. The first draft of this version
+permitted starts that no hart can hold. This text replaces that draft
+before approval. After approval, a change to the input domain,
 conventions or guarantees needs a new version.
 
 ## Files
 
 | File | Contents |
 |---|---|
-| [CsrTrap.lean](CsrTrap.lean) | Reference, observation extension, environment, machine type and required relation |
+| [CsrTrap.lean](CsrTrap.lean) | Reference, legal CSR values, observation extension, environment, machine type, required relation and target obligation |
 | [CsrTrap/Witness.lean](CsrTrap/Witness.lean) | A CSR datapath, its safety and progress proofs and the removable privilege check |
-| [Tests.lean](Tests.lean) | Exact values, the fault, 32 field faults and the axiom reports |
+| [Tests.lean](Tests.lean) | Exact values, the fault from U and S mode, impossible starts, field faults and the axiom reports |
 
 The package imports [V0](../interface/AddInterface.lean) for the lane
 fields, `Request` and `Pending`, and RV2 for the trace. V0 fixes an image
@@ -33,17 +35,65 @@ has its own `Epoch`, `Arch`, `Observed` and `Machine`.
 
 | ID | Rule | Outside the slice |
 |---|---|---|
-| ISA | One hart with M, S and U modes and XLEN 64. No hypervisor, Smdbltrp, Zicfilp, debug or triggers. | Other harts need a new version. |
-| START | Any 4-byte aligned PC and any x1 through x31. x0 is zero. Any value of the seven CSRs that meets STATUS, DELEG and VECTOR. | No value comes from a report. |
+| ISA | One hart with M, S and U modes. MXLEN, SXLEN and UXLEN are 64. No hypervisor, Smdbltrp, Ssdbltrp, Zicfilp, debug, triggers or custom trap causes. | Other harts need a new version. |
+| START | Any 4-byte aligned PC and any x1 through x31. x0 is zero. Any seven CSR values that meet STATUS, DELEG, VECTOR, EPC and CAUSE. | No value comes from a report. |
+| HELD | The PC and CSR values that the target can hold. The [target obligation](#target-obligation) fixes this set. | The target has no duty on other starts. |
 | ORIGIN | Boot privilege is U (0) or S (1). | M mode permits the access. |
 | WORD | Opcode `0x73` and funct3 1, 2, 3, 5, 6 or 7. The CSR is mstatus `0x300`, medeleg `0x302`, mtvec `0x305`, mscratch `0x340`, mepc `0x341`, mcause `0x342` or mtval `0x343`. Any rd and any rs1 or immediate. | Access to an absent CSR is reserved. Other CSRs have no observation here. |
-| STATUS | Boot mstatus[42:38] is zero. These are GVA, MPV, a reserved bit, MPELP and MDT. | Extensions that write these bits on a trap. |
-| DELEG | Boot medeleg[2] is zero. | Delegation to S mode. |
+| STATUS | Boot mstatus has UXL = SXL = 2, MPP other than 2 and MPRV = 0. SD is the summary of FS, VS and XS. The fields in the [table](#legal-csr-values) are zero. | Other values are not possible on a hart that meets ISA. |
+| DELEG | Boot medeleg has only delegable bits. Boot medeleg[2] is zero. | Delegation of cause 2 to S mode is legal but is not in this slice. |
 | VECTOR | Boot mtvec[1] is zero. MODE is direct or vectored. | Reserved modes. |
+| EPC | Boot mepc[0] is zero. | This bit is always zero. |
+| CAUSE | Boot mcause has a standard code. | Reserved, platform, custom and excluded extension codes. |
 | ENV | The external request supplies the boot PC and the word. No fetch fault, interrupt or other agent. | Platform fetch, PMP and translation. |
 
-Boot values are the values after any WARL conversion. A target that
-cannot hold one of them does not support this version.
+### Legal CSR values
+
+`Legal` states STATUS, VECTOR, EPC, CAUSE and the delegable bits of DELEG.
+It contains the CSR values that the ISA permits in U or S mode under the
+ISA row. `Epoch` requires it for each start. Boot values are the
+values after any WARL conversion. `final_legal` proves that the trap
+result is also legal.
+
+| CSR | Required | Reason |
+|---|---|---|
+| mstatus | UXL = SXL = 2 | These fields set the XLEN of U and S mode. The report has ixl = 2. `Epoch.xlen` connects the two for both origins. |
+| mstatus | MPP is 0, 1 or 3 | Mode 2 is reserved. MPP = 3 remains possible because M mode can use SRET to enter U or S mode. SRET keeps MPP. |
+| mstatus | MPRV = 0 | MRET and SRET clear it when they enter U or S mode. Only M mode can set it. |
+| mstatus | SD = 1 exactly if FS, VS or XS is 3 | SD is a read-only summary. |
+| mstatus | Bits 0, 2, 4, 23 to 31 and 38 to 62 are 0 | Reserved fields read as zero. SPELP, SDT, GVA, MPV, MPELP and MDT belong to extensions that the ISA row excludes. |
+| medeleg | Only bits 0 to 9, 12, 13, 15, 18 and 19 can be 1 | Bits 11 and 16 are read-only zero. The other bits are for hypervisor, reserved or custom causes. DELEG also clears bit 2. |
+| mtvec | Bit 1 is 0 | MODE is direct or vectored. BASE is open. |
+| mepc | Bit 0 is 0 | Bit 1 can be 1 on a hart with compressed instructions. |
+| mcause | Exceptions 0 to 9, 11, 12, 13, 15, 18 and 19, or interrupts 1, 3, 5, 7, 9, 11 and 13 | The code is a WLRL field. It must hold only supported codes. |
+| mscratch, mtval | Open | They hold 64-bit data. |
+
+SIE, MIE, SPIE, UBE, MPIE, SPP, SUM, MXR, TVM, TW, TSR, SBE and MBE are
+open. FS, VS and XS are open except for the SD rule.
+
+### Target obligation
+
+A hart can implement fewer legal values. For example, FS can hold only
+Off and Dirty, mtvec can need more alignment and mepc can hold only valid
+virtual addresses. One hart cannot be forced to hold each legal start.
+Thus each target supplies a `Held` value with two sets, one for the PC
+and one for the CSRs. `Supports` is the full claim for that target. It
+requires `Matches` and progress for each schedule whose starts are all in
+these sets.
+
+| Rule for `Held` | Check |
+|---|---|
+| It contains at least one legal start | Field `start` |
+| It cannot restrict the origin, the GPRs or the instruction | `Held.every` gives a start for each of them |
+| It contains every legal value that the hart can hold | Review against the WARL and WLRL rules of the target. Lean cannot check this rule. |
+| It is fixed before the proof and stated with the claim | Review |
+
+A small set gives a small claim. `fault_unsupported` proves that no
+choice hides the missing privilege check. For each `Held` and each
+origin there is a permitted schedule on which every run of the fault
+fails. The final state must also fit in the hart, because `Related`
+compares it exactly. Thus `mepc` must hold each supported PC and `mtval`
+must hold the instruction word.
 
 ## Transition
 
@@ -105,9 +155,12 @@ The rules come from the ratified manual, version 20260120, and the
 
 * [CSR address mapping](https://docs.riscv.org/reference/isa/v20260120/priv/priv-csrs.html)
   puts the lowest permitted privilege in csr[9:8]. An access below it
-  raises an illegal-instruction exception.
+  raises an illegal-instruction exception. The same chapter defines the
+  WPRI, WLRL and WARL fields.
 * [Machine-level ISA](https://docs.riscv.org/reference/isa/v20260120/priv/machine.html)
-  defines the mstatus stack, mtvec, medeleg, mepc, mcause and mtval.
+  defines the mstatus stack, mtvec, medeleg, mepc, mcause and mtval. Its
+  mstatus sections give the rules for MPP, MPRV, SXL, UXL, FS, VS, XS and
+  SD. Its mcause table gives the standard codes.
 
 The handwritten reference was compared by inspection with the
 [pinned Sail archive](../../../riscv/model/SHA256SUMS). No Lean proof
@@ -120,9 +173,16 @@ connects them. Paths are relative to `model/LeanRV64D/`.
 | M-mode trap entry | `SysControl.lean:1502-1556` |
 | Word in mtval | `Step.lean:580-582`, `PlatformConfig.lean:12008` |
 | Trap vector | `SysRegs.lean:1725-1733`, `SysExceptions.lean:247-257` |
+| Legal mstatus, including MPP, XS and SD | `SysRegs.lean:1130-1229` |
+| XLEN from SXL or UXL | `PlatformConfig.lean:7247-7255` |
+| MPRV cleared below M mode | `InstsEnd.lean:69905-69920,71306-71333` |
+| Legal medeleg | `InterruptRegs.lean:649-682` |
+| Legal mtvec, mcause and mepc | `SysRegs.lean:1601-1633,1662-1723,1735-1738`, `Types.lean:506-521,678-692` |
 
 That configuration enables the hypervisor and Zicfilp extensions. Its
 trap also writes mstatus bits 38, 39 and 41, plus mtval2, mtinst and
-tcontrol. STATUS makes the three mstatus writes zero only when V is 0
-and no landing pad is pending. A future Sail proof must state these
-conditions. It must also account for the registers outside this slice.
+tcontrol. The three mstatus writes are zero only when V is 0 and no
+landing pad is pending. The configuration also permits hypervisor causes
+and SPELP, which `Legal` excludes. It keeps UXL, SXL, UBE, SBE and MBE on
+a write of mstatus. It sets XS to zero. A future Sail proof must state
+these conditions. It must also account for the registers outside this slice.
