@@ -2,11 +2,10 @@
 
 Base `cad5ffe002c52d72c8caee1bce92a79139fd3ddf`. The change adds
 [NamesSpec.scala](../../../backend/src/test/scala/spinallean/NamesSpec.scala)
-and this record. It does not change the compiler.
-
-**Two defects are open.** The emitter can report `GENERATED` for a model
-that Lean rejects. See [open defects](#open-defects). Decide on them
-before you close IR5.
+and this record at `2ed5a76f3`. The integrator reserved 21 additional names
+in a separate change at `156c9c223` and moved their checks into the
+positive fixture. The scope command below applies to the original
+test commit.
 
 ## Claim
 
@@ -16,7 +15,7 @@ The generated locals `s'` and `v'` do not capture inputs `s` and `v`.
 
 | Test | Check |
 |---|---|
-| Keywords and generated words | The test reads the keyword tokens of `Init` from the pinned Lean, not from the emitter. It covers 141 of the 182 tokens and 11 words of the generated text. Each word names an output field, a local value and an input field. Its Lean name is the word with suffix `_1`. |
+| Keywords and generated words | The test reads the keyword tokens of `Init` from the pinned Lean, not from the emitter. It covers 155 of the 182 tokens and 18 words of the generated text. Each word names an output field, a local value and an input field. Its Lean name is the word with suffix `_1`. |
 | HDL keywords | SpinalHDL refuses the other 27 tokens as explicit names, for example `end` and `Type`. |
 | Collisions | A hand table gives the Lean name of 17 local signals, three instances, three namespaces and two child pins. Examples are `_a`, `a`, `a_1` and `__a`, which become `a`, `a_1`, `a_1_1` and `a_2`. |
 | Sequential names | Registers, instances and a wire use `State`, `Step`, `stateAt`, `observe` and `step`. |
@@ -25,8 +24,8 @@ The generated locals `s'` and `v'` do not capture inputs `s` and `v`.
 
 The word and collision fixtures have one 8-bit input. Lean and Verilator
 run on all 256 values. Both must equal a table that does not use generated
-expressions. Each signal has its own constant, so a wrong name gives a
-wrong value. The sequential fixture compares Lean with Verilator over 100
+expressions. The table can detect incorrect wiring. Some output columns
+coincide, so the test also compares names and order directly. The sequential fixture compares Lean with Verilator over 100
 traces of 20 edges from arbitrary states, with seed 5.
 
 `let` is checked against the table in Lean only. SpinalHDL accepts it as a
@@ -53,26 +52,22 @@ and the Verilog equal the correct table.
 
 The local `x'` of `xorR` has no such fault. Its body reads no other value.
 
-## Open defects
+## Original defects
 
 `LeanNames.reserved` in
 [LeanModel.scala](../../../../core/src/main/scala/spinal/core/internals/lean/LeanModel.scala)
-is incomplete. That file is outside the IR5 paths. Each name below has its
-own design. Generation succeeds and the pinned Lean rejects the model.
+was incomplete. The original test used one design per name. The
+emitter reported success but the pinned Lean rejected each model.
 
 | Names | Lean error |
 |---|---|
 | `declare_bitwise_int_theorems` `declare_bitwise_uint_theorems` `declare_decidable_int_quantifiers` `declare_decidable_uint_quantifiers` `declare_int_theorems` `declare_simp_like_tactic` `declare_syntax_cat` `declare_uint_theorems` `init_grind_norm` `register_error_explanation` `register_sym_dsimp` `register_sym_simp` `register_tactic_tag` `with_weak_namespace` | Unexpected token. `Init` defines these keywords. |
 | `mk` `rec` `recOn` `casesOn` `noConfusion` `noConfusionType` `ctorIdx` | Lean adds these names to each structure, so a field cannot use them. `mk` is the constructor. |
 
-The second group is plausible in hardware, for example a port `rec`.
-Suggested fix: add the 21 names to `LeanNames.reserved`. This fix is not
-tested. It would rename signals that have these names.
-
-Two tests hold the defects with `pendingUntilFixed`. They report pending
-now. When the fix lands they fail. Then empty `openKeywords` and
-`openMembers`, and add the member names to `generated`. The keyword test
-then covers them.
+The additional reservations can also rename wires, instances and
+namespaces that previously worked. Consumers must use the recorded
+mapping. The test uses the default namespace. It does not check
+shadowing of a custom namespace by a hardware signal.
 
 ## Replay
 
@@ -98,6 +93,8 @@ git diff --check "$base"
 
 ## Observations
 
+### Original reproduction before the fix
+
 The host was macOS 27.2.1 on arm64 with Temurin 21.0.13, Lean 4.36.0,
 Verilator 5.049 devel (v5.048-26-g25d4827bd, modified) and Python 3.15.2.
 SpinalHDL 1.15.0 and the source checkout at the base each gave the same
@@ -111,7 +108,7 @@ let v captures input v: 2048 of 4096 vectors differ
 
 The first draft failed four tests on both axes. It assumed that SpinalHDL
 renames explicit HDL keywords, and its table omitted the inner underscore
-of `u__x`. The compiler was not changed to get the recorded result.
+of `u__x`. The author corrected both fixture assumptions before the run above.
 
 ## Limits
 
