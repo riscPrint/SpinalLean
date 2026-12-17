@@ -99,3 +99,5 @@ Run `H1Spec` on SpinalHDL 1.15.0 and Scala 2.13.14 as above. The exact
 map comparison failed. It reported an empty input set for `direct`
 and kept `bias` for `delayed`. The unmodified visitor passed all six
 tests on both axes and both Scala versions.
+
+See the [combined backend replay](../IR3/review.md#combined-replay).

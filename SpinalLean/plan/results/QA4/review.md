@@ -51,6 +51,8 @@ and permuted witnesses were rejected for their respective reasons.
 The first draft used the default clock domain. It had an extra reset
 input and failed the pin check. The tested fixture uses an explicit
 rising clock with no reset, as X1 requires. Smoke, scope and whitespace
-checks passed. The integrator runs the combined backend suites.
+checks passed.
 
 This checks the finite fixture. The fresh bits are test inputs. The test does not show that the backend can allocate choices, translate poison or model four-state data. It establishes no general RTL correspondence or safety theorem. Temporary outputs go to the sbt target directories.
+
+See the [combined backend replay](../IR3/review.md#combined-replay).

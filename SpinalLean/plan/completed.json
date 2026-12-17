@@ -166,5 +166,29 @@
   "C4": {
     "commit": "95447c43024d099ef2282a4e37aa05f768a5fa74",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "IR1": {
+    "commit": "f3303d467713a1b83b8340ef903ac4d1c25822cc",
+    "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "IR3": {
+    "commit": "16bbc634199b307aa8ff6e078eb6070724611f5d",
+    "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "IR6": {
+    "commit": "e4624e6ad43e3e55d9b12446408f0cffddc6d09e",
+    "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "QA4": {
+    "commit": "57721afcadba8fc02cb6d3ca5879598901894e45",
+    "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "H1": {
+    "commit": "803af59dcfdb4c134216292720e38c373cabe46e",
+    "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "N5s": {
+    "commit": "1de215802006d4233ce9a1da7fbfa42663f9e217",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }

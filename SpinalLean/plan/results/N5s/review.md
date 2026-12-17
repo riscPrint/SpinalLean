@@ -98,3 +98,5 @@ disposable copy. Run `N5sSpec` on SpinalHDL 1.15.0 and Scala 2.13.14 as
 above. The paired output test detected mode 0600 on the manifest and
 0644 on the model. With ordinary file creation both modes matched.
 All 14 tests passed on both build axes and both Scala versions.
+
+See the [combined backend replay](../IR3/review.md#combined-replay).

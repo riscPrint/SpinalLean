@@ -69,3 +69,13 @@ builds. Inspection of the generated files confirmed six empty refusal
 directories. Both default artifacts had the recorded SHA-256 digests.
 The early failure left the previous `custom.v`, model and manifest
 unchanged. The attachment refused the old report.
+
+## Combined replay
+
+At `f1c9bf8464a148f2b5cd6e64e7dc316ec03c5e4b`, all 178 tests in 23
+suites passed on Scala 2.13.14 with both SpinalHDL 1.15.0 and the fork.
+The XML reports for each build include all eight OptionsSpec cases
+listed above. The reports also include SuffixSpec (1), LiteralSpec (1),
+QA4Spec (3), H1Spec (6), N5sSpec (14), N5gSpec (6) and N3aSpec (8).
+The focused suite passed 81 tests per build on both Scala versions
+and both SpinalHDL builds. The combined replay used the commands above.

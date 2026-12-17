@@ -83,5 +83,6 @@ signed32 with negative=1: Lean and RTL 0xffffffff80000001, mutant 0x80000001
 The smoke, IR6 scope and whitespace checks passed.
 
 This tests the listed literals under two-state simulation. It does not
-prove general compiler correctness. The combined suite and independent
-review remain with the integrator.
+prove general compiler correctness.
+
+See the [combined backend replay](../IR3/review.md#combined-replay).

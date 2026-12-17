@@ -38,7 +38,7 @@ python3 -B scripts/spinallean_tasks.py scope IR1 --base "$base"
 git diff --check "$base"
 ```
 
-One test passed for each combination of SpinalHDL 1.15.0 and the fork with Scala 2.13.14 and 2.12.18. Both input rows matched on each run. The injected node produced `no exact Lean meaning is defined` at the assignment. The prior files were removed. The four-jar scan gave the table below. The scanner also rejected an empty argument list. The integrator runs the full backend suites separately.
+One test passed for each combination of SpinalHDL 1.15.0 and the fork with Scala 2.13.14 and 2.12.18. Both input rows matched on each run. The injected node produced `no exact Lean meaning is defined` at the assignment. The prior files were removed. The four-jar scan gave the table below. The scanner also rejected an empty argument list.
 
 The optional jar check takes the four release files as arguments. Set `jars` to the directory that contains the four files. Use the Maven artifacts `com.github.spinalhdl` for `spinalhdl-core` and `spinalhdl-lib` on both Scala 2.12 and 2.13. The test build needs only core. The separate scan uses lib to check for callers.
 
@@ -52,3 +52,5 @@ python3 -B SpinalLean/plan/results/IR1/scan.py "$jars"/spinalhdl-{core,lib}_2.{1
 | core 2.13 | `34672990e6fc0bdf80341acacefef9e1a015d9769003989f6516c118a5b6192f` | 2 |
 | lib 2.12 | `409e1695d5e2862907f59575e4a9dfaec89bb2b5b1f52a1247378e8973cc146c` | 0 |
 | lib 2.13 | `edc4cd1d45494927c79db76cee6affd3bf21f79b6112693ca037e7549abbdf07` | 0 |
+
+See the [combined backend replay](../IR3/review.md#combined-replay).
