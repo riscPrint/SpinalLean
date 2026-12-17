@@ -37,9 +37,10 @@ def Late (c : Contract S I O W) (same : I → I → Prop) (get : O → α) : Pro
 /-- Every latency entry is 1. -/
 def Moore (c : Contract S I O W) : Prop := Late c (fun _ _ => True) id
 
-/-- What we assume about the pins of the real box. It owes nothing after the
-    caller breaks `env`. Outputs at edge `n` need `env` at `n` unless the
-    contract is Moore. This rule prevents a circular argument. -/
+/-- What we assume about the pins of the real box. Let `n` be the first edge
+    where the caller breaks `env`. A Moore box still owes its outputs just before
+    edge `n`. Any other box owes nothing at `n`. No box owes an update at `n` or
+    anything later. This rule prevents a circular argument. -/
 structure Guarantee (c : Contract S I O W) (i : Nat → I) (o : Nat → O) where
   s : Nat → S
   w : Nat → W
@@ -57,6 +58,13 @@ theorem discharge {c : Contract S I O W} {i : Nat → I} {o : Nat → O}
   intro n
   induction n using Nat.strongRecOn with
   | ind n past => exact caller n past (g.output n past (.inl moore)).2
+
+/-- The outputs of a Moore box are correct also at the first violating edge. -/
+theorem firstViolation {c : Contract S I O W} {i : Nat → I} {o : Nat → O}
+    (g : Guarantee c i o) (moore : Moore c) (n : Nat)
+    (past : ∀ k, k < n → c.env (g.s k) (i k)) (_ : ¬ c.env (g.s n) (i n)) :
+    o n = c.out (g.s n) (i n) (g.w n) :=
+  (g.output n past (.inl moore)).2
 
 /-! ## Combinational example. No state, no choice, one environment condition. -/
 
@@ -177,6 +185,20 @@ theorem slotRuns (p : Pins) : ∃ o, Nonempty (Guarantee slot (p.drive o) o) :=
    ⟨{ s := p.state, w := fun _ => 0, start := trivial
       output := fun _ _ _ => ⟨trivial, rfl⟩, update := fun _ _ => rfl }⟩⟩
 
+/-- A push into a full slot ends the obligations. The outputs before that edge
+    are fixed. The later ones can have any value, so a model must not use them. -/
+theorem slotAfterViolation (d : BitVec 4) (later : Nat → SlotOut) :
+    ∃ o, Nonempty (Guarantee slot (fun _ => ⟨false, true, false, 1⟩) o) ∧
+      o 0 = ⟨true, d⟩ ∧ ∀ n, o (n + 1) = later n := by
+  refine ⟨fun | 0 => ⟨true, d⟩ | n + 1 => later n, ⟨?_⟩, rfl, fun _ => rfl⟩
+  have broken : ¬ slot.env ⟨true, d⟩ ⟨false, true, false, 1⟩ := by simp [slot]
+  exact {
+    s := fun _ => ⟨true, d⟩, w := fun _ => 0, start := trivial
+    output := fun
+      | 0, _, _ => ⟨trivial, rfl⟩
+      | n + 1, past, _ => absurd (past 0 (Nat.succ_pos n)) broken
+    update := fun n past => absurd (past 0 (Nat.zero_le n)) broken }
+
 /-! ## Named faults. Each one must fail for the stated reason. -/
 
 /-- Same name, ports and parameter as `divider`. Rounds up. -/
@@ -233,6 +255,28 @@ theorem sameCycle_fails : ¬ Moore sameCycle := by
   have := (h ⟨false, 0⟩ ⟨false, true, false, 1⟩ ⟨false, false, false, 1⟩ 0 trivial).2
   simp [sameCycle, slot] at this
 
+/-- `fullDrops`. `full` falls in the cycle where the caller pushes another word
+    into a full slot. It differs from `slot` only where `env` is false. -/
+def fullDrops : Contract Slot SlotIn SlotOut (BitVec 4) :=
+  { slot with out := fun s i w =>
+      { slot.out s i w with full := s.full && !(i.push && !i.rst && i.d != s.data) } }
+
+theorem fullDrops_hidden (s : Slot) (i : SlotIn) (w : BitVec 4) (h : slot.env s i) :
+    fullDrops.out s i w = slot.out s i w := by
+  rcases h with h | h
+  · simp [fullDrops, slot, h]
+  · cases hp : i.push <;> cases hf : s.full <;> simp_all [fullDrops, slot]
+
+theorem fullDrops_fails : ¬ Moore fullDrops := by
+  intro h
+  have := (h ⟨true, 0⟩ ⟨false, true, false, 1⟩ ⟨false, false, false, 1⟩ 0 trivial).2
+  simp [fullDrops, slot] at this
+
+/-- The safe caller then has a same-edge solution that overflows the slot. -/
+theorem fullDrops_overflows : ∃ s i,
+    i = slotCaller false true false 1 (fullDrops.out s i 0) ∧ ¬ slot.env s i :=
+  ⟨⟨true, 0⟩, ⟨false, true, false, 1⟩, by decide, by simp [slot]⟩
+
 /-- `lateReset`. Push wins over reset. One edge separates it from `slot`. -/
 def lateReset : Contract Slot SlotIn SlotOut (BitVec 4) :=
   { slot with next := fun s i w =>
@@ -245,17 +289,22 @@ theorem lateReset_fails :
   simp [lateReset, slot] at bad
 
 #print axioms discharge
+#print axioms firstViolation
 #print axioms dividerTotal
 #print axioms divCallerSafe
 #print axioms slotTotal
 #print axioms slotLate
 #print axioms slotCallerSafe
 #print axioms slotRuns
+#print axioms slotAfterViolation
 #print axioms nameOnly
 #print axioms emptyRelation_fails
 #print axioms closedEnvironment_fails
 #print axioms undischarged
 #print axioms sameCycle_fails
+#print axioms fullDrops_hidden
+#print axioms fullDrops_fails
+#print axioms fullDrops_overflows
 #print axioms lateReset_fails
 
 def bools : List Bool := [false, true]
@@ -270,15 +319,14 @@ def rows : List String :=
     if b = 0 then none
     else some s!"div {a.toNat} {b.toNat} {(divider.out () ⟨a, b⟩ ()).y.toNat}") ++
   (bools.flatMap fun f => words.flatMap fun v => bools.flatMap fun rst =>
-    bools.flatMap fun push => bools.flatMap fun pop => words.filterMap fun d =>
+    bools.flatMap fun push => bools.flatMap fun pop => words.map fun d =>
       let s : Slot := ⟨f, v⟩
       let i : SlotIn := ⟨rst, push, pop, d⟩
-      if rst || !(push && f) then
-        some (s!"slot {f.toNat} {v.toNat} {rst.toNat} {push.toNat} {pop.toNat} {d.toNat} :" ++
-          view s ++ view (slot.next s i 0))
-      else none)
+      s!"slot {f.toNat} {v.toNat} {rst.toNat} {push.toNat} {pop.toNat} {d.toNat} :" ++ view s ++
+        if rst || !(push && f) then view (slot.next s i 0) else "")
 
 end SpinalLean.BlackBox.V1
 
-/-- `lean --run BlackBox.lean` prints each legal row of both leaf tables. -/
+/-- `lean --run BlackBox.lean` prints each legal divider row and all 4096 slot rows.
+    A slot row gives the outputs before the edge. A legal row adds those after it. -/
 def main : IO Unit := SpinalLean.BlackBox.V1.rows.forM IO.println

@@ -13,6 +13,8 @@ from SpinalLean.rvfi.check import unique
 CONTRACT = "spinallean.blackbox.v1"
 BINDING = "spinallean.blackbox.binding.v1"
 SITES = "spinallean.blackbox.sites.v1"
+TOOLCHAIN = "leanprover/lean4:v4.36.0"
+NAME = r"[A-Za-z_][A-Za-z0-9_']*"
 TYPES = ("Bool", "Bits", "UInt", "SInt")
 CLAIMS = ("guarantee", "total", "late")
 METHODS = ("review", "simulation", "bounded", "proof")
@@ -49,6 +51,13 @@ def sha(value, where):
     return value
 
 
+def lean_name(value, where, qualified=True):
+    """Accept only a plain identifier, because IP2 puts it in a Lean statement."""
+    need(isinstance(value, str) and re.fullmatch(rf"{NAME}(\.{NAME})*" if qualified else NAME, value),
+         f"{where}: expected a Lean name")
+    return value
+
+
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -65,6 +74,41 @@ def pinned(files, name, expected, where):
     data = files(name)
     need(digest(data) == sha(expected, where), f"{where}: {name} differs from its SHA-256")
     return data
+
+
+def self_contained(data, where):
+    """The relation digest covers one file. Refuse a relation that reads a second one.
+
+    Search the whole text, also comments. This can refuse a harmless file. It cannot miss a
+    directive. `Lean` is not permitted: metaprograms can read files that no digest covers.
+    """
+    source = data.decode()
+    lines = [x for x in source.splitlines() if re.search(r"\bimport\b", x)]
+    for line in lines:
+        need(re.fullmatch(rf"import (Init|Std)(\.{NAME})*", line), f"{where}: v1 refuses the import in {line.strip()!r}")
+    need(not re.search(r"\binclude_str\b", source), f"{where}: v1 refuses include_str")
+
+
+def statements(c):
+    """Build the Lean statements that the named theorems must prove.
+
+    The recipient uses these. The statement that a supplied theorem declares is not evidence.
+    """
+    rel = c["relation"]
+    result = {"total": f"SpinalLean.BlackBox.V1.Total {rel['contract']}"}
+    if rel["late"] is None:
+        return result
+    field = {p["name"]: p["lean"] for p in c["ports"]}
+    if all(v == 1 for row in c["latency"].values() for v in row.values()):
+        result["late"] = f"SpinalLean.BlackBox.V1.Moore {rel['contract']}"
+        return result
+    late = []
+    for output, row in c["latency"].items():
+        if 1 in row.values():
+            same_edge = " ∧ ".join(f"i.{field[n]} = j.{field[n]}" for n, v in row.items() if v == 0) or "True"
+            late.append(f"SpinalLean.BlackBox.V1.Late {rel['contract']} (fun i j => {same_edge}) (fun o => o.{field[output]})")
+    result["late"] = " ∧ ".join(f"({x})" for x in late)
+    return result
 
 
 def ports(value, keys, where):
@@ -137,7 +181,7 @@ def contract(data, files):
         if name == clock:
             need(p["lean"] is None, f"{where}: the clock has no value in the relation")
             continue
-        field = (p["direction"], text(p["lean"], f"{where} port {name} lean"))
+        field = (p["direction"], lean_name(p["lean"], f"{where} port {name} lean", qualified=False))
         need(field not in fields, f"{where}: two ports use the Lean field {p['lean']}")
         fields.add(field)
 
@@ -150,11 +194,13 @@ def contract(data, files):
     need(clock or 1 not in entries, f"{where}: latency 1 needs a clock")
 
     rel = record(c["relation"], "file sha256 toolchain contract total late", f"{where} relation")
-    pinned(files, rel["file"], rel["sha256"], f"{where} relation")
-    for key in ("toolchain", "contract", "total"):
-        text(rel[key], f"{where} relation {key}")
+    self_contained(pinned(files, rel["file"], rel["sha256"], f"{where} relation"), f"{where} relation")
+    need(rel["toolchain"] == TOOLCHAIN, f"{where} relation: v1 uses only {TOOLCHAIN}")
+    for key in ("contract", "total"):
+        lean_name(rel[key], f"{where} relation {key}")
     if 1 in entries:
-        text(rel["late"], f"{where} latency 1 needs a Lean theorem")
+        need(rel["late"] is not None, f"{where}: latency 1 needs a Lean theorem")
+        lean_name(rel["late"], f"{where} relation late")
     else:
         need(rel["late"] is None, f"{where}: no latency 1 entry for the late theorem")
 
@@ -182,6 +228,8 @@ def contract(data, files):
 def site(s, c, pins, where):
     """Compare one elaborated instance with its contract. Nothing is inferred."""
     need(s["blackBox"] is True, f"{where}: the instance is not emitted as a black box")
+    # Inline text is a second definition of the module, also when the source files are correct.
+    need(s["inline"] is False, f"{where}: v1 refuses inline RTL")
     impl = c["implementation"]
     need(s["module"] == impl["module"], f"{where}: module {s['module']} differs from the contract")
     need(same(parameters(s["parameters"], where), impl["parameters"]), f"{where}: parameters differ from the contract")
@@ -196,31 +244,37 @@ def site(s, c, pins, where):
     if c["clocking"] is None:
         need(s["clocking"] is None and domain is None, f"{where}: the contract has no clock")
         return False
-    need(same(s["clocking"], c["clocking"]), f"{where}: clock, reset or enable wiring differs from the contract")
-    record(domain, "clock edge reset enable", f"{where} domain")
+    record(domain, "clock edge reset resetKind softReset enable", f"{where} domain")
+    need(domain["clock"] is not None, f"{where}: the box clock is not a direct top-level input")
     text(domain["clock"], f"{where} domain clock")
+    for key in ("reset", "softReset", "enable"):
+        need(type(domain[key]) is bool, f"{where} domain {key}: expected true or false")
+    need(domain["resetKind"] in ("sync", "async", "boot"), f"{where} domain: unknown resetKind")
+    need(domain["resetKind"] != "boot", f"{where}: v1 refuses a boot reset")
+    need(not domain["softReset"], f"{where}: v1 refuses a soft reset")
+    # An asynchronous kind has no effect in a domain with no reset signal.
+    need(domain["resetKind"] == "sync" or not domain["reset"], f"{where}: v1 supports only a synchronous caller reset")
     need(domain["edge"] == c["clocking"]["edge"], f"{where}: the caller domain uses another edge")
-    need(domain["reset"] in (None, "sync"), f"{where}: v1 supports only a synchronous caller reset")
-    need(type(domain["enable"]) is bool, f"{where} domain enable: expected true or false")
+    need(same(s["clocking"], c["clocking"]), f"{where}: clock, reset or enable wiring differs from the contract")
     need(c["clocking"]["reset"] is None or domain["reset"], f"{where}: the caller domain has no reset")
     need(domain["enable"] == (c["clocking"]["enable"] is not None), f"{where}: the box must use the caller clock enable")
-    return domain["reset"] is not None and c["clocking"]["reset"] is None
+    return domain["reset"] and c["clocking"]["reset"] is None
 
 
 def check_loops(paths, bound):
     """Reject a cycle within one edge.
 
-    Join caller wiring with latency 0 entries. Unless a box is Moore, its outputs
-    also wait for its environment. Meeting that environment with those outputs
-    would be a circular argument, even without a loop in the logic.
+    A Moore box has no arc from an input to an output. Every other box has an arc from
+    each input to each output, because its outputs also wait for its environment. The
+    Lean condition can read any input, and the JSON list cannot narrow it. Meeting that
+    environment with those outputs would be circular, even without a loop in the logic.
     """
     edges = {}
     for path, (c, _) in bound.items():
-        moore = all(v == 1 for row in c["latency"].values() for v in row.values())
-        needed = set() if moore else {port for a in c["environment"] for port in a["inputs"]}
-        for output, row in c["latency"].items():
-            for port, latency in row.items():
-                if latency == 0 or port in needed:
+        rows = c["latency"].values()
+        if not all(v == 1 for row in rows for v in row.values()):
+            for output, row in c["latency"].items():
+                for port in row:
                     edges.setdefault((path, port), set()).add((path, output))
     for p in items(paths, "paths"):
         record(p, "from to", "path")
@@ -231,6 +285,9 @@ def check_loops(paths, bound):
                  and end[0] in bound and end[1] in bound[end[0]][1]
                  and bound[end[0]][1][end[1]]["direction"] == direction, f"path {key}: unknown box {direction} pin {end}")
             ends.append(tuple(end))
+        path, port = ends[1]
+        clock = bound[path][0]["clocking"]
+        need(clock is None or port != clock["clock"], f"path to: a box output reaches the clock pin {path}/{port}")
         edges.setdefault(ends[0], set()).add(ends[1])
     done, active = set(), []
 
@@ -260,7 +317,7 @@ def check(binding_bytes, sites_bytes, files, *, top, binding_sha256):
 
     found = {}
     for s in items(sites["instances"], "sites"):
-        record(s, "path module blackBox parameters sources ports clocking domain", "site")
+        record(s, "path module blackBox inline parameters sources ports clocking domain", "site")
         need(text(s["path"], "site path") not in found, f"duplicate site {s['path']}")
         found[s["path"]] = s
     need(found, "the design has no black box")
@@ -282,8 +339,10 @@ def check(binding_bytes, sites_bytes, files, *, top, binding_sha256):
         report.append({
             "path": path, "contract": c["name"], "contractSha256": pin["sha256"],
             "assumed": ["guarantee"],
-            "open": ["total"] + (["late"] if c["relation"]["late"] else [])
-            + ["environment:" + a["id"] for a in c["environment"]],
+            # The whole Lean `env` is open. The JSON conditions only explain it.
+            "open": ["environment", "total"] + (["late"] if c["relation"]["late"] else []),
+            "describedEnvironment": [a["id"] for a in c["environment"]],
+            "statements": statements(c),
             "ignoresDomainReset": ignores_reset,
             "recordedEvidence": [{k: e[k] for k in ("claim", "method", "limits")} for e in c["evidence"]]})
     clocks = {found[path]["domain"]["clock"] for path in bound if found[path]["domain"]}

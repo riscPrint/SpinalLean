@@ -8,12 +8,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from SpinalLean.proposals.blackbox.check import check, digest
+from SpinalLean.proposals.blackbox.check import TOOLCHAIN, check, digest, statements
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 # The reviewed pin. A change to any bound byte changes it.
-BINDING_SHA256 = "a90b0e275e816996f85d87aa1a39c6346e168549de82c1da2711e9a14a55a250"
+BINDING_SHA256 = "76546d977db22c347565c81778090a01ee92de67aa08068f95d4457a89d90712"
 
 
 def raw(name):
@@ -62,8 +62,13 @@ class BlackBoxTest(unittest.TestCase):
         self.assertEqual((r["status"], r["accepted"]), ("STRUCTURE_ONLY", False))
         div, slot = r["instances"]
         self.assertEqual(div["assumed"], ["guarantee"])
-        self.assertEqual(div["open"], ["total", "environment:nonzero-divisor"])
-        self.assertEqual(slot["open"], ["total", "late", "environment:no-overflow"])
+        self.assertEqual(div["open"], ["environment", "total"])
+        self.assertEqual(slot["open"], ["environment", "total", "late"])
+        self.assertEqual((div["describedEnvironment"], slot["describedEnvironment"]), (["nonzero-divisor"], ["no-overflow"]))
+        v1 = "SpinalLean.BlackBox.V1."
+        self.assertEqual(div["statements"], {"total": f"{v1}Total {v1}divider"})
+        self.assertEqual(slot["statements"], {"total": f"{v1}Total {v1}slot", "late": f"{v1}Moore {v1}slot"})
+        self.assertEqual(TOOLCHAIN, (ROOT / "SpinalLean/plan/lean/lean-toolchain").read_text().strip())
         # Port order has no meaning. The mutation helper accepts the unchanged example.
         self.site_slot["ports"].reverse()
         self.run_check()
@@ -143,7 +148,7 @@ class BlackBoxTest(unittest.TestCase):
         self.cases((set_div("width", True), "positive integer"), (set_div("width", 4.0), "positive integer"),
                    (set_div("width", 0), "positive integer"), (set_div("direction", "inout"), "direction must be in or out"),
                    (set_div("type", "Enum"), "unsupported type"), (set_div("name", "b"), "duplicate port b"),
-                   (set_div("lean", "b"), "two ports use the Lean field b"), (set_div("lean", None), "expected nonblank text"),
+                   (set_div("lean", "b"), "two ports use the Lean field b"), (set_div("lean", None), "expected a Lean name"),
                    (lambda: self.site_slot["ports"].pop(), "port names differ"),
                    (lambda: self.slot["ports"][0].update(lean="clk"), "the clock has no value"))
 
@@ -166,10 +171,44 @@ class BlackBoxTest(unittest.TestCase):
                    (parameter({"type": "verilog", "value": "W+1"}), "only an exact int, bool or string"),
                    (lambda: self.site_div.update(module="Other"), "module Other differs"),
                    (lambda: self.site_div.update(blackBox=False), "not emitted as a black box"),
+                   # The source digests still match. The inline text is a second ExtDiv.
+                   (lambda: self.site_div.update(inline=True), "Top/div: v1 refuses inline RTL"),
+                   (lambda: self.site_div.update(inline=None), "Top/div: v1 refuses inline RTL"),
+                   (lambda: self.site_div.pop("inline"), "site: expected exactly the keys"),
                    (lambda: self.div["implementation"].update(language="vhdl"), "only Verilog"),
                    (lambda: self.div["relation"].update(sha256="0" * 64), "relation: BlackBox.lean differs"),
                    (lambda: self.div["relation"].update(file="../x.lean"), "not a plain relative path"),
                    (two_sources, "ExtDiv has two implementations"))
+
+    def test_relation(self):
+        """The relation is one file. Its names go into the statements that the recipient rebuilds."""
+        def relation(source):
+            def change():
+                self.files["BlackBox.lean"] = source
+                for c in (self.div, self.slot):
+                    c["relation"]["sha256"] = digest(source)
+            return change
+
+        def name(key, value):
+            return lambda: self.slot["relation"].update({key: value})
+
+        good = raw("BlackBox.lean")
+        refused = [b"import Vendor.Slot\n", b"import Lean\n", b"import Initial\n", b"import Std.\xc2\xabx\xc2\xbb\n", b"import\n  Vendor\n",
+                   b"import Std import Vendor\n", b"public import Vendor\n", b"/- -/ import Vendor\n", b"import Std\nimport all Vendor\n"]
+        self.cases(*((relation(line + good), "relation: v1 refuses the import in") for line in refused),
+                   (relation(good + b'def x := include_str "vendor.txt"\n'), "relation: v1 refuses include_str"),
+                   (name("toolchain", "leanprover/lean4:v4.35.0"), "v1 uses only leanprover/lean4:v4.36.0"),
+                   (name("total", "slotTotal\naxiom x : False"), "total: expected a Lean name"),
+                   (name("contract", "slot (x)"), "contract: expected a Lean name"),
+                   (name("late", ""), "late: expected a Lean name"),
+                   (lambda: self.slot["ports"][4].update(lean="d + 1"), "port d lean: expected a Lean name"))
+        self.setUp()
+        relation(b"import Init\nimport Std.Tactic.BVDecide\n" + good)()
+        self.run_check()
+        self.slot["latency"]["q"]["d"] = 0
+        late = "SpinalLean.BlackBox.V1.Late SpinalLean.BlackBox.V1.slot"
+        self.assertEqual(statements(self.slot)["late"], f"({late} (fun i j => True) (fun o => o.full)) ∧ "
+                                                        f"({late} (fun i j => i.d = j.d) (fun o => o.q))")
 
     def test_clock(self):
         def both(control, value):
@@ -180,20 +219,32 @@ class BlackBoxTest(unittest.TestCase):
 
         reset = self.slot["clocking"]["reset"]
         domain = self.site_slot["domain"]
+
+        def caller(**change):
+            return lambda: self.site_slot.update(domain={**domain, **change})
+
         self.cases((both("edge", "falling"), "only a rising edge"),
                    (both("reset", {**reset, "kind": "async"}), "only a synchronous reset"),
                    (both("reset", {**reset, "port": "clk"}), "one pin has two control roles"),
                    (both("reset", {**reset, "port": "d"}), "control d must be a Bool input"),
                    (lambda: self.site_slot["clocking"]["reset"].update(active="low"), "wiring differs"),
                    (lambda: self.site_slot["clocking"].update(reset=None), "wiring differs"),
-                   (lambda: self.site_slot.update(domain={**domain, "reset": "async"}), "only a synchronous caller reset"),
-                   (lambda: self.site_slot.update(domain={**domain, "reset": None}), "caller domain has no reset"),
-                   (lambda: self.site_slot.update(domain={**domain, "edge": "falling"}), "another edge"),
-                   (lambda: self.site_slot.update(domain={**domain, "enable": True}), "must use the caller clock enable"),
+                   (caller(resetKind="async"), "only a synchronous caller reset"),
+                   (caller(resetKind="boot"), "refuses a boot reset"), (caller(resetKind="boot", reset=False), "refuses a boot reset"),
+                   (caller(resetKind=None), "unknown resetKind"), (caller(softReset=True), "refuses a soft reset"),
+                   (caller(softReset=None), "softReset: expected true or false"), (caller(reset="sync"), "reset: expected true or false"),
+                   (lambda: self.site_slot["domain"].pop("resetKind"), "domain: expected exactly the keys"),
+                   (lambda: self.site_slot["domain"].pop("softReset"), "domain: expected exactly the keys"),
+                   (caller(clock=None), "not a direct top-level input"),
+                   (caller(reset=False), "caller domain has no reset"), (caller(edge="falling"), "another edge"),
+                   (caller(enable=True), "must use the caller clock enable"),
                    (lambda: self.site_div.update(domain=domain), "the contract has no clock"))
         self.setUp()
         both("reset", None)()
         self.assertTrue(self.run_check()["instances"][1]["ignoresDomainReset"])
+        # A domain with no reset signal has no reset, whatever its kind says.
+        self.site_slot["domain"].update(reset=False, resetKind="async")
+        self.assertFalse(self.run_check()["instances"][1]["ignoresDomainReset"])
         self.setUp()
         second = {**copy.deepcopy(self.site_slot), "path": "Top/slot2"}
         second["domain"]["clock"] = "clk2"
@@ -221,8 +272,24 @@ class BlackBoxTest(unittest.TestCase):
                    (entry(0), "same-edge cycle through Top/slot/full Top/slot/push"),
                    (lambda: self.sites["paths"].append({"from": ["Top/div", "y"], "to": ["Top/div", "b"]}),
                     "same-edge cycle through Top/div/y Top/div/b"),
+                   (lambda: self.sites["paths"].append({"from": ["Top/div", "y"], "to": ["Top/slot", "clk"]}),
+                    "a box output reaches the clock pin Top/slot/clk"),
                    (lambda: self.sites["paths"].append({"from": ["Top/div", "a"], "to": ["Top/div", "b"]}), "unknown box out pin"),
                    (lambda: self.sites["paths"].append({"from": ["Top/no", "y"], "to": ["Top/div", "b"]}), "unknown box out pin"))
+
+    def test_environment_stays_open(self):
+        """The JSON conditions explain the Lean `env`. An empty list must not close it or cut an arc."""
+        self.div["environment"] = []
+        div = self.run_check()["instances"][0]
+        self.assertEqual((div["open"], div["describedEnvironment"]), (["environment", "total"], []))
+        self.slot["environment"] = []
+        self.assertEqual(self.run_check()["instances"][1]["open"], ["environment", "total", "late"])
+        # `q` reads `d` at the same edge. The slot is not Moore, so `full` also waits for `push`.
+        self.slot["latency"]["q"]["d"] = 0
+        self.rejects("same-edge cycle through Top/slot/full Top/slot/push")
+        # A condition list that omits `push` gives the same result.
+        self.slot["environment"] = [{"id": "partial", "inputs": ["rst"], "state": True, "text": "rst only"}]
+        self.rejects("same-edge cycle through Top/slot/full Top/slot/push")
 
     def test_environment(self):
         def slot(**change):

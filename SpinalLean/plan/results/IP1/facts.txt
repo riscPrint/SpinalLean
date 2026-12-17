@@ -17,3 +17,6 @@ crossing after setIoCd: accepted=no diagnostic=yes
 parameters: 5 1'b1 "x" WIDTH+1
 Lean emission with a box: refused=BlackBox,undriven signal
 Lean emission with a cleared box: refused=BlackBox
+source path and inline text: accepted=yes inline printed=yes
+soft reset domain: accepted=yes
+clock through a child port: top input=board

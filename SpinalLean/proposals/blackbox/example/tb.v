@@ -1,4 +1,6 @@
 // Print every row of both leaf tables in the order of BlackBox.lean main.
+// Check the slot outputs before the edge for all 4096 rows, because the slot is
+// Moore. Clock only a legal row, because an illegal edge has no specified result.
 // A dash marks a value that the contract leaves open.
 module tb;
   reg [3:0] a, b, d;
@@ -24,15 +26,15 @@ module tb;
       {f, v, rst, push, pop, d} = i;
       slot.valid = f;
       slot.data = v;
-      #1 if (rst || !(push && f)) begin
-        $write("slot %0d %0d %0d %0d %0d %0d :", f, v, rst, push, pop, d);
-        show;
+      #1 $write("slot %0d %0d %0d %0d %0d %0d :", f, v, rst, push, pop, d);
+      show;
+      if (rst || !(push && f)) begin
         clk = 1;
         #1 show;
-        $write("\n");
         clk = 0;
         #1;
       end
+      $write("\n");
     end
   end
 endmodule

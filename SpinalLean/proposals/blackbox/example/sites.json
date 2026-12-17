@@ -6,6 +6,7 @@
       "path": "Top/div",
       "module": "ExtDiv",
       "blackBox": true,
+      "inline": false,
       "parameters": {
         "WIDTH": {
           "type": "int",
@@ -42,6 +43,7 @@
       "path": "Top/slot",
       "module": "ExtSlot",
       "blackBox": true,
+      "inline": false,
       "parameters": {},
       "sources": [
         "feaa7c21bd5f62a880db4c3e598ad6e77ad32e66335d9474f35dfee44fb5f7fe"
@@ -103,7 +105,9 @@
       "domain": {
         "clock": "clk",
         "edge": "rising",
-        "reset": "sync",
+        "reset": true,
+        "resetKind": "sync",
+        "softReset": false,
         "enable": false
       }
     }

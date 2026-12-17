@@ -15,30 +15,43 @@ import scala.util.{Failure, Success, Try}
 object BlackBoxProbe {
   val sync = ClockDomainConfig(resetKind = SYNC)
 
-  class ExtDiv(width: Int) extends BlackBox {
+  class ExtDiv(width: Int, inline: String = null) extends BlackBox {
     val generic = new Generic { val WIDTH = width }
     val a, b = in UInt (width bits)
     val y = out UInt (width bits)
     addRTLPath("../proposals/blackbox/example/ExtDiv.v")
+    if (inline != null) setInlineVerilog(inline)
   }
 
-  class ExtSlot extends BlackBox {
+  class ExtSlot(mapReset: Boolean = true) extends BlackBox {
     val clk, rst, push, pop = in Bool ()
     val d = in Bits (4 bits)
     val full = out Bool ()
     val q = out Bits (4 bits)
-    mapCurrentClockDomain(clk, rst)
+    mapCurrentClockDomain(clk, if (mapReset) rst else null)
     addRTLPath("../proposals/blackbox/example/ExtSlot.v")
   }
 
-  /** The caller in example/sites.json. */
-  class Top extends Component {
+  /** The caller in example/sites.json. A fault changes one part that v1 must refuse. */
+  class Top(fault: String = "") extends Component {
     val a, b = in UInt (4 bits)
     val req, take = in Bool ()
     val full = out Bool ()
     val q = out Bits (4 bits)
-    val div = new ExtDiv(4)
-    val slot = new ExtSlot
+    val div = new ExtDiv(4, if (fault == "inline") text("../proposals/blackbox/example/name_only/ExtDiv.v") else null)
+    val domain = if (Set("", "inline")(fault)) ClockDomain.current else {
+      val ck, rst, aux = in Bool ()
+      val derived = Bool ()
+      derived := (if (fault == "boxclock") div.y(0) else ck && aux)
+      fault match {
+        case "boot"                 => ClockDomain(ck, config = ClockDomainConfig(resetKind = BOOT))
+        case "soft"                 => ClockDomain(ck, rst, softReset = aux, config = sync)
+        case "async"                => ClockDomain(ck, rst, config = ClockDomainConfig(resetKind = ASYNC))
+        case "gated" | "boxclock"   => ClockDomain(derived, rst, config = sync)
+      }
+    }
+    val slot = domain(new ExtSlot(fault != "boot"))
+    if (fault == "boot") slot.rst := False
     div.a := a
     div.b := b | 1
     slot.push := req && !slot.full
@@ -50,6 +63,7 @@ object BlackBoxProbe {
 
   // ---- extraction of sites v1 ----
 
+  private def text(path: String) = new String(Files.readAllBytes(new File(path).toPath))
   private def quote(s: String) = "\"" + s + "\""
   private def obj(fs: (String, String)*) = fs.map { case (k, v) => quote(k) + ": " + v }.mkString("{", ", ", "}")
   private def arr(xs: Iterable[String]) = xs.mkString("[", ", ", "]")
@@ -63,7 +77,16 @@ object BlackBoxProbe {
     def find(c: Component): Unit = { c match { case b: BlackBox => boxes += b; case _ => }; c.children.foreach(find) }
     find(top)
 
-    def root(b: Bool): Bool = if (b.component eq top) b else b.head.source.asInstanceOf[Bool] match { case up => root(up) }
+    /** The top-level input that reaches a clock pin through ports only. */
+    def root(pin: BaseType): Option[BaseType] =
+      if (!pin.isInput) None
+      else if (pin.component eq top) Some(pin)
+      else if (!pin.hasOnlyOneStatement) None
+      else pin.head match {
+        case s: DataAssignmentStatement if (s.target eq pin) && (s.parentScope eq pin.rootScopeStatement) =>
+          s.source match { case up: BaseType => root(up); case _ => None }
+        case _ => None
+      }
 
     /** The pin level that is active after the polarity adapter of mapClockDomain. */
     def active(pin: Data, domainHigh: Boolean): Boolean = {
@@ -88,8 +111,9 @@ object BlackBoxProbe {
           val enable = Option(cd.clockEnable).flatMap(b.pulledDataCache.get).fold("null")(p =>
             obj("port" -> quote(p.getName()), "active" -> level(active(p, cd.config.clockEnableActiveLevel == HIGH))))
           (obj("clock" -> quote(clk.getName()), "edge" -> edge, "reset" -> reset, "enable" -> enable),
-            obj("clock" -> quote(root(clk.asInstanceOf[Bool]).getName()), "edge" -> edge,
-              "reset" -> (if (cd.hasResetSignal) kind else "null"), "enable" -> cd.hasClockEnableSignal.toString))
+            obj("clock" -> root(clk.asInstanceOf[Bool]).fold("null")(p => quote(p.getName())), "edge" -> edge,
+              "reset" -> cd.hasResetSignal.toString, "resetKind" -> kind, "softReset" -> cd.hasSoftResetSignal.toString,
+              "enable" -> cd.hasClockEnableSignal.toString))
       }
     }
 
@@ -124,6 +148,7 @@ object BlackBoxProbe {
       }
       val (pins, domain) = clocking(b)
       obj("path" -> quote(pathOf(b)), "module" -> quote(b.definitionName), "blackBox" -> b.isBlackBox.toString,
+        "inline" -> (b.impl != null).toString,
         "parameters" -> obj(parameters.toSeq: _*), "sources" -> arr(b.listRTLPath.map(p => quote(sha(new File(p))))),
         "ports" -> arr(ports), "clocking" -> pins, "domain" -> domain)
     }
@@ -186,6 +211,18 @@ object BlackBoxProbe {
       wire(box)
       y := RegNext(box.y)
     }
+  }
+  class Renamed extends Component {
+    val board = in Bool ()
+    val y = out UInt (4 bits)
+    val inner = new Component {
+      val ck = in Bool ()
+      val y = out UInt (4 bits)
+      val box = ClockDomain(ck, config = sync)(new Clocked(b => b.mapCurrentClockDomain(b.clk)))
+      box.rst := False
+      y := box.y
+    }
+    inner.ck := board; y := inner.y
   }
   class Crossing(tagged: Boolean) extends Component {
     val c1, c2 = in Bool ()
@@ -259,9 +296,16 @@ object BlackBoxProbe {
         case other                                  => other.toString
       })
     }
+    val both = rtl("both")(new Top("inline"))
+    fact("source path and inline text", s"accepted=${accepted(both)} inline printed=${yes(both.toOption.get.contains("module ExtDiv"))}")
+    fact("soft reset domain", s"accepted=${accepted(rtl("soft")(new Top("soft")))}")
+    val renamed = ujson.read(sites(config("renamed").generateVerilog(new Renamed).toplevel))
+    fact("clock through a child port", s"top input=${renamed("instances")(0)("domain")("clock").str}")
     Files.write(new File("target/ip1/facts.txt").toPath, (out.mkString("\n") + "\n").getBytes)
 
-    val report = config("top").generateVerilog(new Top)
-    Files.write(new File("target/ip1/sites.json").toPath, (sites(report.toplevel) + "\n").getBytes)
+    for (fault <- Seq("", "inline", "boot", "soft", "async", "gated", "boxclock")) {
+      val report = config("top" + fault).generateVerilog(new Top(fault))
+      Files.write(new File(s"target/ip1/sites$fault.json").toPath, (sites(report.toplevel) + "\n").getBytes)
+    }
   }
 }
