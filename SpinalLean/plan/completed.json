@@ -214,5 +214,9 @@
   "BO1": {
     "commit": "46ff5a2535a6e59910487c427f3c0a0fd75342b6",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "S1f": {
+    "commit": "bbd8578bcee340d9ddc10943d8aba15831000f08",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }

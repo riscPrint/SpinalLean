@@ -2,7 +2,8 @@
 
 Base `5d2cc4c92` on `t3/s1f-input-swap-fault`. Only
 [integration/sub-v2/faults](../../../integration/sub-v2/faults/) and this
-record change. Independent review is pending.
+record change. Independent review accepted commit `b5e29d31e`.
+See [integration](#integration).
 
 ## Claim
 
@@ -114,5 +115,36 @@ kernel. The v1 checker, pins, binding and reports did not change. The full
 v1 Rocket replay was not run. The digests depend on the pinned Yosys build.
 
 The runs wrote `SpinalLean/rtl/.lake`, `SpinalLean/checker/.lake` and
-temporary directories. All were removed. Keep the unmerged checkout for
-review and integration. Remove it after merge.
+temporary directories. All were removed.
+
+## Integration
+
+An independent Claude Opus 5.5 reviewer accepted the exact commit
+`b5e29d31e336707d83d7ca753b0e6cd510262335`. The items below are the
+reviewer's report. No reviewer logs were kept.
+
+- A clean clone reproduced `faults.py`, the nine fault tests, 100 RTL tests,
+  58 checker tests, the S1 examples, smoke, scope and whitespace checks.
+- 14,816 vectors per design and the v1 RTL-only check passed.
+- The production and zero-extension RTL were elaborated again from
+  spinal-boom `24c1ddd6` and the stored patch. The evidence was
+  byte-identical.
+- All 102 token exchanges were confirmed. A Yosys SAT check confirmed the swap
+  and the zero fill.
+- The seven Lean theorem types were checked. They use only the three stated
+  foundations.
+- Wrong faults, changed files and stale records were rejected.
+
+The integrator merged it as `bbd8578bcee340d9ddc10943d8aba15831000f08`
+on `62f6edf00`. The RTL frontend, checker, S1 proposal, Rocket evidence,
+Sail package, contracts and scripts in the merge are byte-identical to the
+reviewed commit. On the combined tree the integrator repeated `faults.py`,
+the nine fault tests, 100 RTL tests, 58 checker tests, the S1 examples with
+the pinned Yosys, smoke, planner, scope and whitespace checks. All passed.
+A separate attempt to lower the production RTL as `input-swap` gave the
+`fault.label` error above.
+
+The integrator did not repeat the elaboration, the 14,816 vectors or the SAT
+check. Neither the reviewer nor the integrator ran the full v1 Sail replay or
+the backend suites. S1f gives two negative controls. It gives no positive SUB
+or SUBW credit. S1b and S1p remain open.
