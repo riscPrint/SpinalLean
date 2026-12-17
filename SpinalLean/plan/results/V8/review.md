@@ -200,3 +200,41 @@ git diff --check "$base"
 * A processor claim also requires **RVFI fidelity** and **translation
   fidelity**. Independent review, combined runs and the registry remain
   with the integrator.
+
+## Integration
+
+An independent Claude Opus 5.5 reviewer accepted commit
+`21cfd4da27037fc90f5f93b9241b532c29b1fe51` after one text correction. The
+reviewer reproduced 44 axiom reports with only the three approved axioms,
+22 excluded starts, 34 rejected field faults, the privilege rejection in U
+and S mode and an output identical to [checks.txt](checks.txt).
+
+The required correction concerned mcause. WLRL guarantees a supported code
+only after a legal write. The ISA does not rule out other patterns after an
+illegal write or a reset. Thus 4 of the 22 excluded boot values are slice
+choices, not values that no hart can hold. The integrator corrected the
+README table, the comment on `impossible` in `Tests.lean`, this record and
+the comments on `LegalCause` and the section in `CsrTrap.lean`
+in `d1f17578c`. No definition, theorem or test changed. The program still
+prints `22 impossible starts rejected`, because a change to that text
+would change `checks.txt`.
+
+The integrator verified that the diff from `58ec02bb5` stays inside the
+paths of `show V8`, and that the row did not change on main. The
+integrator merged it as `eb25c054e67afe6593704aa6af219cd479b0d8aa` on
+`475a44ae3`. The trap package and this record in the merge are
+byte-identical to the reviewed commit.
+
+After the correction, the integrator ran the [replay](#replay) commands
+inside the subshell on a `git archive` of main at `d1f17578c`, Git tree
+`3125ab0cc68ffb4ce5e233c6a67f5d475bbebdd9`, with no `.lake` directories.
+The Lake build and the three direct checks with warnings as errors passed.
+The output was identical to `checks.txt`: 44 axiom reports, 3 with no
+axiom, 17 with `propext` and `Quot.sound` and 24 with the three approved
+axioms. The log is `v8.log` in the workspace directory
+`.spinallean-paused-20261216/evidence/p5j-v8-mem1-merged/`. It is not in
+this fork.
+
+`Held` remains a per-target obligation. Each target needs its own review
+that its `Held` set contains every value that the target can hold. The
+[limits](#limits) remain.

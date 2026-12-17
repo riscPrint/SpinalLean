@@ -134,3 +134,46 @@ git diff --check "$base"
   not measured.
 - `Vector` is not in the reserved names of `LeanModel.scala`. The `_root_`
   prefix makes that unnecessary for the type.
+
+## Integration
+
+An independent Claude Opus 5.5 reviewer accepted commit
+`88500bcbd6ed50ff4eee37bf066c4be82255da1c`. The reviewer ran the 41
+focused tests, MEM1Spec (8) and StrictnessSpec (33), on both builds with
+Scala 2.13.14 and 2.12.18. All passed. Without the `randBoot` check, the
+new test failed exactly as above on both builds with Scala 2.13.14. The
+reviewer confirmed the `noRandBoot` exception. An earlier full run of
+185 tests on each build predates the `randBoot` fix and the IR4 and IR5
+merges, so it does not count for this revision. MEM1 changes no emitter
+support.
+
+The integrator verified that the diff from `62f6edf00` stays inside the
+paths of `show MEM1`. `LeanModel.scala` is unchanged. The integrator
+merged it as `b9ebbc8cbf1c6d4865b9d13a291c82b99cd9530b` on `eb25c054e`.
+`Memory.scala`, MEM1Spec and this record in the merge are byte-identical
+to the reviewed commit.
+
+The integrator ran the full backend suite on a `git archive` of main at
+`b9ebbc8cb`, Git tree `66a70f61f4f621200df543e1116a20ded878afa3`. This
+tree contains the IR4 and IR5 merges and the 21 reserved names. Later
+commits change no Scala, build or backend file.
+
+| Build | Scala | Passed | Failed |
+|---|---|---:|---:|
+| SpinalHDL 1.15.0 | 2.13.14 | 195 | 0 |
+| This fork | 2.13.14 | 195 | 0 |
+
+Each run had MEM1Spec 8, StrictnessSpec 33, NamesSpec 6 and
+ProvenanceSpec 3 tests, with no failure. Both runs reported 768 and 2048
+differing vectors for the two capture mutants. The 195 tests are the 187
+tests of the IR4 and IR5 review plus the 8 MEM1 tests. The fork build ran
+from a local commit of the archive with the same files on disk. Logs and
+XML reports are in the workspace directory
+`.spinallean-paused-20261216/evidence/p5j-v8-mem1-merged/`. They are not
+in this fork.
+
+These are the first full-suite results on a tree that contains the final
+IR4 and IR5 code. They replace the older stored patch, which held a
+NamesSpec from before the split. Nobody ran the full backend suite on
+Scala 2.12.18 for this revision. The integrator did not repeat the
+`randBoot` or depth faults.

@@ -226,5 +226,17 @@
   "IR5": {
     "commit": "5289d5af49c5557618f2a1f5e2999c166ebbb679",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "P5j": {
+    "commit": "475a44ae3184bd8805278dbc099d53e786d80d16",
+    "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "V8": {
+    "commit": "eb25c054e67afe6593704aa6af219cd479b0d8aa",
+    "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "MEM1": {
+    "commit": "b9ebbc8cbf1c6d4865b9d13a291c82b99cd9530b",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }
