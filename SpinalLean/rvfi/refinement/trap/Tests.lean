@@ -128,9 +128,11 @@ theorem leak_values :
 theorem accept_supervisor : Matches again (reference again) := safe again
 theorem reject_leak : ¬ ∃ ref, Matches leak ref := fault_rejected leak 2 rfl again_fair
 
-/-! ## Legal and impossible starts -/
+/-! ## Legal and excluded starts -/
 
-/-- Each entry changes the legal U-mode CSRs. No hart in the slice holds it. -/
+/-- Each entry changes the legal U-mode CSRs, and `Legal` excludes it. No hart in
+    the slice holds the first 18 entries. The last four, for mcause, are slice
+    choices. WLRL does not rule them out after an illegal write or a reset. -/
 def impossible : List (String × Csrs) :=
   let c := user.csr
   let status := fun v => { c with mstatus := v }

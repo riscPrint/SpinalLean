@@ -24,7 +24,7 @@ conventions or guarantees needs a new version.
 |---|---|
 | [CsrTrap.lean](CsrTrap.lean) | Reference, legal CSR values, observation extension, environment, machine type, required relation and target obligation |
 | [CsrTrap/Witness.lean](CsrTrap/Witness.lean) | A CSR datapath, its safety and progress proofs and the removable privilege check |
-| [Tests.lean](Tests.lean) | Exact values, the fault from U and S mode, impossible starts, field faults and the axiom reports |
+| [Tests.lean](Tests.lean) | Exact values, the fault from U and S mode, excluded starts, field faults and the axiom reports |
 
 The package imports [V0](../interface/AddInterface.lean) for the lane
 fields, `Request` and `Pending`, and RV2 for the trace. V0 fixes an image
@@ -65,7 +65,7 @@ result is also legal.
 | medeleg | Only bits 0 to 9, 12, 13, 15, 18 and 19 can be 1 | Bits 11 and 16 are read-only zero. The other bits are for hypervisor, reserved or custom causes. DELEG also clears bit 2. |
 | mtvec | Bit 1 is 0 | MODE is direct or vectored. BASE is open. |
 | mepc | Bit 0 is 0 | Bit 1 can be 1 on a hart with compressed instructions. |
-| mcause | Exceptions 0 to 9, 11, 12, 13, 15, 18 and 19, or interrupts 1, 3, 5, 7, 9, 11 and 13 | The code is a WLRL field. It must hold only supported codes. |
+| mcause | Exceptions 0 to 9, 11, 12, 13, 15, 18 and 19, or interrupts 1, 3, 5, 7, 9, 11 and 13 | The code is a WLRL field. WLRL guarantees a supported code only after a legal write. The ISA does not rule out other patterns after an illegal write or a reset. This slice excludes them by choice. |
 | mscratch, mtval | Open | They hold 64-bit data. |
 
 SIE, MIE, SPIE, UBE, MPIE, SPP, SUM, MXR, TVM, TW, TSR, SBE and MBE are

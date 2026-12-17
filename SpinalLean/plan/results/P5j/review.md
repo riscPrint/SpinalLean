@@ -79,7 +79,7 @@ before unfolding the four calls to `execute_NTL`. Each call returns success.
 Comparing final values would miss a swap.
 The kernel compares the body of `Composes` with a restated goal while the
 clause is still a bound variable. The bodies differ only in the names of
-generated bounds proofs. Every other comparison is structural.
+generated `LawfulBEq Register` proofs. They do not differ in bounds proofs. Every other comparison is structural.
 
 An example derives the four hint rows and the word `0x002081b3` from
 `Composes` for any decoder and dispatcher. Both theorems have that type.

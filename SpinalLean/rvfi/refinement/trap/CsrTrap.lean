@@ -70,7 +70,7 @@ def deliver (a : Arch) (w : Insn) : Arch :=
       mcause := 2
       mtval := w.setWidth 64 } }
 
-/-! ## Register values that a hart can hold -/
+/-! ## Legal register values in this slice -/
 
 /-- mstatus in U or S mode with SXLEN = UXLEN = 64. MPP is not the reserved
     mode. MPRV is zero because each return below M mode clears it. SD is the
@@ -90,6 +90,9 @@ def exceptions : List Word := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 15, 18,
 /-- Standard interrupt causes. Cause 13 is the counter overflow. -/
 def interrupts : List Word := [1, 3, 5, 7, 9, 11, 13]
 
+/-- mcause is a WLRL field. WLRL guarantees a supported code only after a
+    legal write. The ISA does not rule out other patterns after an illegal write
+    or a reset. This slice excludes them by choice. -/
 def LegalCause (c : Word) : Prop :=
   c ∈ exceptions ∨ c ^^^ 0x8000000000000000 ∈ interrupts
 

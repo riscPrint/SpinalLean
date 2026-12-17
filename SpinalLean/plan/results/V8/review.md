@@ -19,8 +19,12 @@ two blockers in the input domain. See [Revision](#revision).
 | Both tests had FS = 3 with SD = 0 | `Legal` requires SD to be the summary of FS, VS and XS. Both tests now start with `0x8000000a0000780a`. The trap results and field faults have SD = 1. |
 | MPP = 2 was permitted | `Legal` excludes it. |
 
-An audit of the other CSR fields found more starts that no hart in the
-slice can hold. `Legal` excludes them too.
+An audit of the other CSR fields found more starts to exclude. `Legal`
+excludes them too. No hart in the slice can hold the mstatus, medeleg and
+mepc values below. The mcause values are different. mcause is a WLRL
+field. WLRL guarantees a supported code only after a legal write. The ISA
+does not rule out other patterns after an illegal write or a reset. Thus
+the mcause exclusion is a choice of this slice.
 
 | Field | Excluded values |
 |---|---|
@@ -103,8 +107,9 @@ shows that the rejection depends on privilege.
 ## Results
 
 `no_impossible_start` proves that no `Epoch` has any of 22 bad CSR
-values. `status_bits` and `medeleg_bits` change each single bit of a legal
-value. They compare the legal results with lists written from the manual.
+values. No hart in the slice can hold 18 of them. The four mcause values
+are slice choices, as [Revision](#revision) explains. `status_bits` and
+`medeleg_bits` change each single bit of a legal value. They compare the legal results with lists written from the manual.
 `narrow` is an example of a smaller hart. It has no V, is little-endian,
 keeps FS at Off or Dirty and has 39-bit virtual addresses. It holds both
 test starts.
@@ -184,6 +189,9 @@ git diff --check "$base"
   target can hold. No real core has a reviewed `Held` set yet.
 * The slice excludes Ssdbltrp, platform interrupt codes and custom causes.
   Some harts can hold these values. They need a new version.
+* The slice excludes every boot mcause that is not a supported code. A
+  ISA does not rule out such a pattern after an illegal write or a reset.
+  The claim says nothing about those starts.
 * `Legal` checks values. It does not prove that software can reach each
   value or combination in U or S mode.
 * The witness is a Lean model. No emitted design, RTL, simulation or
