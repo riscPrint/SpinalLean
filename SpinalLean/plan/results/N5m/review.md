@@ -108,7 +108,7 @@ I removed all of them after the jobs stopped.
 
 The host ran macOS 27.2.1 on arm64, Temurin 21.0.13, sbt 1.10.7, Lean 4.36.0
 and Verilator 5.049 devel at `25d4827bd` (modified). Each of the four builds
-passed 92 tests in the nine suites, with none skipped. Ten of these are in
+passed 92 tests in the nine suites, with none skipped. Eleven of these are in
 N5mSpec. Smoke, scope and whitespace checks passed. Smoke replayed no proof.
 
 * Real checked phases supplied every snapshot. A test phase replaced the
@@ -160,5 +160,62 @@ require the specific reason.
   backend must keep old names, or it will refuse older manifests.
 - The tests do not cover public generation, option checks before elaboration,
   paired v2 output or final RTL names. N5 and N6 own these.
-- The integrator must still run the full suites, the historical v1 byte
-  comparison and an independent review.
+- The second replay below did not run the full suites on Scala 2.12.18 or a
+  build without Git on that version.
+- N1 must still describe the fields in the layout table.
+- The reader accepts any nonempty `spinalhdlRevision`, including `???`.
+  Only the writer maps `???` to null.
+
+## Second replay
+
+A separate agent ran these checks on `a79ace04cb67554cd8e00c924652857aeb9cce7e`
+with the same host and tool versions. The static review was separate.
+
+That commit corrects two assertions in N5mSpec and one comment. A source
+archive has no Git revision, so the root build sets `Info.gitHash` to `???`.
+The v2 writer records null and the v1 writer records `???`. The complete
+layout test and the comparison with v1 data both expected `???` in v2.
+At `efe2572395df6d4d9e99555fc155cfc8d38315f1` six of the eleven tests failed
+for this reason in an archive build. The tests now expect null in that case
+only. In all other builds they require the exact hash. v1 must always
+contain `Info.gitHash`. Production behavior did not change.
+
+| Source and SpinalHDL | Scala | Tests | Passed | `spinalhdlRevision` in v2 |
+|---|---|---|---|---|
+| Clone, 1.15.0 | 2.13.14 | all 24 suites | 189 of 189 | `05a01af3d3345aa0afcaad8e0186dde13a359db2` |
+| Clone, this fork | 2.13.14 | all 24 suites | 189 of 189 | the commit above |
+| Clone, 1.15.0 | 2.12.18 | N5mSpec | 11 of 11 | `05a01af3d3345aa0afcaad8e0186dde13a359db2` |
+| Clone, this fork | 2.12.18 | N5mSpec | 11 of 11 | the commit above |
+| Archive, this fork | 2.13.14 | N5mSpec and N2Spec | 19 of 19 | null |
+
+No test was skipped. The historical comparison matched all 79 v1
+manifests with the base on Scala 2.13.14 and 2.12.18. It also checked 40
+failed regenerations. Smoke, scope and whitespace checks passed on this
+commit.
+
+Three faults ran with sbt in separate archives with SpinalHDL 1.15.0 and
+Scala 2.13.14. Each copy differed from the commit in one line.
+
+| Fault | Failed N5mSpec tests | Reason |
+|---|---|---|
+| Write `e.clocks.take(1)` | 2 of 11, tied and mixed clock pins | `List("clkA") did not equal List("clkA", "clkB") lost a clock pin` |
+| Remove the repeated key check in `strict` | 4 of 11, named faults, refusal, publication and v1 reading | The required exception was not thrown |
+| Accept `lean+verilog` in `read` | 2 of 11, named faults and refusal | The required exception was not thrown |
+
+To repeat the build without Git, extract the commit into a directory that is
+not below a Git checkout. Set `out` to a new directory. Run this command in
+Bash at the fork root. Make each fault in another such copy and leave
+`RVW_SPINAL_SOURCE` unset.
+
+```sh
+rev=a79ace04cb67554cd8e00c924652857aeb9cce7e
+git archive "$rev" | tar -xf - -C "$out"
+(cd "$out/SpinalLean/backend" && RVW_SPINAL_SOURCE="$out" ../../scripts/with-lock.sh boom \
+  sbt -batch "++2.13.14!" "testOnly spinallean.N5mSpec spinallean.N2Spec")
+```
+
+Run the historical comparison at the fork root. It takes the lock itself.
+
+```sh
+python3 -B SpinalLean/plan/results/N2/compare.py "$rev"
+```
