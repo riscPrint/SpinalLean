@@ -79,10 +79,23 @@ rm -r "$temp"
   and also give the outputs after one edge. The driver sets the slot state
   directly. The divider decoy differed on 182 divider rows only. The slot
   decoy differed on 480 slot rows only, all illegal.
-* **Spinal and sites.** Pending. The sbt part of `check.sh` waits for the
-  machine lock at this commit.
+* **Spinal.** [The probe](BlackBoxProbe.scala) gave the 22 lines in
+  [facts.txt](facts.txt) on the SpinalHDL 1.15.0 release and on this
+  source tree. Spinal accepted two different `Ext` modules in one design,
+  a missing source path, a wrong inline port width, a loop through a box,
+  an inline decoy next to a correct source path and a soft reset domain. It
+  connected the reset pin in the same way for synchronous and asynchronous
+  domains. The Lean backend refused both box designs.
+* **Sites.** On both axes the site list extracted from a Scala version of the
+  example matched [sites.json](../../../proposals/blackbox/example/sites.json).
+  The checker refused six extracted faulty callers with the unchanged
+  binding: inline decoy, boot reset, soft reset, asynchronous reset, gated
+  clock and a clock from a box output. Only the last one had a path to the
+  clock pin.
+* Smoke, scope and whitespace checks passed.
 
-The scripts remove their temporary files.
+The scripts remove their temporary files. I removed the sbt `target`
+directories after the jobs stopped.
 
 ## Changes after the first review
 
