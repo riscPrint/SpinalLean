@@ -1,13 +1,16 @@
 // Print every row of both leaf tables in the order of BlackBox.lean main.
 // Check the slot outputs before the edge for all 4096 rows, because the slot is
 // Moore. Clock only a legal row, because an illegal edge has no specified result.
-// A dash marks a value that the contract leaves open.
+// A dash marks a value that the contract leaves open. Such a value must still not
+// depend on an input at the same edge. Thus compare all pins again for all 128
+// inputs in each state and print the number of inputs that change a pin.
 module tb;
   reg [3:0] a, b, d;
   wire [3:0] y, q;
   reg clk, rst, push, pop;
   wire full;
-  integer i;
+  integer i, j, changed;
+  reg [4:0] first;
   reg f;
   reg [3:0] v;
   ExtDiv #(.WIDTH(4)) div (.a(a), .b(b), .y(y));
@@ -35,6 +38,18 @@ module tb;
         #1;
       end
       $write("\n");
+    end
+    for (i = 0; i < 32; i = i + 1) begin
+      {f, v} = i;
+      slot.valid = f;
+      slot.data = v;
+      changed = 0;
+      for (j = 0; j < 128; j = j + 1) begin
+        {rst, push, pop, d} = j;
+        #1 if (j == 0) first = {full, q};
+        else if ({full, q} !== first) changed = changed + 1;
+      end
+      $display("late %0d %0d %0d", f, v, changed);
     end
   end
 endmodule

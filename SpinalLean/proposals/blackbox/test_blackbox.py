@@ -13,7 +13,7 @@ from SpinalLean.proposals.blackbox.check import TOOLCHAIN, check, digest, statem
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 # The reviewed pin. A change to any bound byte changes it.
-BINDING_SHA256 = "76546d977db22c347565c81778090a01ee92de67aa08068f95d4457a89d90712"
+BINDING_SHA256 = "a0460b57b9eb9821449be071266ab54664df3d4ae3116e50ea76bf1ffc19a34c"
 
 
 def raw(name):
@@ -62,6 +62,7 @@ class BlackBoxTest(unittest.TestCase):
         self.assertEqual((r["status"], r["accepted"]), ("STRUCTURE_ONLY", False))
         div, slot = r["instances"]
         self.assertEqual(div["assumed"], ["guarantee"])
+        self.assertEqual(slot["assumed"], ["guarantee", "independence"])
         self.assertEqual(div["open"], ["environment", "total"])
         self.assertEqual(slot["open"], ["environment", "total", "late"])
         self.assertEqual((div["describedEnvironment"], slot["describedEnvironment"]), (["nonzero-divisor"], ["no-overflow"]))
@@ -96,7 +97,7 @@ class BlackBoxTest(unittest.TestCase):
         self.setUp()
         self.slot["evidence"][0]["method"] = "proof"
         report = self.run_check()
-        self.assertEqual(report["instances"][1]["assumed"], ["guarantee"])
+        self.assertEqual(report["instances"][1]["assumed"], ["guarantee", "independence"])
         self.assertFalse(report["accepted"])
 
     def test_binding(self):
@@ -179,6 +180,80 @@ class BlackBoxTest(unittest.TestCase):
                    (lambda: self.div["relation"].update(sha256="0" * 64), "relation: BlackBox.lean differs"),
                    (lambda: self.div["relation"].update(file="../x.lean"), "not a plain relative path"),
                    (two_sources, "ExtDiv has two implementations"))
+
+    def pin_divider(self, source, *more):
+        """Pin this Verilog text as the divider, in the contract and at the site."""
+        names = [f"pinned{n}.v" for n in range(1 + len(more))]
+        self.files.update(zip(names, (source, *more)))
+        self.div["implementation"]["sources"] = [{"file": n, "sha256": digest(self.files[n])} for n in names]
+        self.site_div["sources"] = [digest(self.files[n]) for n in names]
+
+    def test_source_dependencies(self):
+        """The pinned bytes must not select other bytes, an option or a module that has no pin."""
+        good = raw("example/ExtDiv.v")
+
+        def body(text):
+            return lambda: self.pin_divider(good.replace(b"  assign y = a / b;", text.encode()))
+
+        self.cases((body('`include "divider_core.vh"'), "source pinned0.v: v1 refuses the directive `include"),
+                   (body('initial $readmemh("rom.hex", rom);'), r"v1 refuses the system task \$readmemh"),
+                   (body('initial $readmemb("rom.bin", rom);'), r"v1 refuses the system task \$readmemb"),
+                   (body('/* // */ `include "x.vh"'), "refuses the directive `include"),
+                   (body('// "\n`include "x.vh"'), "refuses the directive `include"),
+                   (body('// comment\r`include "x.vh"'), "refuses the directive `include"),
+                   (body("`ifdef FAST\nassign y = a;\n`endif"), "refuses the directive `ifdef"),
+                   (body("assign y = a / b `EXTRA;"), "refuses the directive `EXTRA"),
+                   (body('initial if ($test$plusargs("x")) ;'), r"refuses the system task \$test\$plusargs"),
+                   (body("defparam Top.slot.W = 1;"), "v1 refuses defparam"), (body("import core::*;"), "v1 refuses import"),
+                   (body("assign y = Top.a;"), "refuses the hierarchical name after Top"),
+                   (body("assign y = u[0].y;"), "refuses the hierarchical name after ]"),
+                   (body("Core core (a, b, y);"), "no pinned source defines Core"),
+                   (body("Core #(.W(4)) core (a, b, y);"), "no pinned source defines Core"),
+                   (body("Core /* u */ \\u! [1:0] (a, b, y);"), "no pinned source defines Core"),
+                   (body("\\Core  core (a, b, y);"), "no pinned source defines Core"),
+                   (body("core_udp (y, a, b);"), "no pinned source defines core_udp"),
+                   (lambda: self.pin_divider(good.replace(b"ExtDiv #", b"Other #")), "the sources do not define module ExtDiv"),
+                   (lambda: self.pin_divider(good, good), "the sources define module ExtDiv twice"))
+        for text in ('// `include "x.vh" $readmemh\nassign y = a / b;', 'wire [8*9:1] s = "`include \\" $readmemh"; assign y = a / b;',
+                     "assign y = $unsigned(a) / b;", "Core core (.a(a), .b(b), .y(y));"):
+            with self.subTest(text):
+                self.setUp()
+                core = b"`timescale 1ns/1ps\nmodule \\Core (input [3:0] a, b, output [3:0] y); assign y = a / b; endmodule\n"
+                self.pin_divider(good.replace(b"  assign y = a / b;", text.encode()), core)
+                self.run_check()
+
+    def test_module_namespace(self):
+        """One Verilog namespace holds the compiler output, the boxes and their helpers."""
+        def emitted(*names):
+            return lambda: self.sites.update(modules=list(names))
+
+        def helpers(other, module=b"Shared"):
+            def change():
+                core = b"module Shared (input [3:0] a, output [3:0] y); assign y = a; endmodule\n"
+                slot = raw("example/ExtSlot.v")
+                self.pin_divider(raw("example/ExtDiv.v"), core)
+                self.files["slot.v"], self.files["slot_core.v"] = slot, core.replace(b"= a;", other).replace(b"Shared", module)
+                sources = [{"file": n, "sha256": digest(self.files[n])} for n in ("slot.v", "slot_core.v")]
+                self.slot["implementation"]["sources"] = sources
+                self.site_slot["sources"] = [x["sha256"] for x in sources]
+            return change
+
+        def helper_component():
+            helpers(b"= a;")()
+            self.sites["modules"].append("Shared")
+
+        self.cases((emitted("Top", "ExtDiv"), "Top/div: the compiler also emits a module ExtDiv"),
+                   (emitted("Top", "ExtSlot"), "Top/slot: the compiler also emits a module ExtSlot"),
+                   (emitted("ExtSlot_1"), "modules: expected each emitted module once, with the top"),
+                   (emitted("Top", "Top"), "modules: expected each emitted module once, with the top"),
+                   (lambda: self.sites.pop("modules"), "sites: expected exactly the keys"),
+                   (helpers(b"= ~a;"), "Top/slot: module Shared has two implementations in this design"),
+                   (helpers(b"= ~a;", b"\\Shared "), "Top/slot: module Shared has two implementations in this design"),
+                   (helper_component, "the compiler also emits a module Shared"))
+        for change in (emitted("Top", "ExtDiv_1"), helpers(b"= a;"), helpers(b"= ~a;", b"Other")):
+            self.setUp()
+            change()
+            self.run_check()
 
     def test_relation(self):
         """The relation is one file. Its names go into the statements that the recipient rebuilds."""

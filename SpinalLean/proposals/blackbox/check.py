@@ -16,9 +16,26 @@ SITES = "spinallean.blackbox.sites.v1"
 TOOLCHAIN = "leanprover/lean4:v4.36.0"
 NAME = r"[A-Za-z_][A-Za-z0-9_']*"
 TYPES = ("Bool", "Bits", "UInt", "SInt")
-CLAIMS = ("guarantee", "total", "late")
+CLAIMS = ("guarantee", "independence", "total", "late")
 METHODS = ("review", "simulation", "bounded", "proof")
 PARAMETERS = {"int": int, "bool": bool, "string": str}
+# Every other directive or system task can read a second file, a tool option or a hidden value.
+DIRECTIVES = {"`timescale", "`default_nettype", "`resetall", "`celldefine", "`endcelldefine"}
+SYSTEM = {"$signed", "$unsigned", "$clog2"}
+# These words can name or change something outside the pinned files.
+OUTSIDE = {"bind", "config", "defparam", "export", "extern", "import", "include", "interface", "library", "package", "program"}
+KEYWORDS = OUTSIDE | set("""
+    always and assign automatic begin buf bufif0 bufif1 case casex casez cell cmos deassign default design disable edge else end
+    endcase endconfig endfunction endgenerate endmodule endprimitive endspecify endtable endtask event for force forever fork
+    function generate genvar highz0 highz1 if ifnone incdir initial inout input instance integer join large liblist localparam
+    macromodule medium module nand negedge nmos nor noshowcancelled not notif0 notif1 or output parameter pmos posedge primitive
+    pull0 pull1 pulldown pullup pulsestyle_ondetect pulsestyle_onevent rcmos real realtime reg release repeat rnmos rpmos rtran
+    rtranif0 rtranif1 scalared showcancelled signed small specify specparam strong0 strong1 supply0 supply1 table task time tran
+    tranif0 tranif1 tri tri0 tri1 triand trior trireg unsigned use uwire vectored wait wand weak0 weak1 while wire wor xnor xor
+    """.split())
+ITEM_START = {";", "begin", "else", "end", "endcase", "endfunction", "endgenerate", "endspecify", "endtask", "generate"}
+TOKEN = re.compile(r"""//[^\r\n]*|/\*.*?\*/|"(?:\\.|[^"\\\r\n])*"|`\w*|\\\S+|[$A-Za-z_][\w$]*|'[sS]?[bodhBODH]\s*[\w?]+|\d[\w.]*|\S""",
+                   re.ASCII | re.DOTALL)
 
 
 def need(value, message):
@@ -89,6 +106,51 @@ def self_contained(data, where):
     need(not re.search(r"\binclude_str\b", source), f"{where}: v1 refuses include_str")
 
 
+def rtl_names(data, where):
+    """Return the module names that a Verilog file defines and those that it instantiates.
+
+    Refuse every construct that can make the module depend on bytes outside the pinned files.
+    This reads words, not the grammar. It can refuse a harmless file. An instance is a name before
+    a second name or `#`, or a name that starts an item before `(` and is not a task of the file.
+    """
+    words, table = [], False
+    for t in TOKEN.findall(data.decode("latin-1")):
+        if t.startswith(("//", "/*")):
+            continue
+        need(t[0] != "`" or t in DIRECTIVES, f"{where}: v1 refuses the directive {t}")
+        need(t[0] != "$" or t in SYSTEM, f"{where}: v1 refuses the system task {t}")
+        need(t not in OUTSIDE, f"{where}: v1 refuses {t}")
+        table = (table or t == "table") and t != "endtable"
+        if not table:
+            # An escaped name is never a keyword and equals the plain name.
+            words.append((t[1:] if t[0] == "\\" else t, t[0] == "\\" or bool(re.match(r"[A-Za-z_]", t)) and t not in KEYWORDS))
+    defined, instances, calls, tasks = [], set(), set(), set()
+    for (before, name_before), (word, is_name), (after, name_after) in zip([("", False)] + words, words, words[1:] + [("", False)]):
+        need(after != "." or not (is_name or word == "]"), f"{where}: v1 refuses the hierarchical name after {word}")
+        if not name_before and before in ("module", "macromodule", "primitive"):
+            need(is_name, f"{where}: cannot read a module name")
+            defined.append(word)
+        elif is_name and before in ("task", "automatic"):
+            tasks.add(word)
+        elif is_name and (name_after or after == "#"):
+            instances.add(word)
+        elif is_name and after == "(" and before in ITEM_START:
+            calls.add(word)
+    return defined, instances | calls - tasks
+
+
+def late_terms(c):
+    """Return each output with a latency 1 entry and the inputs that it may read at the same edge.
+
+    Return None if no entry is 1 and an empty list if all entries are 1.
+    """
+    rows = c["latency"]
+    entries = [v for row in rows.values() for v in row.values()]
+    if 1 not in entries:
+        return None
+    return [] if 0 not in entries else [(o, [n for n, v in row.items() if v == 0]) for o, row in rows.items() if 1 in row.values()]
+
+
 def statements(c):
     """Build the Lean statements that the named theorems must prove.
 
@@ -96,17 +158,17 @@ def statements(c):
     """
     rel = c["relation"]
     result = {"total": f"SpinalLean.BlackBox.V1.Total {rel['contract']}"}
-    if rel["late"] is None:
+    terms = late_terms(c)
+    if terms is None:
         return result
-    field = {p["name"]: p["lean"] for p in c["ports"]}
-    if all(v == 1 for row in c["latency"].values() for v in row.values()):
+    if not terms:
         result["late"] = f"SpinalLean.BlackBox.V1.Moore {rel['contract']}"
         return result
+    field = {p["name"]: p["lean"] for p in c["ports"]}
     late = []
-    for output, row in c["latency"].items():
-        if 1 in row.values():
-            same_edge = " ∧ ".join(f"i.{field[n]} = j.{field[n]}" for n, v in row.items() if v == 0) or "True"
-            late.append(f"SpinalLean.BlackBox.V1.Late {rel['contract']} (fun i j => {same_edge}) (fun o => o.{field[output]})")
+    for output, inputs in terms:
+        same_edge = " ∧ ".join(f"i.{field[n]} = j.{field[n]}" for n in inputs) or "True"
+        late.append(f"SpinalLean.BlackBox.V1.Late {rel['contract']} (fun i j => {same_edge}) (fun o => o.{field[output]})")
     result["late"] = " ∧ ".join(f"({x})" for x in late)
     return result
 
@@ -167,9 +229,16 @@ def contract(data, files):
     need(impl["language"] == "verilog", f"{where}: v1 supports only Verilog sources")
     parameters(impl["parameters"], where)
     need(items(impl["sources"], f"{where} sources"), f"{where}: a module name without source bytes identifies no implementation")
+    defined, instances = {}, set()
     for s in impl["sources"]:
         record(s, "file sha256", f"{where} source")
-        pinned(files, s["file"], s["sha256"], f"{where} source")
+        names, used = rtl_names(pinned(files, s["file"], s["sha256"], f"{where} source"), f"{where} source {s['file']}")
+        for name in names:
+            need(name not in defined, f"{where}: the sources define module {name} twice")
+            defined[name] = s["sha256"]
+        instances |= used
+    need(impl["module"] in defined, f"{where}: the sources do not define module {impl['module']}")
+    need(instances <= defined.keys(), f"{where}: no pinned source defines {', '.join(sorted(instances - defined.keys()))}")
 
     pins = ports(c["ports"], "name direction type width lean", where)
     controls = clocking(c["clocking"], pins, where)
@@ -222,7 +291,7 @@ def contract(data, files):
         need(e["claim"] in CLAIMS and e["method"] in METHODS, f"{where} evidence: unknown claim or method")
         text(e["limits"], f"{where} evidence limits")
         pinned(files, e["file"], e["sha256"], f"{where} evidence")
-    return c, pins
+    return c, pins, defined
 
 
 def site(s, c, pins, where):
@@ -311,9 +380,12 @@ def check(binding_bytes, sites_bytes, files, *, top, binding_sha256):
     need(digest(binding_bytes) == binding_sha256, "binding differs from reviewed SHA-256")
     binding = record(parse(binding_bytes), "schema top instances", "binding")
     need(binding["schema"] == BINDING and binding["top"] == top, "unexpected binding schema or top")
-    sites = record(parse(sites_bytes), "schema top instances paths", "sites")
+    sites = record(parse(sites_bytes), "schema top modules instances paths", "sites")
     need(sites["schema"] == SITES and sites["top"] == top, "unexpected site schema or top")
     need(isinstance(binding["instances"], dict), "binding: expected an instance object")
+
+    emitted = [text(m, "emitted module") for m in items(sites["modules"], "modules")]
+    need(top in emitted and len(set(emitted)) == len(emitted), "modules: expected each emitted module once, with the top")
 
     found = {}
     for s in items(sites["instances"], "sites"):
@@ -329,16 +401,17 @@ def check(binding_bytes, sites_bytes, files, *, top, binding_sha256):
     bound, modules, report = {}, {}, []
     for path, pin in binding["instances"].items():
         record(pin, "contract sha256", f"binding {path}")
-        c, pins = contract(pinned(files, pin["contract"], pin["sha256"], f"binding {path}"), files)
+        c, pins, defined = contract(pinned(files, pin["contract"], pin["sha256"], f"binding {path}"), files)
         ignores_reset = site(found[path], c, pins, path)
         bound[path] = (c, pins)
-        # Verilog has one global module namespace.
-        sources = found[path]["sources"]
-        need(modules.setdefault(found[path]["module"], sources) == sources,
-             f"{path}: module {found[path]['module']} has two implementations in this design")
+        # Verilog has one global module namespace. This includes the helper modules of a box.
+        for name, source in defined.items():
+            need(name not in emitted, f"{path}: the compiler also emits a module {name}")
+            need(modules.setdefault(name, source) == source, f"{path}: module {name} has two implementations in this design")
         report.append({
             "path": path, "contract": c["name"], "contractSha256": pin["sha256"],
-            "assumed": ["guarantee"],
+            # `Late` fixes the witness. Only independence at the pins also covers its choice.
+            "assumed": ["guarantee"] + (["independence"] if c["relation"]["late"] else []),
             # The whole Lean `env` is open. The JSON conditions only explain it.
             "open": ["environment", "total"] + (["late"] if c["relation"]["late"] else []),
             "describedEnvironment": [a["id"] for a in c["environment"]],

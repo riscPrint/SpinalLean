@@ -28,8 +28,10 @@ structure Total (c : Contract S I O W) : Prop where
   input : ∀ s, ∃ i, c.env s i
   step  : ∀ s i, c.env s i → ∃ w, c.legal s i w
 
-/-- Latency 1. Inputs related by `same` give the same value of `get` at this
-    edge. A latency 0 entry makes no promise. -/
+/-- Latency 1 in the relation. Inputs related by `same` give the same value of
+    `get` at this edge for one fixed choice `w`. A latency 0 entry makes no
+    promise. The real box can still derive its choice from the input at the same
+    edge. Only `Independent` excludes that, see `emptyBypass`. -/
 def Late (c : Contract S I O W) (same : I → I → Prop) (get : O → α) : Prop :=
   ∀ s i j w, same i j →
     (c.legal s i w → c.legal s j w) ∧ get (c.out s i w) = get (c.out s j w)
@@ -48,6 +50,19 @@ structure Guarantee (c : Contract S I O W) (i : Nat → I) (o : Nat → O) where
   output : ∀ n, (∀ k, k < n → c.env (s k) (i k)) → (Moore c ∨ c.env (s n) (i n)) →
     c.legal (s n) (i n) (w n) ∧ o n = c.out (s n) (i n) (w n)
   update : ∀ n, (∀ k, k ≤ n → c.env (s k) (i k)) → s (n + 1) = c.next (s n) (i n) (w n)
+
+/-- Latency 1 at the pins, with every witness included. `box` is the real box with
+    its power-on state and its other hidden choices fixed. It maps an input stream
+    to the output stream. Change the input at edge `n` only within `same`. Then
+    `get` must not change, also where the relation leaves the value open. This
+    compares two runs, so no `Guarantee` implies it. It stays an assumption about
+    the real box for each latency 1 entry. A box owes it where it owes outputs. -/
+def Independent (c : Contract S I O W) (box : (Nat → I) → Nat → O)
+    (run : ∀ i, Guarantee c i (box i)) (same : I → I → Prop) (get : O → α) : Prop :=
+  ∀ i j n, (∀ k, k < n → i k = j k) → same (i n) (j n) →
+    (∀ k, k < n → c.env ((run i).s k) (i k)) →
+    (Moore c ∨ c.env ((run i).s n) (i n) ∧ c.env ((run j).s n) (j n)) →
+    get (box i n) = get (box j n)
 
 /-- A caller may read the same-edge outputs of a Moore box to meet `env`. -/
 theorem discharge {c : Contract S I O W} {i : Nat → I} {o : Nat → O}
@@ -199,6 +214,35 @@ theorem slotAfterViolation (d : BitVec 4) (later : Nat → SlotOut) :
       | n + 1, past, _ => absurd (past 0 (Nat.succ_pos n)) broken
     update := fun n past => absurd (past 0 (Nat.zero_le n)) broken }
 
+/-- The two registers of `ExtSlot` after `n` edges, from power-on state `p`. -/
+def registers (p : Slot) (i : Nat → SlotIn) : Nat → Slot
+  | 0 => p
+  | n + 1 => slot.next (registers p i n) (i n) 0
+
+theorem registers_past (p : Slot) {i j : Nat → SlotIn} {n : Nat}
+    (h : ∀ k, k < n → i k = j k) : registers p i n = registers p j n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    simp only [registers, ih fun k hk => h k (Nat.lt_succ_of_lt hk), h n (Nat.lt_succ_self n)]
+
+/-- `ExtSlot` as a box. `q` always shows the register, also while it is empty. -/
+def slotBox (p : Slot) (i : Nat → SlotIn) (n : Nat) : SlotOut :=
+  ⟨(registers p i n).full, (registers p i n).data⟩
+
+def slotBoxRun (p : Slot) (i : Nat → SlotIn) : Guarantee slot i (slotBox p i) where
+  s := registers p i
+  w n := (registers p i n).data
+  start := trivial
+  output _ _ _ := ⟨trivial, by simp [slotBox, slot]⟩
+  update _ _ := rfl
+
+/-- The choice of this box comes from its past. -/
+theorem slotBoxIndependent (p : Slot) :
+    Independent slot (slotBox p) (slotBoxRun p) (fun _ _ => True) id := by
+  intro i j n past _ _ _
+  simp only [slotBox, registers_past p past]
+
 /-! ## Named faults. Each one must fail for the stated reason. -/
 
 /-- Same name, ports and parameter as `divider`. Rounds up. -/
@@ -277,6 +321,36 @@ theorem fullDrops_overflows : ∃ s i,
     i = slotCaller false true false 1 (fullDrops.out s i 0) ∧ ¬ slot.env s i :=
   ⟨⟨true, 0⟩, ⟨false, true, false, 1⟩, by decide, by simp [slot]⟩
 
+/-- `emptyBypass`. `q` shows the inverted input `d` while the slot is empty. -/
+def emptyBypass (p : Slot) (i : Nat → SlotIn) (n : Nat) : SlotOut :=
+  ⟨(registers p i n).full, if (registers p i n).full then (registers p i n).data else ~~~(i n).d⟩
+
+/-- Each single run obeys the unchanged relation of `slot`, which is `Moore`. The
+    witness hides the same-edge path. -/
+def emptyBypass_hidden (p : Slot) (i : Nat → SlotIn) : Guarantee slot i (emptyBypass p i) where
+  s := registers p i
+  w n := ~~~(i n).d
+  start := trivial
+  output _ _ _ := ⟨trivial, rfl⟩
+  update _ _ := rfl
+
+/-- Two values of `d` on an empty slot find it, whatever states explain the runs. -/
+theorem emptyBypass_fails (run : ∀ i, Guarantee slot i (emptyBypass ⟨false, 0⟩ i)) :
+    ¬ Independent slot (emptyBypass ⟨false, 0⟩) run (fun _ _ => True) id := by
+  intro h
+  have := h (fun _ => ⟨false, false, false, 0⟩) (fun _ => ⟨false, false, false, 1⟩) 0
+    (fun k hk => absurd hk (Nat.not_lt_zero k)) trivial
+    (fun k hk => absurd hk (Nat.not_lt_zero k)) (.inl slotLate)
+  simp [emptyBypass, registers] at this
+
+/-- A caller that connects `q` to `d` then has no solution at all. -/
+theorem emptyBypass_loops :
+    ¬ ∃ i : Nat → SlotIn, ∀ n, (i n).d = (emptyBypass ⟨false, 0⟩ i n).q := by
+  rintro ⟨i, h⟩
+  have := h 0
+  simp only [emptyBypass, registers, Bool.false_eq_true, ↓reduceIte] at this
+  exact (by decide : ∀ d : BitVec 4, d ≠ ~~~d) _ this
+
 /-- `lateReset`. Push wins over reset. One edge separates it from `slot`. -/
 def lateReset : Contract Slot SlotIn SlotOut (BitVec 4) :=
   { slot with next := fun s i w =>
@@ -297,6 +371,8 @@ theorem lateReset_fails :
 #print axioms slotCallerSafe
 #print axioms slotRuns
 #print axioms slotAfterViolation
+#print axioms slotBoxRun
+#print axioms slotBoxIndependent
 #print axioms nameOnly
 #print axioms emptyRelation_fails
 #print axioms closedEnvironment_fails
@@ -305,6 +381,9 @@ theorem lateReset_fails :
 #print axioms fullDrops_hidden
 #print axioms fullDrops_fails
 #print axioms fullDrops_overflows
+#print axioms emptyBypass_hidden
+#print axioms emptyBypass_fails
+#print axioms emptyBypass_loops
 #print axioms lateReset_fails
 
 def bools : List Bool := [false, true]
@@ -323,10 +402,12 @@ def rows : List String :=
       let s : Slot := ⟨f, v⟩
       let i : SlotIn := ⟨rst, push, pop, d⟩
       s!"slot {f.toNat} {v.toNat} {rst.toNat} {push.toNat} {pop.toNat} {d.toNat} :" ++ view s ++
-        if rst || !(push && f) then view (slot.next s i 0) else "")
+        if rst || !(push && f) then view (slot.next s i 0) else "") ++
+  (bools.flatMap fun f => words.map fun v => s!"late {f.toNat} {v.toNat} 0")
 
 end SpinalLean.BlackBox.V1
 
 /-- `lean --run BlackBox.lean` prints each legal divider row and all 4096 slot rows.
-    A slot row gives the outputs before the edge. A legal row adds those after it. -/
+    A slot row gives the outputs before the edge. A legal row adds those after it.
+    A late row gives the number of inputs that change an output pin in one state. -/
 def main : IO Unit := SpinalLean.BlackBox.V1.rows.forM IO.println

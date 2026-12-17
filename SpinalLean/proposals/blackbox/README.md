@@ -21,7 +21,7 @@ No network is necessary after the toolchain is installed.
 ```sh
 python3 -B -m unittest discover -s SpinalLean/proposals/blackbox
 python3 -B -m SpinalLean.proposals.blackbox.check --top Top \
-  --binding-sha256 76546d977db22c347565c81778090a01ee92de67aa08068f95d4457a89d90712 \
+  --binding-sha256 a0460b57b9eb9821449be071266ab54664df3d4ae3116e50ea76bf1ffc19a34c \
   --binding SpinalLean/proposals/blackbox/example/binding.json \
   --sites SpinalLean/proposals/blackbox/example/sites.json \
   --root SpinalLean/proposals/blackbox
@@ -45,8 +45,11 @@ passes its SHA-256 on the command line. A submitted proof cannot change it.
 |---|---|---|
 | Contract | `spinallean.blackbox.v1` | One configuration of one component |
 | [Binding](example/binding.json) | `spinallean.blackbox.binding.v1` | Instance path to contract file and SHA-256 |
-| [Sites](example/sites.json) | `spinallean.blackbox.sites.v1` | All black boxes in the checked design, plus the caller wiring between them |
+| [Sites](example/sites.json) | `spinallean.blackbox.sites.v1` | All black boxes in the checked design, the caller wiring between them, and the names of all emitted modules |
 | [Relation](BlackBox.lean) | Lean source | The contract value and its obligations |
+
+The recipient also owns [Vocabulary.lean](Vocabulary.lean). It holds the
+definitions that give the obligations their meaning.
 
 The binding digest covers the contract digests. Each contract digest covers
 the digests of the RTL, the relation and the evidence files. Refuse an
@@ -73,6 +76,7 @@ Each site also records facts that a contract cannot change.
 | `domain.edge` | `rising` or `falling`. |
 | `domain.reset`, `domain.softReset`, `domain.enable` | `true` if the caller domain has this signal. v1 refuses a soft reset. |
 | `domain.resetKind` | `sync`, `async` or `boot` from the domain configuration, also when there is no reset signal. v1 refuses `boot`. It accepts `async` only when `reset` is `false`, as the [backend](../../backend/SEQUENTIAL.md) does. |
+| `modules` | A list for the whole design, not for one site. It holds the final `definitionName` of each component that the printer emits, with the top. Do not include black boxes or components inside them. |
 | `paths` | Wiring from box outputs to box inputs within one edge. v1 refuses a path that ends on a clock pin. |
 
 ## Contract fields
@@ -90,6 +94,32 @@ All keys are mandatory. There are no defaults.
 | `relation` | Lean `file`, `sha256`, `toolchain`, and the full names of the `contract`, its `total` theorem and its `late` theorem. |
 | `environment` | An explanation of the Lean `env` for the reader. Each entry has an `id`, its `inputs`, a `state` flag and a `text`. It closes no obligation. An empty list does not mean that `env` is true. |
 | `evidence` | Records with `claim`, `method`, `file`, `sha256` and `limits`. See [Evidence](#evidence). |
+
+### RTL dependencies
+
+A digest covers one file. The pinned files must thus not select anything
+else. The checker reads the words of each source and refuses these items.
+
+| Item | Reason |
+|---|---|
+| Each compiler directive except `` `timescale ``, `` `default_nettype ``, `` `resetall ``, `` `celldefine `` and `` `endcelldefine `` | `` `include `` reads another file. A macro or `` `ifdef `` can get its value from a tool option or an earlier file. |
+| Each system task except `$signed`, `$unsigned` and `$clog2` | `$readmemh`, `$readmemb`, `$fread` and others read a file. `$test$plusargs` reads a tool option. |
+| `bind`, `config`, `defparam`, `export`, `extern`, `import`, `include`, `interface`, `library`, `package`, `program` | They can name or change something outside the pinned files. |
+| A hierarchical name | It can read a net of the caller. |
+| An instance of a module that no pinned source defines | The tool would search for it. |
+| A source list that defines the module zero times or two times | The name would not identify the bytes. |
+
+All modules of a design share one namespace. Each definition in the sources
+of a box counts, also a helper module. Refuse a name that is in the site
+list `modules`. Refuse two boxes that define one name with different
+source files. Two boxes can share a helper only through equal file bytes.
+The build then compiles that file once.
+
+The search reads words, not the grammar. It ignores comments and strings. It
+can refuse a harmless file. It does not find a user primitive with no
+instance name if a task of the file has the same name, or if the instance
+directly follows `if (...)`. IP2 must repeat these checks with an RTL front
+end.
 
 Port order has no meaning because the printer uses named connections. Do
 not extend, truncate, slice, reorder or guess a pin.
@@ -129,7 +159,7 @@ edge. All values have two states and are read just before the edge, as in
 | Entry | Meaning | Necessary evidence |
 |---|---|---|
 | `0` | The output can depend on the input at the same edge. | None. This is the safe choice. |
-| `1` | The output does not depend on the input at the same edge. The input can act only through state, after one or more edges. | A Lean proof of `Late` for that pair. |
+| `1` | The output pin does not depend on the input at the same edge. This is true for each value of the pin, also where the relation leaves the value open. The input can act only through state, after one or more edges. | A Lean proof of `Late` for that pair. The supplier also owes `Independent`. It stays `ASSUMED`. |
 
 The entry is a causal bound. The exact delay is in the relation. A pipeline
 of three stages also uses `1` and has three stages of state. Every other
@@ -144,6 +174,30 @@ The supplier must thus check the outputs of a Moore box before an illegal
 edge too. `fullDrops` shows why. Its `full` falls only before an illegal
 edge. The safe caller then has a solution that overflows the buffer.
 
+### Independence of the witness
+
+`Late` compares two inputs with the same witness `w`. It is a fact about the
+relation only. The real box makes its choice in logic, and this logic can read
+an input. Use `q = valid ? data : ~d` as an example. Each single run obeys the
+relation of `slot`, because `w = ~d` is a legal choice at each edge. But `q` has
+a path from `d` at the same edge. If a caller connects `q` to `d`, no solution
+exists (`emptyBypass_loops`).
+
+`Independent` states the missing rule on the pins. Fix the power-on state and
+all other hidden choices of the box. The box is then a function from an input
+stream to an output stream. Take two streams that are equal before edge `n`. At
+edge `n` they can differ only in the inputs with a `0` entry for this output.
+The output pin must be equal at `n`. The same limits as for the guarantee apply:
+`env` held before `n`, and it holds at `n` if the box is not Moore.
+
+This rule compares two runs. A `Guarantee` describes one run and cannot imply
+it. Thus the report lists `independence` as assumed for each contract with a `1`
+entry. Never derive it from `late`. A supplier test must change all inputs in
+each state and compare the raw pins, also while a value is open. If the box has
+such a path, use the entry `0`. The arcs below then apply.
+
+### Cycles within one edge
+
 Reject a cycle within one edge. Build a graph from the caller wiring
 between boxes. A Moore box adds no arc. Every other box adds an arc from each
 data input, with reset and enable, to each output. The Lean `env` can read
@@ -156,6 +210,7 @@ refuse a design that has no logic loop.
 | Statement | Owner | Status in a v1 result |
 |---|---|---|
 | **Guarantee.** The real box obeys the relation while `env` holds. | Supplier of the IP | `ASSUMED`. Show it in each result. The enclosing claim is at most `CONDITIONAL`. |
+| **Independence.** The real pins obey all `1` entries, with each witness included. | Supplier of the IP | `ASSUMED`, as the guarantee. |
 | **Environment.** The caller meets the complete Lean `env` at every edge. | Caller | Always open in the checker report, also with an empty `environment` list. Lean must prove it for this instance. It is never a hypothesis of the final claim. |
 | **Total.** A start exists, each state has a legal input, and each legal input has a legal choice. | Contract author | Open until Lean checks the named theorem. |
 | **Late.** All `1` entries are correct. | Contract author | Open until Lean checks the named theorem. |
@@ -167,23 +222,41 @@ also shows that the assumed guarantee has a model for every caller input.
 ### Recipient rules for total and latency
 
 The name of a theorem is not evidence. Its file can declare a weaker
-statement, use `sorry` or add an axiom. The recipient must do these steps.
+statement, use `sorry`, add an axiom, change the notation, turn off the
+kernel or print false reports. The recipient must do these steps.
 
-1. Build the statements from the contract record. The report gives them in
-   `statements`. `total` is `Total contract`. `late` is `Moore contract` if
-   all entries are `1`. Otherwise it is one `Late` statement for each output
-   that has a `1` entry. Its relation equates all inputs that have a `0` entry.
-2. Compile the pinned relation with the pinned toolchain and no `LEAN_PATH`.
-   Use the supplied name only as the proof of the rebuilt statement.
-3. Check the axioms of the new theorem. Permit only `propext`,
-   `Classical.choice` and `Quot.sound`. Refuse `sorryAx` and all others.
-4. Compare `Contract`, `Total`, `Late`, `Moore` and `Guarantee` with the
-   recipient's own copy. v1 puts them in the relation file. A changed
-   definition can make a rebuilt statement weak.
+1. Compile the pinned relation with the pinned toolchain. Add no text to it.
+   Permit one output module. Ignore all messages.
+2. Load the compiled module as data in a second process. Do not load its
+   extensions or run its initializers. Require all of `Init`, and permit only
+   `Init` and `Std` modules.
+3. Compare each vocabulary definition and all constants below it with the
+   recipient's own compiled copy.
+4. Build each expected type as a term from the contract record. Compare it with
+   the type of the compiled theorem. Never parse a statement in the context of
+   the relation. `total` is `Total contract`. `late` is `Moore contract` if all
+   entries are `1`. Otherwise it is one `Late` statement for each output that has
+   a `1` entry. Its relation equates all inputs that have a `0` entry. The fields
+   of the two pin structures must be the `lean` names of the ports.
+5. Follow all constants below the theorem in the compiled module. Permit only the
+   axioms `propext`, `Classical.choice` and `Quot.sound`.
+6. Run `leanchecker --fresh` on the same module. It sends each declaration to the
+   kernel again, also those of `Init` and `Std`.
 
-[replay.py](../../plan/results/IP1/replay.py) shows steps 1 to 3. It refuses a
-weaker theorem, a theorem for another contract, `sorry` and a new axiom. It
-does not do step 4 and it is not an acceptance check.
+The report gives the statements in `statements` for a reader. The check does not
+use this text. [replay.py](../../plan/results/IP1/replay.py) and
+[Inspect.lean](../../plan/results/IP1/Inspect.lean) do all six steps. They check
+the relation only, so they do not accept a design.
+
+These items stay trusted.
+
+* **Elaboration.** Lean runs code from the relation during step 1, with the
+  rights of the user. This code can change the toolchain, the scripts or the
+  compiled files. The steps find a false module. They do not find a changed
+  machine. Review the pinned source first, or compile it in isolation.
+* The Lean kernel and the reader for compiled modules. `leanchecker` uses the
+  same kernel. It is not an independent checker.
+* The recipient's `Vocabulary.lean`, `Inspect.lean` and Python code.
 
 ### Evidence
 
@@ -198,7 +271,7 @@ verdict field.
 | `bounded` | A solver checked a stated number of edges. |
 | `proof` | A Lean or RTL proof exists. A later version must replay it with independently lowered bytes before the guarantee can be `PROVED`. |
 
-`claim` is `guarantee`, `total` or `late`. Environment evidence belongs to the
+`claim` is `guarantee`, `independence`, `total` or `late`. Environment evidence belongs to the
 caller, not to the contract.
 
 ## Decision table
@@ -209,6 +282,9 @@ caller, not to the contract.
 | Same module name, other source bytes | Refuse | [lockName](../../../core/src/main/scala/spinal/core/internals/Phase.scala#L3032-L3037) keeps the name. Fact 1. |
 | One module name with two implementations in one design | Refuse | Verilog has one module namespace. [PhaseVerilog](../../../core/src/main/scala/spinal/core/internals/PhaseVerilog.scala#L67-L79) prints both. Fact 1. |
 | Inline RTL, with or without a source path | Refuse | Spinal prints the text as a second definition. Fact 20. |
+| Source with `` `include ``, `$readmemh`, `$readmemb`, a macro or a helper with no definition | Refuse | [RTL dependencies](#rtl-dependencies). The digest does not cover the second file. |
+| Component with the module name of a box or of a helper | Refuse | The default `setDefinitionName` keeps the name. Other names also stay if the component comes first. Facts 23 to 25. |
+| Two boxes with one helper name and different source files | Refuse | One Verilog namespace |
 | No source bytes, a missing path, or an encrypted primitive | Refuse | [addRTLPath](../../../core/src/main/scala/spinal/core/BlackBox.scala#L126-L129) stores only a path. Facts 2 and 3. |
 | Declared ports that differ from the RTL source | Not detected here | Fact 4. IP2 needs an RTL front end for this check. |
 | A Scala body inside the `BlackBox` class | Not evidence | [The printer skips it](../../../core/src/main/scala/spinal/core/internals/PhaseVerilog.scala#L58-L60). Fact 5. |
@@ -230,7 +306,7 @@ caller, not to the contract.
 The fact numbers are the line numbers of [facts.txt](../../plan/results/IP1/facts.txt).
 The [probe](../../plan/results/IP1/BlackBoxProbe.scala) generates them from real
 elaborations. It also extracts `sites.json` from a Scala version of the
-example. See the [review record](../../plan/results/IP1/review.md).
+example. Fact 26 compares the `modules` list with the emitted text. See the [review record](../../plan/results/IP1/review.md).
 
 ## Named faults
 
@@ -243,6 +319,7 @@ example. See the [review record](../../plan/results/IP1/review.md).
 | `undischarged` | A caller that ignores `full` breaks `env` when the buffer is full. |
 | `fullDrops` | [A decoy](example/full_drops/ExtSlot.v) is correct on every legal row. The 4096-row check finds it on 480 illegal rows. `Moore` is false. |
 | `sameCycle` | The pushed word appears at the same edge. `Moore` is false. |
+| `emptyBypass` | [A decoy](example/empty_bypass/ExtSlot.v) has `q = valid ? data : ~d`. It agrees with every row of the table. Change the inputs on an empty slot. `q` then changes for 120 of 128 inputs. Lean proves that each run obeys `slot`, and refutes `Independent`. |
 | `lateReset` | Push has priority over reset. One step differs. |
 
 ## Work for IP2 and IP3
@@ -257,6 +334,8 @@ example. See the [review record](../../plan/results/IP1/review.md).
   check the field types and widths. The Python checker does not read Lean.
 * Emit the complete Lean `env` as one goal for each instance. Do not build
   it from the JSON list.
+* Write `modules` from the same graph after names are final, and compare it with
+  the emitted text. Include each module that the printer adds.
 * Apply the [recipient rules](#recipient-rules-for-total-and-latency) and
   verify the axioms before a result uses `Total` or `Late`.
 * Put `ASSUMED` guarantees in the manifest and in every report.
@@ -265,7 +344,9 @@ example. See the [review record](../../plan/results/IP1/review.md).
 ## Limits
 
 The checker compares records. It does not parse Verilog or Lean. It only
-searches the relation for imports. It cannot
+searches the relation for imports and the RTL for words. It does not see tool
+options, such as a parameter override or a library path. It does not see a
+directive in one file that affects a later file. It cannot
 prove that a relation, a text or a review is correct. A digest identifies
 bytes. It does not authenticate a person. Real timing, X and Z values,
 liveness and completion are outside v1. No contract here is approved for a

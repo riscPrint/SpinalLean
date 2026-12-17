@@ -1,6 +1,9 @@
 {
   "schema": "spinallean.blackbox.sites.v1",
   "top": "Top",
+  "modules": [
+    "Top"
+  ],
   "instances": [
     {
       "path": "Top/div",

@@ -4,11 +4,11 @@
   "instances": {
     "Top/div": {
       "contract": "example/divider.json",
-      "sha256": "81046d8b31c58ed9635af0ed705b49b674b57d1cefe9ec06d748775411baec15"
+      "sha256": "da3447bfd2408c0d7a8286711ead1c515bac470ce51d44506b5f3ff1528bbbb3"
     },
     "Top/slot": {
       "contract": "example/slot.json",
-      "sha256": "74bd4ae2e5999430a9f8972857d1764ea04e5e4663825fde55afbe90b7194233"
+      "sha256": "efd73cc916b47342b191e0baac4cbcc3da67f655b6d3e1803a7ce6c319635eab"
     }
   }
 }

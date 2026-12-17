@@ -7,6 +7,8 @@
 'SpinalLean.BlackBox.V1.slotCallerSafe' depends on axioms: [propext, Quot.sound]
 'SpinalLean.BlackBox.V1.slotRuns' does not depend on any axioms
 'SpinalLean.BlackBox.V1.slotAfterViolation' depends on axioms: [propext, Quot.sound]
+'SpinalLean.BlackBox.V1.slotBoxRun' depends on axioms: [propext, Quot.sound]
+'SpinalLean.BlackBox.V1.slotBoxIndependent' depends on axioms: [propext, Quot.sound]
 'SpinalLean.BlackBox.V1.nameOnly' depends on axioms: [propext, Quot.sound]
 'SpinalLean.BlackBox.V1.emptyRelation_fails' depends on axioms: [propext, Quot.sound]
 'SpinalLean.BlackBox.V1.closedEnvironment_fails' does not depend on any axioms
@@ -15,4 +17,7 @@
 'SpinalLean.BlackBox.V1.fullDrops_hidden' depends on axioms: [propext, Classical.choice, Quot.sound]
 'SpinalLean.BlackBox.V1.fullDrops_fails' depends on axioms: [propext, Classical.choice, Quot.sound]
 'SpinalLean.BlackBox.V1.fullDrops_overflows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.BlackBox.V1.emptyBypass_hidden' depends on axioms: [propext, Quot.sound]
+'SpinalLean.BlackBox.V1.emptyBypass_fails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.BlackBox.V1.emptyBypass_loops' depends on axioms: [propext, Quot.sound]
 'SpinalLean.BlackBox.V1.lateReset_fails' depends on axioms: [propext, Quot.sound]

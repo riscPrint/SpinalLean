@@ -49,7 +49,7 @@
   },
   "relation": {
     "file": "BlackBox.lean",
-    "sha256": "01ba6b7fb44af8cd69dd1ecd73cfd5793024bc68dc11c67a959064ae0088c9b6",
+    "sha256": "e7795bfb14a701a2b70d2ca6d09705b024a29536e7367e27966919d61172dfd5",
     "toolchain": "leanprover/lean4:v4.36.0",
     "contract": "SpinalLean.BlackBox.V1.divider",
     "total": "SpinalLean.BlackBox.V1.dividerTotal",
@@ -70,7 +70,7 @@
       "claim": "guarantee",
       "method": "simulation",
       "file": "example/tb.v",
-      "sha256": "0516e1ddad658a3ae3a6b6e34fa61aeb0e5d5aed4e115d651b421bd60d7f7f6d",
+      "sha256": "3dca6df075b0d8887a78bb53759853a4f28ceb0bf0d6899ccec018b848579f6e",
       "limits": "All 240 legal input pairs in Icarus Verilog. Two-state inputs."
     }
   ]

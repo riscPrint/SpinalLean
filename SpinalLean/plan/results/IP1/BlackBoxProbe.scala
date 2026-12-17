@@ -32,14 +32,24 @@ object BlackBoxProbe {
     addRTLPath("../proposals/blackbox/example/ExtSlot.v")
   }
 
+  class Pass(name: String, noMerge: Boolean = false, inner: Boolean = false) extends Component {
+    setDefinitionName(name, noMerge)
+    val a = in UInt (4 bits)
+    val y = out UInt (4 bits)
+    val child = if (inner) new Pass("Inner") else null
+    if (inner) { child.a := a; y := child.y } else y := a
+  }
+
   /** The caller in example/sites.json. A fault changes one part that v1 must refuse. */
   class Top(fault: String = "") extends Component {
     val a, b = in UInt (4 bits)
     val req, take = in Bool ()
     val full = out Bool ()
     val q = out Bits (4 bits)
+    val twin = if (fault == "component") new Pass("ExtDiv", noMerge = true) else null
+    if (twin != null) twin.a := a
     val div = new ExtDiv(4, if (fault == "inline") text("../proposals/blackbox/example/name_only/ExtDiv.v") else null)
-    val domain = if (Set("", "inline")(fault)) ClockDomain.current else {
+    val domain = if (Set("", "inline", "component")(fault)) ClockDomain.current else {
       val ck, rst, aux = in Bool ()
       val derived = Bool ()
       derived := (if (fault == "boxclock") div.y(0) else ck && aux)
@@ -71,6 +81,13 @@ object BlackBoxProbe {
     MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(f.toPath)).map(b => f"${b & 0xff}%02x").mkString
   private def pathOf(c: Component): String = if (c.parent == null) c.definitionName else pathOf(c.parent) + "/" + c.getName()
   private def level(high: Boolean) = quote(if (high) "high" else "low")
+
+  /** The modules that the printer emits for components. It prints nothing below a black box. */
+  def modules(c: Component): Set[String] = c match {
+    case b: BlackBox if b.isBlackBox => Set()
+    case _                           => c.children.flatMap(modules).toSet + c.definitionName
+  }
+  private def definitions(rtl: String) = "(?m)^module\\s+(\\w+)".r.findAllMatchIn(rtl).map(_.group(1)).toSet
 
   def sites(top: Component): String = {
     val boxes = mutable.ArrayBuffer[BlackBox]()
@@ -154,6 +171,7 @@ object BlackBoxProbe {
     }
     val paths = for (b <- boxes; to <- b.getOrdredNodeIo if to.isInput; from <- sources(to)) yield obj("from" -> pin(from), "to" -> pin(to))
     obj("schema" -> quote("spinallean.blackbox.sites.v1"), "top" -> quote(top.definitionName),
+      "modules" -> arr(modules(top).toSeq.sorted.map(quote)),
       "instances" -> arr(instances), "paths" -> arr(paths))
   }
 
@@ -177,6 +195,21 @@ object BlackBoxProbe {
     val a = in UInt (width bits); val y = out UInt (width bits)
     val box = new Wire(width, "Ext", setup)
     box.a := a; y := box.y
+  }
+  /** A component and a black box with one name, in either order. */
+  class Twin(boxFirst: Boolean, noMerge: Boolean) extends Component {
+    val a = in UInt (4 bits); val y, z = out UInt (4 bits)
+    def addBox() = { val box = new Wire(4, "Ext"); box.a := a; y := box.y }
+    if (boxFirst) addBox()
+    val twin = new Pass("Ext", noMerge)
+    twin.a := a; z := twin.y
+    if (!boxFirst) addBox()
+  }
+  /** Two equal components, each with a child. */
+  class Nested extends Component {
+    val a = in UInt (4 bits); val y, z = out UInt (4 bits)
+    val one, two = new Pass("Outer", inner = true)
+    one.a := a; two.a := a; y := one.y; z := two.y
   }
   class BoxLoop extends Component {
     val y = out UInt (4 bits)
@@ -301,10 +334,20 @@ object BlackBoxProbe {
     fact("soft reset domain", s"accepted=${accepted(rtl("soft")(new Top("soft")))}")
     val renamed = ujson.read(sites(config("renamed").generateVerilog(new Renamed).toplevel))
     fact("clock through a child port", s"top input=${renamed("instances")(0)("domain")("clock").str}")
+    for ((name, first, noMerge) <- Seq(("component before a black box", false, false), ("component after a black box", true, false),
+        ("component with the default setDefinitionName", true, true))) {
+      val r = rtl("twin")(new Twin(first, noMerge))
+      fact(s"equal name, $name", s"accepted=${accepted(r)} component prints module Ext=${yes(definitions(r.toOption.get)("Ext"))}")
+    }
+    val nested = config("nested").generateVerilog(new Nested)
+    val printed = definitions(text(nested.generatedSourcesPaths.head))
+    fact("modules of equal and nested components", s"graph and RTL agree=${yes(modules(nested.toplevel) == printed)} printed=${printed.toSeq.sorted.mkString(",")}")
     Files.write(new File("target/ip1/facts.txt").toPath, (out.mkString("\n") + "\n").getBytes)
 
-    for (fault <- Seq("", "inline", "boot", "soft", "async", "gated", "boxclock")) {
+    for (fault <- Seq("", "inline", "boot", "soft", "async", "gated", "boxclock", "component")) {
       val report = config("top" + fault).generateVerilog(new Top(fault))
+      val printed = definitions(text(report.generatedSourcesPaths.head))
+      require(modules(report.toplevel) == (if (fault == "inline") printed - "ExtDiv" else printed), s"$fault: $printed")
       Files.write(new File(s"target/ip1/sites$fault.json").toPath, (sites(report.toplevel) + "\n").getBytes)
     }
   }

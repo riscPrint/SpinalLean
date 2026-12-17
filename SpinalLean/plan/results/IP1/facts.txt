@@ -20,3 +20,7 @@ Lean emission with a cleared box: refused=BlackBox
 source path and inline text: accepted=yes inline printed=yes
 soft reset domain: accepted=yes
 clock through a child port: top input=board
+equal name, component before a black box: accepted=yes component prints module Ext=yes
+equal name, component after a black box: accepted=yes component prints module Ext=no
+equal name, component with the default setDefinitionName: accepted=yes component prints module Ext=yes
+modules of equal and nested components: graph and RTL agree=yes printed=Inner,Nested,Outer
