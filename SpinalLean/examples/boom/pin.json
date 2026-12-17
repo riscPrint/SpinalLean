@@ -1,0 +1,29 @@
+{
+  "schema": "spinallean.bo1.pin.v1",
+  "repository": "https://github.com/riscPrint/spinal-boom",
+  "commit": "24c1ddd6887cbe7310a72ec9b8a6468bd069519b",
+  "tree": "1698149e5172d6566eabb740176a8f7495522dc6",
+  "top": "BoomFormalTop",
+  "generator": "new boom.system.BoomFormalTop(GenFormal.resetVector) with GenFormal.params() and SpinalBoomConfig",
+  "configuration": "giga",
+  "spinalhdl": "1.15.0",
+  "scala": "2.13.14",
+  "static": [
+    {"claim": "The generator enables RVFI", "file": "src/main/scala/boom/system/GenFormal.scala", "line": 16, "text": "tile.copy(core = tile.core.copy(enableRVFI = true)),"},
+    {"claim": "One clock domain is stated, not checked, by the upstream generator", "file": "src/main/scala/boom/system/GenFormal.scala", "line": 28, "text": "config.phasesInserters += { phases => phases --= phases.filter(_.isInstanceOf[PhaseCheckCrossClock]) }"},
+    {"claim": "Retirement width equals decode width", "file": "src/main/scala/boom/common/parameters.scala", "line": 98, "text": "val retireWidth = decodeWidth"},
+    {"claim": "Synchronous active-high reset is the default", "file": "src/main/scala/boom/common/SpinalBoomConfig.scala", "line": 60, "text": "defaultConfigForClockDomains = ClockDomainConfig(resetKind = SYNC, resetActiveLevel = HIGH)"},
+    {"claim": "The tile connects the RVFI bundle explicitly", "file": "src/main/scala/boom/common/tile.scala", "line": 56, "text": "if (io.rvfi != null) io.rvfi := core.io.rvfi"},
+    {"claim": "The formal top exports the RVFI bundle explicitly", "file": "src/main/scala/boom/system/FormalTop.scala", "line": 150, "text": "io.rvfi := tile.io.rvfi"},
+    {"claim": "The formal memory never probes the data cache", "file": "src/main/scala/boom/system/FormalTop.scala", "line": 106, "text": "bus.b.valid := False"},
+    {"claim": "The formal memory accepts one A request at a time", "file": "src/main/scala/boom/system/FormalTop.scala", "line": 40, "text": "bus.a.ready := !busy && !waitE && !io.rand_stall_a"},
+    {"claim": "Order numbers count valid lanes from lane 0", "file": "src/main/scala/boom/exu/rvfi.scala", "line": 268, "text": "stamped(w).order := cnt"},
+    {"claim": "Reports leave one register after commit", "file": "src/main/scala/boom/exu/rvfi.scala", "line": 276, "text": "val out_regs = RegNext(stamped)"},
+    {"claim": "Halt is constant false", "file": "src/main/scala/boom/exu/rvfi.scala", "line": 199, "text": "r.halt  := False"},
+    {"claim": "Interrupts create no report", "file": "src/main/scala/boom/exu/rvfi.scala", "line": 252, "text": "when (io.xcpt && !io.xcpt_is_interrupt) {"},
+    {"claim": "The tracker recomputes AMO store data", "file": "src/main/scala/boom/exu/rvfi.scala", "line": 237, "text": "val wd = Mux(is_amo, amoResult(uop.mem_cmd, uop.mem_size, e.rdata, e.wdata), e.wdata)"},
+    {"claim": "A trap or xRET replaces the next PC with the redirect", "file": "src/main/scala/boom/exu/rvfi.scala", "line": 284, "text": "io.rvfi(w).pc_wdata := sext(io.flush_redirect.payload(vaddrBits - 1 downto 0))"},
+    {"claim": "Clocked Chisel reads become a registered address and an asynchronous read", "file": "src/main/scala/rocketchip/util/package.scala", "line": 108, "text": "def readSyncChisel(addr: UInt, enable: Bool = True): T = m.readAsync(RegNextWhen(addr.resize(m.addressWidth), enable))"},
+    {"claim": "Each BOOM ALU unit instantiates the Rocket ALU class", "file": "src/main/scala/boom/exu/execution-units/functional-unit.scala", "line": 167, "text": "val alu = new rocketchip.rocket.ALU()"}
+  ]
+}
