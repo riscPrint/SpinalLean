@@ -61,4 +61,15 @@ ACCOUNTED 727 entries: {'CHECKED': 622, 'OPEN': 88, 'REBUILT': 4, 'TARGET': 13}
 UNKNOWN: local proofs remain open
 ```
 
-The macOS arm64 runs used a private copy of the P5a build and a separate P5a rebuild with no Lake cache. The corrected comparison reused the freshly rebuilt imports. It rechecked both complete toolchain trees, sources and import evidence. Both runs produced the same ledger. Remove `SpinalLean/profiles/add/import/.build` after all local users finish. No approved checker input or pilot evidence changed.
+The first macOS arm64 replay started without a Lake cache. It used
+local copies of both pinned Lean archives. The installer verified their
+hashes and the full toolchain trees. The second replay reused those
+rebuilt imports and repeated the source, toolchain and evidence checks.
+Each run rejected all eight faults and returned exit 2 with the message
+above. Both ledgers matched the tracked file byte for byte.
+
+The independent reference suite used the unchanged Sail and compatibility
+sources. The regenerated reference matched the approved digest. Nanoda
+reported zero type errors and one known pretty-printer error. The Lean
+4.36 checker replayed 1,917 declarations. This checks the existing
+reference only. It grants no approval for the transport or the new roots.

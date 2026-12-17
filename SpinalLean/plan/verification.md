@@ -45,7 +45,7 @@ Use [the work rules](../WORK.md) and [processor contract](../contracts/processor
 | P5d | P5b P5u | profiles/add/openDecode/ | lean | Prove P5b for the P5u decoder for every setting of its external function. Cover the whole word mask and all four hints on both Lean versions | Fix an experimental flag or restrict the source registers |
 | P5j | P5d P5c | profiles/add/composition/ | lean | Compose the open decoder and dispatcher with one consistent parameter assignment and the pinned interpreter. Include ADD and all four hints. Prove the original specialization separately | Use different settings in decode and dispatch or drop a hint |
 | P5e | P5j | profiles/add/replay/ | lean | Replay the open reference terms independently from a clean export. Check all dependencies and exact statements. Validate the separate links to the originals without adding them to the open export | Hide an external axiom or a changed link under the correct name |
-| P5 | P5b P5c P5u P5t P5e | profiles/add/export/ | lean | Rebuild and replay a separate approved export connecting decode to dispatch. Check reference identity and all retained dependencies independently. Keep unresolved dependencies open | Substitute a handwritten addition or change the interpreter |
+| P5 | P5b P5c P5u P5t P5roots P5e | profiles/add/export/ | lean | Rebuild and replay a separate approved export connecting decode to dispatch. Check reference identity and all retained dependencies independently. Keep unresolved dependencies open | Substitute a handwritten addition or change the interpreter |
 
 The [import audit](results/P5a/review.md) found 73 external declarations
 in the generated dispatcher. P5u tests whether they can be passed as
@@ -59,7 +59,7 @@ P5t runs independently of the theorem construction. The P5a inventory
 contains 704 changed definitions, six changed theorem statements and
 17 declarations that occur on only one side. A text comparison alone
 gives no semantic result. Separate verified changes from unresolved
-changes. Register follow-up tasks for any remaining families before P5.
+changes. Use the follow-up tasks below for the remaining families.
 Keep the toolchain assumptions visible.
 
 For P5d and P5j, the starting state contains machine privilege and a
@@ -71,6 +71,53 @@ proving all their state effects. V2 owns the continuing PC and GPR
 relation. P5e must report the open terms and the specialization
 dependencies separately. An independent check of a candidate export
 does not approve a new reference pin or change the Rocket v1 checker.
+
+### Follow-up work on the Lean versions
+
+The [P5t ledger](results/P5t/review.md) records local results. The
+[assignment table](../profiles/add/transport/work.tsv) lists each
+outstanding model declaration by full name. Each family below owns
+only its own comparison and its tests. Use the P5a dumps without
+patching them. Replay terms in a fresh environment. Check a complete
+statement and both dependency lists for each member. Keep an entry
+open if a helper, library change or timeout prevents a proof. Split a
+family again after the first independent blocker. Work on an operation
+outside the ADD slice does not expand the processor claim.
+
+Start with P5tConfig, P5tEnable and P5tDecode for the four open
+syntactic dependencies of the decoder. Check whether a helper is
+needed on the whole P0 input set before expanding a new family.
+
+| ID | Needs | Write | Suite | Goal | Fault |
+|---|---|---|---|---|---|
+| P5tDecode | P5t | profiles/add/transportCases/Decode/ | lean | Relate both encdec_backwards functions on every P0 word. Preserve every field and all hint cases. Report the unrestricted comparison separately | Ignore a changed operand index in a decoder branch |
+| P5tConfig | P5t | profiles/add/transportCases/Config/ | lean | Check architecture and read_senvcfg for all privileges. Keep the sequence of CSR reads and all missing-register errors | Read a hypervisor field unconditionally |
+| P5tEnable | P5t | profiles/add/transportCases/Enable/ | lean | Compare the mutually recursive state-enable helper including the privilege-dependent masks and failure paths | Omit the hypervisor mask for a guest user |
+| P5tState | P5t | profiles/add/transportCases/State/ | lean | Compare return, landing-pad state and trigger setup on shared inputs | Discard a failing privilege test |
+| P5tCsrs | P5t | profiles/add/transportCases/Csrs/ | lean | Check CSR dispatch and field legalization on all register values | Assume mseccfg is zero |
+| P5tScalar | P5t | profiles/add/transportCases/Scalar/ | lean | Compare the generated integer steps, immediate extension and register effects | Read a source after a destination write |
+| P5tHelpers | P5t | profiles/add/transportCases/Helpers/ | lean | Relate the character equality instance and the bit and fuel helpers. Cover exhausted fuel | Assume a positive fuel count |
+| P5tExcept | P5t | profiles/add/transportCases/Except/ | lean | Relate the exception matchers through constructor or value equality. Preserve unmatched encodings | Exchange two exception constructors |
+| P5tAccess | P5t | profiles/add/transportCases/Access/ | lean | Compare access checks, atomic actions and failure paths on shared inputs | Replace an access failure with a successful no-op |
+| P5tMemory | P5t | profiles/add/transportCases/Memory/ | lean | Check memory requests, byte widths and write-address effects in order | Reverse the address and data effects |
+| P5tWalk | P5t | profiles/add/transportCases/Walk/ | lean | Relate the address walk helpers. Keep stage, permission, fault and cache update fields | Swap the two translation stages |
+| P5tInterrupt | P5t | profiles/add/transportCases/Interrupt/ | lean | Relate interrupt masks and delegation helpers including pending-bit writes | Mask a pending interrupt |
+| P5tStatus | P5t | profiles/add/transportCases/Status/ | lean | Compare status and counter field legalization including reserved fields | Treat a retained bit as zero |
+| P5tFloat | P5t | profiles/add/transportCases/Float/ | lean | Check execute_FCVT_S_BF16 and get_scalar_fp, including the missing Option equality instance | Use one rounding mode only |
+| P5tFloatVec | P5t | profiles/add/transportCases/FloatVec/ | lean | Compare lane operations and same-width or widening results with identical external inputs | Select one fixed external operation |
+| P5tWide | P5t | profiles/add/transportCases/Wide/ | lean | Check vector widening, masks and accumulator use | Truncate a widened operand |
+| P5tUnary | P5t | profiles/add/transportCases/Unary/ | lean | Check unary vector operations after aligning the generated matchers | Conflate elements of different widths |
+| P5tNarrow | P5t | profiles/add/transportCases/Narrow/ | lean | Check narrow integer vector operations and source form selection | Treat a scalar source as a vector |
+| P5tVector | P5t | profiles/add/transportCases/Vector/ | lean | Check vector integer and mask helpers under the same lane policy | Change a masked-off lane |
+| P5tOther | P5t | profiles/add/transportCases/Other/ | lean | Compare crypto and fault-only-first actions separately, including memory faults | Drop the first load fault |
+| P5roots | P5t P5j | profiles/add/transportCases/roots/ | lean | For the selected P0 computation, classify which changes affect its observable result. Require proof at both pins or keep the entry open. Include the library assumptions and specialization links | Treat an unused instruction in a sample as unreachable for all inputs |
+
+P5 must review the P5roots results. A definition outside the slice
+may remain open only with evidence that the claim does not rely on
+its equivalence. An exact proof of the same slice on both versions
+still needs a reviewed connection between the statements. It supplies
+no general model or standard library equivalence. List any unsupported
+dependency in the result and refuse the affected claim.
 
 ## Event semantics and the first conditional proof
 
