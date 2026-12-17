@@ -1,0 +1,9 @@
+{
+  "schema": "spinallean.bo1.record.v1",
+  "commit": "24c1ddd6887cbe7310a72ec9b8a6468bd069519b",
+  "top": "BoomFormalTop",
+  "result": "UNSUPPORTED",
+  "processorCoverage": [
+    {"requirement": "RV64.ADD", "report": "SpinalLean/integration/evidence/rocket-accepted.json"}
+  ]
+}
