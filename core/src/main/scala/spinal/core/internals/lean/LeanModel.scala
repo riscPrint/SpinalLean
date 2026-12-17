@@ -60,7 +60,14 @@ private object LeanNames {
   /** Identifiers with a meaning in generated text, then the Lean 4.36 keyword tokens. Generated local
     * names end in a prime, which no RTL name can contain. */
   val reserved: Set[String] = (
-    """true false Bool BitVec Inputs Outputs Node eval SpinalLean ofBool replicate
+    """declare_bitwise_int_theorems declare_bitwise_uint_theorems declare_decidable_int_quantifiers
+      |declare_decidable_uint_quantifiers declare_int_theorems declare_simp_like_tactic
+      |declare_syntax_cat declare_uint_theorems init_grind_norm
+      |register_error_explanation register_sym_dsimp register_sym_simp
+      |register_tactic_tag with_weak_namespace mk
+      |rec recOn casesOn
+      |noConfusion noConfusionType ctorIdx
+      |true false Bool BitVec Inputs Outputs Node eval SpinalLean ofBool replicate
       |Prop Sort StateRefT Type abbrev add_decl_doc assert_not_exists assert_not_imported at attribute axiom bif
       |binder_predicate break builtin_cbv_simproc builtin_cbv_simproc_decl builtin_dsimproc builtin_dsimproc_decl
       |builtin_grind_propagator builtin_initialize builtin_simproc builtin_simproc_decl by by_elab calc catch cbv_eval
