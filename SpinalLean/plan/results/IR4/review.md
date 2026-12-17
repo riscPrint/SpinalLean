@@ -114,5 +114,25 @@ exact path check failed. The fixture now uses `inner`.
 - Frames hold a file name and a class, not a file path.
 - The fixture is combinational. N5gSpec
   covers state slots and clock pins.
-- This run did not cover Scala 2.12.18 or the full backend suite. The
-  integrator runs them.
+- The full backend suite was not run on Scala 2.12.18.
+
+## Combined replay with IR5
+
+The input was `git archive` of `910c4eb84` with the IR4 and IR5 changes
+applied. Its Git tree is `28f95feee1de4462cdf2946f8351352feac9aea5`. It
+differs from `910c4eb84` only in ProvenanceSpec, NamesSpec, LeanModel and
+the two review records. The focused set is ProvenanceSpec (3), NamesSpec
+(6), ArtifactSpec (7) and N5gSpec (6).
+
+| Build | Suites | Passed | Failed | Pending |
+|---|---|---:|---:|---:|
+| SpinalHDL 1.15.0, Scala 2.13.14 | focused | 22 | 0 | 0 |
+| This fork, Scala 2.13.14 | focused | 22 | 0 | 0 |
+| SpinalHDL 1.15.0, Scala 2.13.14 | full backend, 25 suites | 187 | 0 | 0 |
+| This fork, Scala 2.13.14 | full backend, 25 suites | 187 | 0 | 0 |
+| SpinalHDL 1.15.0, Scala 2.12.18 | focused | 22 | 0 | 0 |
+| This fork, Scala 2.12.18 | focused | 22 | 0 | 0 |
+
+The emitter fault above was replayed on the combined input with the
+release build. It failed one of 22 tests, the first ProvenanceSpec test,
+with the same two pins and `Pair` line 34 in place of 35.
