@@ -1,0 +1,13 @@
+'SpinalLean.BlackBox.V1.discharge' does not depend on any axioms
+'SpinalLean.BlackBox.V1.dividerTotal' depends on axioms: [propext, Quot.sound]
+'SpinalLean.BlackBox.V1.divCallerSafe' depends on axioms: [propext, Quot.sound]
+'SpinalLean.BlackBox.V1.slotTotal' does not depend on any axioms
+'SpinalLean.BlackBox.V1.slotLate' does not depend on any axioms
+'SpinalLean.BlackBox.V1.slotCallerSafe' depends on axioms: [propext, Quot.sound]
+'SpinalLean.BlackBox.V1.slotRuns' does not depend on any axioms
+'SpinalLean.BlackBox.V1.nameOnly' depends on axioms: [propext, Quot.sound]
+'SpinalLean.BlackBox.V1.emptyRelation_fails' depends on axioms: [propext, Quot.sound]
+'SpinalLean.BlackBox.V1.closedEnvironment_fails' does not depend on any axioms
+'SpinalLean.BlackBox.V1.undischarged' does not depend on any axioms
+'SpinalLean.BlackBox.V1.sameCycle_fails' depends on axioms: [propext, Quot.sound]
+'SpinalLean.BlackBox.V1.lateReset_fails' depends on axioms: [propext, Quot.sound]

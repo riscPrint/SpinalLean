@@ -1,0 +1,118 @@
+{
+  "schema": "spinallean.blackbox.v1",
+  "name": "one-entry buffer, 4 bits",
+  "implementation": {
+    "module": "ExtSlot",
+    "language": "verilog",
+    "parameters": {},
+    "sources": [
+      {
+        "file": "example/ExtSlot.v",
+        "sha256": "feaa7c21bd5f62a880db4c3e598ad6e77ad32e66335d9474f35dfee44fb5f7fe"
+      }
+    ]
+  },
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "in",
+      "type": "Bool",
+      "width": 1,
+      "lean": null
+    },
+    {
+      "name": "rst",
+      "direction": "in",
+      "type": "Bool",
+      "width": 1,
+      "lean": "rst"
+    },
+    {
+      "name": "push",
+      "direction": "in",
+      "type": "Bool",
+      "width": 1,
+      "lean": "push"
+    },
+    {
+      "name": "pop",
+      "direction": "in",
+      "type": "Bool",
+      "width": 1,
+      "lean": "pop"
+    },
+    {
+      "name": "d",
+      "direction": "in",
+      "type": "Bits",
+      "width": 4,
+      "lean": "d"
+    },
+    {
+      "name": "full",
+      "direction": "out",
+      "type": "Bool",
+      "width": 1,
+      "lean": "full"
+    },
+    {
+      "name": "q",
+      "direction": "out",
+      "type": "Bits",
+      "width": 4,
+      "lean": "q"
+    }
+  ],
+  "clocking": {
+    "clock": "clk",
+    "edge": "rising",
+    "reset": {
+      "port": "rst",
+      "kind": "sync",
+      "active": "high"
+    },
+    "enable": null
+  },
+  "latency": {
+    "full": {
+      "rst": 1,
+      "push": 1,
+      "pop": 1,
+      "d": 1
+    },
+    "q": {
+      "rst": 1,
+      "push": 1,
+      "pop": 1,
+      "d": 1
+    }
+  },
+  "relation": {
+    "file": "BlackBox.lean",
+    "sha256": "ede727fbbe73867aad0704af7ede56024da65e367562b6dc353323fb10071e5c",
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "contract": "SpinalLean.BlackBox.V1.slot",
+    "total": "SpinalLean.BlackBox.V1.slotTotal",
+    "late": "SpinalLean.BlackBox.V1.slotLate"
+  },
+  "environment": [
+    {
+      "id": "no-overflow",
+      "inputs": [
+        "rst",
+        "push"
+      ],
+      "state": true,
+      "text": "rst is active, or push is low while the state is full"
+    }
+  ],
+  "evidence": [
+    {
+      "claim": "guarantee",
+      "method": "simulation",
+      "file": "example/tb.v",
+      "sha256": "7c5db682746b0a553c6d7bccf69a6501a8621e66f1b76d0f3443d9a46c45adf3",
+      "limits": "All 3584 legal rows of one edge in Icarus Verilog. Two-state values. No sequence of edges."
+    }
+  ]
+}

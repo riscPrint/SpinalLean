@@ -1,0 +1,14 @@
+{
+  "schema": "spinallean.blackbox.binding.v1",
+  "top": "Top",
+  "instances": {
+    "Top/div": {
+      "contract": "example/divider.json",
+      "sha256": "f10d1f32c2ef4cab5c8c4dbd5e091cbb88c5ba1e5abd06582695f8aa09dffc31"
+    },
+    "Top/slot": {
+      "contract": "example/slot.json",
+      "sha256": "ba627f56338543203f1e6a91eec14bd56f2d28a7e03d43223522168647330c2c"
+    }
+  }
+}

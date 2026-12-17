@@ -1,0 +1,313 @@
+"""Check the structure of black box contracts v1 against an instance list.
+
+This command never proves a guarantee. It always reports `accepted: false`.
+"""
+import argparse
+import hashlib
+import json
+import re
+from pathlib import Path, PurePosixPath
+
+from SpinalLean.rvfi.check import unique
+
+CONTRACT = "spinallean.blackbox.v1"
+BINDING = "spinallean.blackbox.binding.v1"
+SITES = "spinallean.blackbox.sites.v1"
+TYPES = ("Bool", "Bits", "UInt", "SInt")
+CLAIMS = ("guarantee", "total", "late")
+METHODS = ("review", "simulation", "bounded", "proof")
+PARAMETERS = {"int": int, "bool": bool, "string": str}
+
+
+def need(value, message):
+    if not value:
+        raise ValueError(message)
+
+
+def same(a, b):
+    """Compare as JSON. Python treats 1, 1.0 and True as equal."""
+    return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
+
+
+def record(value, keys, where):
+    need(isinstance(value, dict) and value.keys() == set(keys.split()), f"{where}: expected exactly the keys {keys}")
+    return value
+
+
+def items(value, where):
+    need(isinstance(value, list), f"{where}: expected an array")
+    return value
+
+
+def text(value, where):
+    need(isinstance(value, str) and value.strip(), f"{where}: expected nonblank text")
+    return value
+
+
+def sha(value, where):
+    need(isinstance(value, str) and re.fullmatch("[0-9a-f]{64}", value), f"{where}: expected a SHA-256")
+    return value
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def parse(data):
+    return json.loads(data, object_pairs_hook=unique)
+
+
+def pinned(files, name, expected, where):
+    """Return the bytes of a relative file after its digest matches."""
+    text(name, where)
+    path = PurePosixPath(name)
+    need(not path.is_absolute() and ".." not in path.parts and "\\" not in name, f"{where}: {name} is not a plain relative path")
+    data = files(name)
+    need(digest(data) == sha(expected, where), f"{where}: {name} differs from its SHA-256")
+    return data
+
+
+def ports(value, keys, where):
+    result = {}
+    for p in items(value, f"{where} ports"):
+        record(p, keys, f"{where} port")
+        name = text(p["name"], f"{where} port")
+        need(name not in result, f"{where}: duplicate port {name}")
+        need(p["direction"] in ("in", "out"), f"{where} port {name}: direction must be in or out")
+        need(p["type"] in TYPES, f"{where} port {name}: unsupported type")
+        need(type(p["width"]) is int and p["width"] > 0, f"{where} port {name}: width must be a positive integer")
+        need(p["type"] != "Bool" or p["width"] == 1, f"{where} port {name}: Bool has width 1")
+        result[name] = p
+    need(any(p["direction"] == "out" for p in result.values()), f"{where}: no output port")
+    return result
+
+
+def parameters(value, where):
+    need(isinstance(value, dict), f"{where}: expected a parameter object")
+    for name, p in value.items():
+        text(name, where)
+        record(p, "type value", f"{where} parameter {name}")
+        need(isinstance(p["type"], str) and type(p["value"]) is PARAMETERS.get(p["type"]),
+             f"{where} parameter {name}: only an exact int, bool or string has a meaning")
+    return value
+
+
+def clocking(value, pins, where):
+    """Check the v1 clock subset. Null means that the box holds no state."""
+    if value is None:
+        return []
+    record(value, "clock edge reset enable", f"{where} clocking")
+    need(value["edge"] == "rising", f"{where}: v1 supports only a rising edge")
+    used = [value["clock"]]
+    for control, keys in (("reset", "port kind active"), ("enable", "port active")):
+        c = value[control]
+        if c is not None:
+            record(c, keys, f"{where} {control}")
+            need(c["active"] in ("high", "low"), f"{where} {control}: active must be high or low")
+            used.append(c["port"])
+    need(value["reset"] is None or value["reset"]["kind"] == "sync", f"{where}: v1 supports only a synchronous reset")
+    for name in used:
+        need(isinstance(name, str) and name in pins and pins[name]["direction"] == "in" and pins[name]["type"] == "Bool",
+             f"{where}: control {name} must be a Bool input")
+    need(len(set(used)) == len(used), f"{where}: one pin has two control roles")
+    return used
+
+
+def contract(data, files):
+    c = record(parse(data), "schema name implementation ports clocking latency relation environment evidence", "contract")
+    need(c["schema"] == CONTRACT, "unexpected contract schema")
+    where = text(c["name"], "contract name")
+
+    impl = record(c["implementation"], "module language parameters sources", f"{where} implementation")
+    text(impl["module"], f"{where} module")
+    need(impl["language"] == "verilog", f"{where}: v1 supports only Verilog sources")
+    parameters(impl["parameters"], where)
+    need(items(impl["sources"], f"{where} sources"), f"{where}: a module name without source bytes identifies no implementation")
+    for s in impl["sources"]:
+        record(s, "file sha256", f"{where} source")
+        pinned(files, s["file"], s["sha256"], f"{where} source")
+
+    pins = ports(c["ports"], "name direction type width lean", where)
+    controls = clocking(c["clocking"], pins, where)
+    clock = controls[0] if controls else None
+    data_in = [n for n, p in pins.items() if p["direction"] == "in" and n != clock]
+    out = [n for n, p in pins.items() if p["direction"] == "out"]
+    fields = set()
+    for name, p in pins.items():
+        if name == clock:
+            need(p["lean"] is None, f"{where}: the clock has no value in the relation")
+            continue
+        field = (p["direction"], text(p["lean"], f"{where} port {name} lean"))
+        need(field not in fields, f"{where}: two ports use the Lean field {p['lean']}")
+        fields.add(field)
+
+    latency = c["latency"]
+    need(isinstance(latency, dict) and latency.keys() == set(out)
+         and all(isinstance(r, dict) and r.keys() == set(data_in) for r in latency.values()),
+         f"{where}: latency needs each output and each input except the clock")
+    entries = [v for row in latency.values() for v in row.values()]
+    need(all(type(v) is int and v in (0, 1) for v in entries), f"{where}: latency must be the integer 0 or 1")
+    need(clock or 1 not in entries, f"{where}: latency 1 needs a clock")
+
+    rel = record(c["relation"], "file sha256 toolchain contract total late", f"{where} relation")
+    pinned(files, rel["file"], rel["sha256"], f"{where} relation")
+    for key in ("toolchain", "contract", "total"):
+        text(rel[key], f"{where} relation {key}")
+    if 1 in entries:
+        text(rel["late"], f"{where} latency 1 needs a Lean theorem")
+    else:
+        need(rel["late"] is None, f"{where}: no latency 1 entry for the late theorem")
+
+    ids = set()
+    for a in items(c["environment"], f"{where} environment"):
+        record(a, "id inputs state text", f"{where} environment")
+        name = text(a["id"], f"{where} environment id")
+        need(name not in ids, f"{where}: duplicate environment condition {name}")
+        ids.add(name)
+        text(a["text"], f"{where} environment {name}")
+        need(items(a["inputs"], f"{where} environment {name}"), f"{where} environment {name}: name at least one input")
+        for port in a["inputs"]:
+            need(port not in out, f"{where} environment {name}: {port} is an output. State it in the guarantee.")
+            need(port in data_in, f"{where} environment {name}: {port} is not a data input")
+        need(type(a["state"]) is bool and (clock or not a["state"]), f"{where} environment {name}: only a clocked box has state")
+
+    for e in items(c["evidence"], f"{where} evidence"):
+        record(e, "claim method file sha256 limits", f"{where} evidence")
+        need(e["claim"] in CLAIMS and e["method"] in METHODS, f"{where} evidence: unknown claim or method")
+        text(e["limits"], f"{where} evidence limits")
+        pinned(files, e["file"], e["sha256"], f"{where} evidence")
+    return c, pins
+
+
+def site(s, c, pins, where):
+    """Compare one elaborated instance with its contract. Nothing is inferred."""
+    need(s["blackBox"] is True, f"{where}: the instance is not emitted as a black box")
+    impl = c["implementation"]
+    need(s["module"] == impl["module"], f"{where}: module {s['module']} differs from the contract")
+    need(same(parameters(s["parameters"], where), impl["parameters"]), f"{where}: parameters differ from the contract")
+    need(same(s["sources"], [x["sha256"] for x in impl["sources"]]), f"{where}: implementation sources differ from the contract")
+    actual = ports(s["ports"], "name direction type width", where)
+    need(actual.keys() == pins.keys(), f"{where}: port names differ from the contract")
+    for name, p in pins.items():
+        for key in ("direction", "type", "width"):
+            need(same(actual[name][key], p[key]), f"{where} port {name}: {key} differs from the contract")
+
+    domain = s["domain"]
+    if c["clocking"] is None:
+        need(s["clocking"] is None and domain is None, f"{where}: the contract has no clock")
+        return False
+    need(same(s["clocking"], c["clocking"]), f"{where}: clock, reset or enable wiring differs from the contract")
+    record(domain, "clock edge reset enable", f"{where} domain")
+    text(domain["clock"], f"{where} domain clock")
+    need(domain["edge"] == c["clocking"]["edge"], f"{where}: the caller domain uses another edge")
+    need(domain["reset"] in (None, "sync"), f"{where}: v1 supports only a synchronous caller reset")
+    need(type(domain["enable"]) is bool, f"{where} domain enable: expected true or false")
+    need(c["clocking"]["reset"] is None or domain["reset"], f"{where}: the caller domain has no reset")
+    need(domain["enable"] == (c["clocking"]["enable"] is not None), f"{where}: the box must use the caller clock enable")
+    return domain["reset"] is not None and c["clocking"]["reset"] is None
+
+
+def check_loops(paths, bound):
+    """Reject a cycle within one edge.
+
+    Join caller wiring with latency 0 entries. Unless a box is Moore, its outputs
+    also wait for its environment. Meeting that environment with those outputs
+    would be a circular argument, even without a loop in the logic.
+    """
+    edges = {}
+    for path, (c, _) in bound.items():
+        moore = all(v == 1 for row in c["latency"].values() for v in row.values())
+        needed = set() if moore else {port for a in c["environment"] for port in a["inputs"]}
+        for output, row in c["latency"].items():
+            for port, latency in row.items():
+                if latency == 0 or port in needed:
+                    edges.setdefault((path, port), set()).add((path, output))
+    for p in items(paths, "paths"):
+        record(p, "from to", "path")
+        ends = []
+        for key, direction in (("from", "out"), ("to", "in")):
+            end = p[key]
+            need(isinstance(end, list) and len(end) == 2 and all(isinstance(x, str) for x in end)
+                 and end[0] in bound and end[1] in bound[end[0]][1]
+                 and bound[end[0]][1][end[1]]["direction"] == direction, f"path {key}: unknown box {direction} pin {end}")
+            ends.append(tuple(end))
+        edges.setdefault(ends[0], set()).add(ends[1])
+    done, active = set(), []
+
+    def visit(node):
+        if node in active:
+            raise ValueError("same-edge cycle through " + " ".join("/".join(n) for n in active[active.index(node):]))
+        if node not in done:
+            active.append(node)
+            for following in sorted(edges.get(node, ())):
+                visit(following)
+            active.pop()
+            done.add(node)
+
+    for node in sorted(edges):
+        visit(node)
+
+
+def check(binding_bytes, sites_bytes, files, *, top, binding_sha256):
+    """`files` maps a relative name to bytes. The caller reviews the binding digest."""
+    text(top, "reviewed top")
+    need(digest(binding_bytes) == binding_sha256, "binding differs from reviewed SHA-256")
+    binding = record(parse(binding_bytes), "schema top instances", "binding")
+    need(binding["schema"] == BINDING and binding["top"] == top, "unexpected binding schema or top")
+    sites = record(parse(sites_bytes), "schema top instances paths", "sites")
+    need(sites["schema"] == SITES and sites["top"] == top, "unexpected site schema or top")
+    need(isinstance(binding["instances"], dict), "binding: expected an instance object")
+
+    found = {}
+    for s in items(sites["instances"], "sites"):
+        record(s, "path module blackBox parameters sources ports clocking domain", "site")
+        need(text(s["path"], "site path") not in found, f"duplicate site {s['path']}")
+        found[s["path"]] = s
+    need(found, "the design has no black box")
+    for path in found:
+        need(path in binding["instances"], f"unbound black box {path} ({found[path]['module']})")
+    for path in binding["instances"]:
+        need(path in found, f"binding for {path} matches no black box")
+
+    bound, modules, report = {}, {}, []
+    for path, pin in binding["instances"].items():
+        record(pin, "contract sha256", f"binding {path}")
+        c, pins = contract(pinned(files, pin["contract"], pin["sha256"], f"binding {path}"), files)
+        ignores_reset = site(found[path], c, pins, path)
+        bound[path] = (c, pins)
+        # Verilog has one global module namespace.
+        sources = found[path]["sources"]
+        need(modules.setdefault(found[path]["module"], sources) == sources,
+             f"{path}: module {found[path]['module']} has two implementations in this design")
+        report.append({
+            "path": path, "contract": c["name"], "contractSha256": pin["sha256"],
+            "assumed": ["guarantee"],
+            "open": ["total"] + (["late"] if c["relation"]["late"] else [])
+            + ["environment:" + a["id"] for a in c["environment"]],
+            "ignoresDomainReset": ignores_reset,
+            "recordedEvidence": [{k: e[k] for k in ("claim", "method", "limits")} for e in c["evidence"]]})
+    clocks = {found[path]["domain"]["clock"] for path in bound if found[path]["domain"]}
+    need(len(clocks) <= 1, f"v1 supports one caller clock, found {sorted(clocks)}")
+    check_loops(sites["paths"], bound)
+    return {"status": "STRUCTURE_ONLY", "accepted": False, "schema": CONTRACT, "top": top,
+            "bindingSha256": binding_sha256, "sitesSha256": digest(sites_bytes), "instances": report}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--top", required=True)
+    parser.add_argument("--binding-sha256", required=True)
+    parser.add_argument("--binding", type=Path, required=True)
+    parser.add_argument("--sites", type=Path, required=True)
+    parser.add_argument("--root", type=Path, required=True, help="directory for the files that a contract names")
+    args = parser.parse_args()
+    try:
+        report = check(args.binding.read_bytes(), args.sites.read_bytes(), lambda name: (args.root / name).read_bytes(),
+                       top=args.top, binding_sha256=args.binding_sha256)
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
+    print(json.dumps(report, indent=1))
+
+
+if __name__ == "__main__":
+    main()
