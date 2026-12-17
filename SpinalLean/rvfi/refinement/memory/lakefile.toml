@@ -1,0 +1,11 @@
+name = "LoadMemory"
+version = "0.1.0"
+defaultTargets = ["LoadMemory"]
+
+[[require]]
+name = "AddInterface"
+path = "../interface"
+
+[[lean_lib]]
+name = "LoadMemory"
+globs = ["LoadMemory", "LoadMemory.+"]
