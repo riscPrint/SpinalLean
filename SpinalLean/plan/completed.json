@@ -190,5 +190,13 @@
   "N5s": {
     "commit": "1de215802006d4233ce9a1da7fbfa42663f9e217",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "N3a": {
+    "commit": "f1c9bf8464a148f2b5cd6e64e7dc316ec03c5e4b",
+    "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "N5g": {
+    "commit": "abfddb8c70e0931c77b65818316d3521d6e7f029",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }

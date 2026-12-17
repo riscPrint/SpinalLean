@@ -119,3 +119,5 @@ the sharing key. The tied-clock test failed with
 `snapshot lost a port identity`. With the complete list both child pins
 and the top pin occurred exactly once. All six N5g tests passed on both
 Scala versions and both build axes.
+
+The [integration replay](../N3a/review.md#integration-replay) covers the complete clock list, both historical comparisons and the Rocket fixture.

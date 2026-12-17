@@ -95,3 +95,19 @@ before naming can leave old v1 files. Their presence cannot establish
 success for a new run. Use a fresh directory per run. Reusing the same
 paths for a later success replaces the files referenced by the old report.
 Native v2 publication is separate.
+
+## Integration replay
+
+The [combined tests](../IR3/review.md#combined-replay) ran on
+`f1c9bf8464a148f2b5cd6e64e7dc316ec03c5e4b`. Each build passed all
+178 tests. On Scala 2.13.14 and 2.12.18 the historical comparison
+matched all 79 v1 manifests and checked 40 failed regenerations per
+version. Use the command above with that revision in place of HEAD.
+
+The [Rocket replay](../../../integration/README.md) used the explicit
+v1 attachment and the previously rebuilt reference. The model, RTL and
+manifest matched the baseline byte for byte. The offline checker proved
+all seven obligations on the fixed ADD and ADDW cases. It rejected the
+zero-extension fault. Both reports matched the repository evidence.
+The proof SHA-256 was
+`8a7f465473d5e2cf369e990ad6df6a0169364e8a9c010f099bd697b3a5c93e87`.
