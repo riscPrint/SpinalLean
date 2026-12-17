@@ -33,7 +33,7 @@ The first refusal (**E**) is `spinal.core.Mem` in `BoomFormalTop/tile/frontend/b
 |---|---|---|
 | `Mem`, `MemReadAsync`, `MemWrite` | 63, 130, 64 | `mem.scala:16` |
 | `AssertStatement` | 332 | Added by the BOOM assertion phase in `SpinalBoomConfig.scala` |
-| Don't-care values: `poison literal`, `BoolPoison`, `EnumPoison` | 134, 71, 5 | `tage.scala:229` |
+| Don't-care values: `poison literal`, `BoolPoison`, `EnumPoison` | 134, 71, 5 | `tage.scala:229`, `tage.scala:228`, `dcache.scala:85` |
 | Enumerations: signals, literals, `Equal`, mux, two casts | 67, 31, 35, 2, 3, 2 | `Bus.scala:235` |
 | `combinational feedback` between whole signals | 28 | `frontend.scala:394` |
 | `clock used as data` | 6 | See [clocks](#clocks) |
@@ -44,6 +44,8 @@ Do not use these counts as netlist sizes. The emitter merges refusals with the s
 ## Clocks
 
 All 95,621 registers, 175 memory write ports and 1,183 assertions use one domain (**N**). The clock is the top input `clk` on its rising edge. The reset is the top input `reset`, synchronous and active high. There is no clock enable, soft reset or power-on value. 372 input ports, including the top, carry the clock, and no logic reads it.
+
+The same statement does not hold for the reset. BOOM logic also reads `reset` as data through `ClockDomain.current.isResetActive`. Examples at the pin are `CSR.scala:1435` and `lsu.scala:1916`. These assignments set registers that can have no reset value in the netlist count. The survey does not count these reads.
 
 The emitter still reports `clock used as data` six times (**E**). This is a limit of the emitter, not a BOOM clock defect. [Clocking](../../../core/src/main/scala/spinal/core/internals/lean/Clocking.scala) finds clock ports from registers only. Six `ALUUnit` instances each have one clocked assertion and no register at or below them (**N**, `clockedWithoutRegister`). Their six parents are the six refusal locations. The emitter then reads the port connection as data. Support for assertions must also find these clock ports. The source location on these refusals is the survey driver, because the compiler creates the connection.
 
@@ -106,6 +108,8 @@ python3 -B SpinalLean/examples/boom/bo1.py
 python3 -B SpinalLean/examples/boom/bo1.py SpinalLean/examples/boom/fault.json   # must fail
 ```
 
+The full replay and the `cmp` are the authoritative check of evidence.json. The offline commands check the pin, the structure and the claim rule. They do not validate all counts or mappings. For example, they accept a changed register count, a removed memory or two exchanged RVFI ports of equal width.
+
 An emitter change can change the refusals, the manifest hash and `emitterTree`. Compare those fields first.
 
 ## Limits
@@ -113,5 +117,5 @@ An emitter change can change the refusals, the manifest hash and `emitterTree`. 
 - The record covers one configuration, one top and the released SpinalHDL build. It does not cover the source build.
 - `BoomFormalTop` restricts the environment (**S**). Its memory accepts one A request at a time and never probes the data cache. A claim for a general memory system needs another top.
 - The pinned BOOM replaces the SpinalHDL `ComponentEmitter` class to print faster. The refusal occurs before printing, so BO1 does not exercise that class.
-- The netlist has 95,621 registers, and 1,329 have a reset value (**N**). An initial relation must cover the other registers.
+- The netlist has 95,621 registers, and 1,329 have a reset value (**N**). This count does not define the reset state, because logic also [reads the reset](#clocks). An initial relation must cover the other registers and those assignments.
 - BO1 ran no program. It shows no retirement, progress or correct RVFI value.

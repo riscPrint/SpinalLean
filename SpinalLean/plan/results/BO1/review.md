@@ -1,6 +1,6 @@
 # BO1 review record
 
-Base `5d2cc4c9287dd4a02920831bb7891597beb7014e` on branch `t3/spinallean-bo1-implementation`. Independent review is open.
+Base `5d2cc4c9287dd4a02920831bb7891597beb7014e` on branch `t3/spinallean-bo1-implementation`. Independent review accepted commit `123999ce4`. See [integration](#integration).
 
 ## Goal and fault
 
@@ -59,3 +59,17 @@ fault.json differs from record.json only in the coverage claim. A second test re
 ## Limits
 
 This is the spec suite. No program, simulation, RTL comparison, Lean build or proof was run. The source axis, other BOOM configurations and other tops were not surveyed. RVFI fidelity was not tested. `bo1.py` accepts no processor coverage at all. A future processor report needs its own approved contract and checker. The integrator owns the full suites, the registry and the trackers.
+
+## Integration
+
+An independent Claude Opus 5.5 reviewer accepted the exact commit `123999ce4`. The reviewer reported a full clean run that matched the stored evidence byte for byte. All eight tests passed and the named fault failed for the stated reason.
+
+The integrator merged it as `46ff5a2535a6e59910487c427f3c0a0fd75342b6`. The integrator did not repeat the full run. The emitter tree, backend, binding validator, contracts and Rocket evidence in the merge are identical to the replayed inputs. On the combined tree the integrator repeated the eight tests, the accepted record, the named fault, the 16 source lines, smoke, scope, whitespace and planner checks. All passed.
+
+The integrator checked three corrections against the pinned source and the stored evidence, and added them to the record.
+
+- BOOM logic also reads the reset as data. The count of reset values does not define the reset state.
+- The full replay and the byte comparison are authoritative. The offline check accepted a changed register count, a removed memory, changed refusal counts, two exchanged RVFI ports and two exchanged lanes.
+- The first `BoolPoison` is at `tage.scala:228`. The first poison literal is at `tage.scala:229`.
+
+The accepted claim is the inventory of one configuration. It gives no processor, RVFI or coverage credit.

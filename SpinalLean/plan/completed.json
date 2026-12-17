@@ -210,5 +210,9 @@
   "V9": {
     "commit": "3d519449e7060f70a305f971ce0e2058f5fb6bc8",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "BO1": {
+    "commit": "46ff5a2535a6e59910487c427f3c0a0fd75342b6",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }
