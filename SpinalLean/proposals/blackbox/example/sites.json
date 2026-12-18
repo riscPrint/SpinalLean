@@ -1,0 +1,140 @@
+{
+  "schema": "spinallean.blackbox.sites.v1",
+  "top": "Top",
+  "modules": [
+    "Top"
+  ],
+  "instances": [
+    {
+      "path": "Top/div",
+      "module": "ExtDiv",
+      "blackBox": true,
+      "inline": false,
+      "parameters": {
+        "WIDTH": {
+          "type": "int",
+          "value": 4
+        }
+      },
+      "sources": [
+        "865dc03bb10f40bac21718bb56bf0a8d4b9be4278899845bf4189b23506404da"
+      ],
+      "ports": [
+        {
+          "name": "a",
+          "direction": "in",
+          "type": "UInt",
+          "width": 4
+        },
+        {
+          "name": "b",
+          "direction": "in",
+          "type": "UInt",
+          "width": 4
+        },
+        {
+          "name": "y",
+          "direction": "out",
+          "type": "UInt",
+          "width": 4
+        }
+      ],
+      "clocking": null,
+      "domain": null
+    },
+    {
+      "path": "Top/slot",
+      "module": "ExtSlot",
+      "blackBox": true,
+      "inline": false,
+      "parameters": {},
+      "sources": [
+        "feaa7c21bd5f62a880db4c3e598ad6e77ad32e66335d9474f35dfee44fb5f7fe"
+      ],
+      "ports": [
+        {
+          "name": "clk",
+          "direction": "in",
+          "type": "Bool",
+          "width": 1
+        },
+        {
+          "name": "rst",
+          "direction": "in",
+          "type": "Bool",
+          "width": 1
+        },
+        {
+          "name": "push",
+          "direction": "in",
+          "type": "Bool",
+          "width": 1
+        },
+        {
+          "name": "pop",
+          "direction": "in",
+          "type": "Bool",
+          "width": 1
+        },
+        {
+          "name": "d",
+          "direction": "in",
+          "type": "Bits",
+          "width": 4
+        },
+        {
+          "name": "full",
+          "direction": "out",
+          "type": "Bool",
+          "width": 1
+        },
+        {
+          "name": "q",
+          "direction": "out",
+          "type": "Bits",
+          "width": 4
+        }
+      ],
+      "clocking": {
+        "clock": "clk",
+        "edge": "rising",
+        "reset": {
+          "port": "rst",
+          "kind": "sync",
+          "active": "high"
+        },
+        "enable": null
+      },
+      "domain": {
+        "clock": "clk",
+        "edge": "rising",
+        "reset": true,
+        "resetKind": "sync",
+        "softReset": false,
+        "enable": false
+      }
+    }
+  ],
+  "paths": [
+    {
+      "from": [
+        "Top/slot",
+        "full"
+      ],
+      "to": [
+        "Top/slot",
+        "push"
+      ]
+    },
+    {
+      "from": [
+        "Top/div",
+        "y"
+      ],
+      "to": [
+        "Top/slot",
+        "d"
+      ]
+    }
+  ]
+}

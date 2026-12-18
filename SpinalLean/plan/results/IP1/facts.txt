@@ -1,0 +1,26 @@
+two layouts with one module name: accepted=yes definitions=2
+no implementation: accepted=yes definitions=0
+missing source path: accepted=yes
+inline ports with another width: accepted=yes
+body of a black box: printed=no
+body after clearBlackBox: printed=yes
+loop through a black box: accepted=yes
+loop through a component: accepted=no diagnostic=yes
+sync and async domains: same reset pin wiring=yes
+falling edge domain: accepted=yes
+active-low pin on an active-high domain: inverted=yes
+domain reset without a mapping: accepted=yes
+domain enable without a mapping: accepted=no diagnostic=yes
+domain enable with a manual clock wire: accepted=yes
+crossing from an untagged output: accepted=yes
+crossing after setIoCd: accepted=no diagnostic=yes
+parameters: 5 1'b1 "x" WIDTH+1
+Lean emission with a box: refused=BlackBox,undriven signal
+Lean emission with a cleared box: refused=BlackBox
+source path and inline text: accepted=yes inline printed=yes
+soft reset domain: accepted=yes
+clock through a child port: top input=board
+equal name, component before a black box: accepted=yes component prints module Ext=yes
+equal name, component after a black box: accepted=yes component prints module Ext=no
+equal name, component with the default setDefinitionName: accepted=yes component prints module Ext=yes
+modules of equal and nested components: graph and RTL agree=yes printed=Inner,Nested,Outer

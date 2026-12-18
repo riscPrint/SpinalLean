@@ -1,0 +1,77 @@
+{
+  "schema": "spinallean.blackbox.v1",
+  "name": "unsigned divider, WIDTH 4",
+  "implementation": {
+    "module": "ExtDiv",
+    "language": "verilog",
+    "parameters": {
+      "WIDTH": {
+        "type": "int",
+        "value": 4
+      }
+    },
+    "sources": [
+      {
+        "file": "example/ExtDiv.v",
+        "sha256": "865dc03bb10f40bac21718bb56bf0a8d4b9be4278899845bf4189b23506404da"
+      }
+    ]
+  },
+  "ports": [
+    {
+      "name": "a",
+      "direction": "in",
+      "type": "UInt",
+      "width": 4,
+      "lean": "a"
+    },
+    {
+      "name": "b",
+      "direction": "in",
+      "type": "UInt",
+      "width": 4,
+      "lean": "b"
+    },
+    {
+      "name": "y",
+      "direction": "out",
+      "type": "UInt",
+      "width": 4,
+      "lean": "y"
+    }
+  ],
+  "clocking": null,
+  "latency": {
+    "y": {
+      "a": 0,
+      "b": 0
+    }
+  },
+  "relation": {
+    "file": "BlackBox.lean",
+    "sha256": "e7795bfb14a701a2b70d2ca6d09705b024a29536e7367e27966919d61172dfd5",
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "contract": "SpinalLean.BlackBox.V1.divider",
+    "total": "SpinalLean.BlackBox.V1.dividerTotal",
+    "late": null
+  },
+  "environment": [
+    {
+      "id": "nonzero-divisor",
+      "inputs": [
+        "b"
+      ],
+      "state": false,
+      "text": "b is not 0"
+    }
+  ],
+  "evidence": [
+    {
+      "claim": "guarantee",
+      "method": "simulation",
+      "file": "example/tb.v",
+      "sha256": "3dca6df075b0d8887a78bb53759853a4f28ceb0bf0d6899ccec018b848579f6e",
+      "limits": "All 240 legal input pairs in Icarus Verilog. Two-state inputs."
+    }
+  ]
+}
