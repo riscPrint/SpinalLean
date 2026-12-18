@@ -86,7 +86,7 @@ All keys are mandatory. There are no defaults.
 | Field | Rule |
 |---|---|
 | `name` | A label for reports. It has no effect on a match. |
-| `implementation` | Exact `module`, `language` = `"verilog"`, `parameters` and `sources`. List each source file with its SHA-256 in compile order. Include packages and submodules. The list must not be empty. |
+| `implementation` | Exact `module`, `language` = `"verilog"`, `parameters` and `sources`. `"verilog"` means IEEE 1364-2005 Verilog only. SystemVerilog is outside v1. See [RTL dependencies](#rtl-dependencies). List each source file with its SHA-256 in compile order. Include submodules. v1 refuses `package`, so a source list cannot contain a package. The list must not be empty. |
 | `parameters` | Exact names. Each value has type `int`, `bool` or `string`. One contract covers one set of values. |
 | `ports` | Every port with its exact RTL `name`, `direction`, `type`, `width` in bits and `lean` field. Types are `Bool`, `Bits`, `UInt` and `SInt`. `lean` is a plain Lean identifier. The clock has `lean: null`. |
 | `clocking` | `null` for a box with no state. Otherwise `clock`, `edge`, `reset` and `enable`. Give a missing reset or enable as `null`. |
@@ -125,6 +125,14 @@ gate or a module header. A name after a label, a delay or an event is never an
 instance name. The search does not find a user primitive with no instance name
 if a function or task of the same module has the same name. v1 does not refuse
 this case. IP2 must refuse it and repeat all these checks with an RTL front end.
+
+The search knows only the keywords of IEEE 1364-2005. It does not detect a
+SystemVerilog file. It reads SystemVerilog keywords such as `return`,
+`always_comb` and `final` as names. For example, it reads
+`always_comb y = a;` as an instance of a module `always_comb`. Thus v1 can
+misread the calls and instances of a SystemVerilog source. The result for such a
+source is not defined. IP2 must refuse SystemVerilog or parse it with an RTL
+front end.
 
 Port order has no meaning because the printer uses named connections. Do
 not extend, truncate, slice, reorder or guess a pin.
@@ -352,6 +360,9 @@ example. Fact 26 compares the `modules` list with the emitted text. See the [rev
   name that the pinned files do not define, also an unnamed primitive instance
   with the name of a function or task of the same module. v1 does not refuse
   this last case.
+* Refuse SystemVerilog sources, or parse them. The v1 word search knows only
+  IEEE 1364-2005 keywords. It reads `return`, `always_comb` and `final` as
+  names.
 
 ## Limits
 

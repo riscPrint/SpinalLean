@@ -51,7 +51,8 @@ let v' : BitVec 8 := (v'.extractLsb' 6 2 ++ 0x15#6 : BitVec 8)
 ```
 
 The test requires that each line occurs once, that the lines are adjacent
-and that both are `let v'` bindings in the same scope. The changed model
+and that both lines start with `let v'`. It does not check that both
+bindings are in the same scope. The changed model
 must compile. It must change exactly the four rows with `a=b=1`, and only
 `part`. There the first write wins on bits 5 to 2, which gives `0xa9`, or
 `0xa8` when `c=1`. Each of these values must differ from the Verilator

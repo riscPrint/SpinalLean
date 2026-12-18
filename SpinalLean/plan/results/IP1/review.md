@@ -86,7 +86,7 @@ also runs `replay.py`.
   `Independent` for a Lean model of the two registers of `ExtSlot`.
 * **Replay.** `replay.py` checked the compiled statements, vocabulary and axioms
   and the fresh kernel replay for both examples and for a slot with a same-edge
-  `q.d` entry. It refused 19 faulty relations. Each reason was the exact
+  `q.d` entry. It refused 18 faulty relations. Each reason was the exact
   expected text. A reason that prints a type or a kernel message was compared
   up to that part. Only the kernel replay found the false proof with
   `debug.skipKernelTC`. Lean itself reported no axioms for it.
