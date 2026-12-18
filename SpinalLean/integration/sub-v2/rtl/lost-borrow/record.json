@@ -1,0 +1,116 @@
+{
+  "schema": "spinallean.rtl-correspondence.v2",
+  "requestId": "spinallean.rocket.sub.v2",
+  "requestSha256": "07045b5162b06309d0589e7349625e2c5463533d109aba4e7ef9531700fd07a8",
+  "pinsSha256": "5e36fed43d515bc03186693428216a4e459e50073f4e278fe757ca98d2e4c34d",
+  "target": "lost-borrow",
+  "source": {
+    "repository": "riscPrint/spinal-boom",
+    "revision": "24c1ddd6887cbe7310a72ec9b8a6468bd069519b",
+    "class": "rocketchip.rocket.ALU"
+  },
+  "rtl": {
+    "path": "integration/sub-v2/rtl/lost-borrow/RocketALU.v",
+    "top": "RocketALU",
+    "sha256": "4843b70a276a2077294d7515a900e4bc7c586b8173b1fde3f6942bebd7e7f8c2"
+  },
+  "netlistSha256": "0cd1c8bdfbab2a2d5dedf7980129978e100cef38d4a5d023219541cbdeb5b7aa",
+  "loweredLeanSha256": "d4ccd1587a6a5ddc62170fd074b60e70b35320c1e06134e5555f8d936d3bb5b8",
+  "portMapSha256": "667ae9876bc330cc5e99c09570274dc9ce7a080c8593929e3158fcc2796fc7ca",
+  "semanticsSha256": "624dda3e240618b76e87f3d75af7aefe2c08d3e7fb9baf5ee092bfbecaeee147",
+  "frontendSha256": {
+    "source.py": "8c4b2eb2bc5c019d63dfd7d4395299039c6b6b2122e8b8faa074fd3ba6936694",
+    "netlist.py": "4b21cd9ee52ece65c40eb1cd925628258a704d25181d7a14a52d73a3794ef8fb",
+    "lean.py": "5bf338d6529443f27fc3b1a72482f909918f8f084e2a0b478649aef1a4b322d7",
+    "errors.py": "27bc75d0b32dbb6810099bdbcc5a1ef8768af7145801aad1e595c84a8e10fc48",
+    "emit.py": "ae9a755974e306b24f748ecbd7b08ca07444c0fa0c89168d5771ba36f727587e",
+    "cli.py": "3f11490a189b481f8b84b5e7575b30c419fe4272f10f165bfb86cf0987ecb667",
+    "binding.py": "84da59c6bba357cf06ffeb3724a9f0ede4212dbc770e37407bd66e97a8198abf",
+    "__main__.py": "79ee6f134c5c5193377cf9b189cbdcc3e2095e49ba9cec310114441c15a917c4",
+    "__init__.py": "43f7b51a3fefd2aaf2a83b7e313b755f796f953ddea8c87e4913598493e6d162"
+  },
+  "yosys": {
+    "version": "Yosys 0.64+174 (git sha1 18b832247-dirty, aarch64-apple-darwin23.5-clang++ 18.1.8 -fPIC -O3)",
+    "launcherSha256": "d814ee056e365e9dd72639658d2b49ed2b6640d083079b1ad8901ea48fe43877",
+    "script": [
+      "read_verilog -nosynthesis -noautowire rtl.v",
+      "hierarchy -check -top RocketALU",
+      "proc -noopt -norom",
+      "flatten -noscopeinfo",
+      "check -assert",
+      "write_json netlist.json"
+    ],
+    "binarySha256": "7dc388190391d7b700fe7ac0184db4c7a46ac70958ea4bd846b86bce08b84084"
+  },
+  "model": {
+    "RocketALU.lean": "1799df1a79218d3ab6b8dd66018a6e69fad14d7770e109d82a8f1a986c6664f4",
+    "elaborationSha256": "601a728239d824ad893444f8a8556c8bf06a273e4201778f2c945c87cb3e9f92",
+    "backendManifestSha256": "1bba74d25426ed64266a72a6d312b3ab3f0a157b4ce3599ef920eaa1ef2343e9",
+    "RocketModel.lean": "8c8792b5d4704f5c5430fc17339fd39a8eb79e5ad6a5defb377498ff8f288e19",
+    "SubModelSteps.lean": "ca37c5b8f1db4502aa409a05295755b36fd078072edab115c7dc1046328fc441"
+  },
+  "operands": [
+    {
+      "requirement": "RV64.SUB",
+      "fn": 10,
+      "dw": 1,
+      "in1": "0x0000000000000000",
+      "in2": "0x0000000000000001",
+      "expected": "0xffffffffffffffff",
+      "actual": "0x00000000ffffffff"
+    },
+    {
+      "requirement": "RV64.SUB",
+      "fn": 10,
+      "dw": 1,
+      "in1": "0x0000000100000000",
+      "in2": "0x0000000000000001",
+      "expected": "0x00000000ffffffff",
+      "actual": "0x00000001ffffffff"
+    }
+  ],
+  "lean": {
+    "version": "Lean (version 4.36.0, arm64-apple-darwin24.6.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+    "proofSha256": {
+      "SubCorrespondence.lean": "9198ba1ab33596bdf9bec86a73d84e881c674124adfc2d80ca0f72be9ab61e9b",
+      "SubLostBorrow.lean": "248257392699d327faa83f15e4c8a8df88031daf1b58b54b7c299ae3373fe230"
+    }
+  },
+  "derivation": {
+    "input": {
+      "path": "rocket/formal/spinallean/evidence/correct/RocketALU.v",
+      "sha256": "3e7ebffd687e767a9dca5b6debe801ba7effb47c6d5c9b1ab5ed86c0c1f4819b"
+    },
+    "elaborated": false,
+    "change": "split io_adder_out into two 32-bit adders that each take the carry-in io_fn[3]",
+    "line": {
+      "removed": "assign io_adder_out = (_zz_io_adder_out + _zz_io_adder_out_1);",
+      "added": "assign io_adder_out = {((io_in1[63 : 32] + in2_inv[63 : 32]) + _zz_io_adder_out_1[31 : 0]),((io_in1[31 : 0] + in2_inv[31 : 0]) + _zz_io_adder_out_1[31 : 0])};"
+    }
+  },
+  "use": "negative control only",
+  "rejected": {
+    "SpinalLean.Cert.RV64.SUB.rtlCorrespondence": "KERNEL_REJECTED",
+    "refutedBy": "SpinalLean.SubRtl.LostBorrow.sub_refuted"
+  },
+  "preserved": {
+    "SpinalLean.Cert.RV64.SUBW.rtlCorrespondence": "SpinalLean.SubRtl.LostBorrow.subw"
+  },
+  "lostBorrow": {
+    "sub": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "sub_refuted": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "subw": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  }
+}
