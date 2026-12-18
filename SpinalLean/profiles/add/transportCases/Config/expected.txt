@@ -1,0 +1,43 @@
+# The exact Lean report. check.sh ignores lines that start with #.
+# Every line must occur, in this order, and the report must have no other line.
+# Config.lean on Lean 4.36.0 with the P5a base and target dumps.
+TARGET LeanRV64D.Functions.architecture: the target dump matches the target environment
+CHANGED LeanRV64D.Functions.architecture: same header and type, different value
+RFL LeanRV64D.Functions.architecture: the bare reflexivity proof fails with a declaration type mismatch, as in P5t
+TARGET LeanRV64D.Functions.read_senvcfg: the target dump matches the target environment
+CHANGED LeanRV64D.Functions.read_senvcfg: same header and type, different value
+RFL LeanRV64D.Functions.read_senvcfg: the bare reflexivity proof fails with a declaration type mismatch, as in P5t
+'SpinalLean.Add.Config.architecture_transport' depends on axioms: [propext, Quot.sound]
+'SpinalLean.Add.Config.read_senvcfg_transport' depends on axioms: [propext, Quot.sound]
+'SpinalLean.Add.Config.faultUnconditionalHenvcfg_rejected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.Add.Config.faultUnconditionalHstatus_rejected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.Add.Config.faultReadOrder_rejected' depends on axioms: [propext, Quot.sound]
+'SpinalLean.Add.Config.faultNoHenvcfg_rejected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.Add.Config.faultVirtualUserRegister_rejected' depends on axioms: [propext]
+LOCAL architecture: the Lean 4.29.0 term equals the Lean 4.36.0 term for every privilege
+  AXIOMS architecture_transport: [Quot.sound, propext], support lemmas: []
+LOCAL read_senvcfg: the Lean 4.29.0 term equals the Lean 4.36.0 term
+  AXIOMS read_senvcfg_transport: [Quot.sound, propext], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+READS base architecture: the reads of ConfigNative.lean
+  AXIOMS base_architecture_reads: [propext], support lemmas: []
+READS base read_senvcfg: the reads of ConfigNative.lean
+  AXIOMS base_read_senvcfg_reads: [Quot.sound, propext], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+ERRORS base architecture: the interpreter results of the target constant
+  AXIOMS base_architecture_run: [Classical.choice, Quot.sound, propext], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.run]
+ERRORS base read_senvcfg: the interpreter results of the target constant
+  AXIOMS base_read_senvcfg_run: [Classical.choice, Quot.sound, propext], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.run]
+CLOSURE LeanRV64D.Functions.architecture: 460 model and 402 toolchain declarations in the base dump
+  MODEL LeanRV64D.Functions.architecture: 458 identical dumps, changed [Sail.ArchSem.FreeM.bind]
+  LOCAL Sail.ArchSem.FreeM.bind: the base term equals the target constant by rfl
+  TARGET ONLY LeanRV64D.Functions.architecture: [Sail.ArchSem.FreeM.bind._f]
+  TOOLCHAIN LeanRV64D.Functions.architecture: 56 of 402 differ or are absent in the target dump
+  TOOLCHAIN target side LeanRV64D.Functions.architecture: 64 of 399 differ or are absent in the base dump
+  OPEN full transport of LeanRV64D.Functions.architecture: the changed toolchain declarations are not compared
+CLOSURE LeanRV64D.Functions.read_senvcfg: 455 model and 330 toolchain declarations in the base dump
+  MODEL LeanRV64D.Functions.read_senvcfg: 453 identical dumps, changed [Sail.ArchSem.FreeM.bind]
+  LOCAL Sail.ArchSem.FreeM.bind: the base term equals the target constant by rfl
+  TARGET ONLY LeanRV64D.Functions.read_senvcfg: [Sail.ArchSem.FreeM.bind._f]
+  TOOLCHAIN LeanRV64D.Functions.read_senvcfg: 33 of 330 differ or are absent in the target dump
+  TOOLCHAIN target side LeanRV64D.Functions.read_senvcfg: 44 of 337 differ or are absent in the base dump
+  OPEN full transport of LeanRV64D.Functions.read_senvcfg: the changed toolchain declarations are not compared
+P5TCONFIG FINISHED
