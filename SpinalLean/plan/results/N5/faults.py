@@ -53,6 +53,24 @@ FAULTS = [
         "    last.fold(parent)(parent.resolve)\n",
         "    last.fold(parent)(n => { val p = parent.resolve(n); if (Files.exists(p)) p.toRealPath() else p })\n")],
      'did not contain "symbolic link"'),
+    ("accept a null phase from an inserter", STANDALONE, [(
+        '    if (actual.contains(null)) refuse("added a null phase")\n', "")],
+     "a null phase was not refused before elaboration"),
+    ("publish at translation, before the last global check", STANDALONE, [
+        ("    outputs.publish(stage => LeanPrinter.write(snapshot.design)(bytes => Files.write(stage.resolve(outputs.names.lean), bytes))) {\n"
+         "      hashes => NativeManifest.generated(run, outputs.names, snapshot, hashes)\n"
+         "    }\n", ""),
+        ('        if (snapshot.top.definition != outputs.names.top) throw new IllegalStateException("SpinalLean: top renamed during translation")\n',
+         '        if (snapshot.top.definition != outputs.names.top) throw new IllegalStateException("SpinalLean: top renamed during translation")\n'
+         "        outputs.publish(stage => LeanPrinter.write(snapshot.design)(bytes => Files.write(stage.resolve(outputs.names.lean), bytes))) {\n"
+         "          hashes => NativeManifest.generated(NativeManifest.Run(runId, options, pc.config), outputs.names, snapshot, hashes)\n"
+         "        }\n")],
+     "published before the last global check of runChecked"),
+    ("share the caller's flags", STANDALONE, [("      flags = user.flags.clone(),\n", "")],
+     "a user phase changed the caller's flags"),
+    ("share the caller's scope properties", STANDALONE, [(
+        "      scopeProperties = user.scopeProperties.clone())\n", "      scopeProperties = user.scopeProperties)\n")],
+     "a user phase changed the caller's scope properties"),
 ]
 
 

@@ -33,6 +33,31 @@ package spinallean {
       if (bad) y := ClockDomain.external("other", ClockDomainConfig(resetKind = SYNC))(RegNext(source))
       else y := RegNext(source)
     }
+
+    /** A child whose name lookup during Lean translation leaves the DSL scope stack set once, if armed.
+      * Then only the last `checkGlobalData` of `runChecked`, after the translation, can fail. */
+    class Leaky(var armed: Boolean) extends Component {
+      val x = in Bool()
+      val y = out Bool()
+      y := !x
+      var fired = false
+      override def getName(): String = {
+        if (armed && Thread.currentThread.getStackTrace.exists(_.getClassName.startsWith("spinal.core.internals.lean.Translator"))) {
+          armed = false
+          fired = true
+          DslScopeStack.set(dslBody)
+        }
+        super.getName()
+      }
+    }
+
+    class Holder(armed: Boolean) extends Component {
+      val x = in Bool()
+      val y = out Bool()
+      val leaky = new Leaky(armed)
+      leaky.x := x
+      y := leaky.y
+    }
   }
 
   class N5Spec extends spinal.core.internals.lean.N5Checks
@@ -284,6 +309,58 @@ package spinal.core.internals.lean {
         val e = intercept[IllegalArgumentException](config.generateLean { calls += 1; new Top })
         assert(e.getMessage.startsWith("SpinalLean: phasesInserters ") && e.getMessage.contains(why), s"$name: ${e.getMessage}")
         assert(calls == 0 && !target.exists, s"$name: generated before the check")
+      }
+    }
+
+    test("an inserter that adds a null phase is refused before elaboration") {
+      val target = fresh("n5-edit-null")
+      val config = SpinalConfig(targetDirectory = target.getPath)
+      config.phasesInserters += { l => l.insert(0, null) }
+      var calls = 0
+      val e = scala.util.Try(config.generateLean { calls += 1; new Top }).failed.getOrElse(null)
+      assert(e.isInstanceOf[IllegalArgumentException] && e.getMessage == "SpinalLean: phasesInserters added a null phase",
+        s"a null phase was not refused before elaboration: $e")
+      assert(calls == 0 && !target.exists, "null: generated before the check")
+    }
+
+    test("a failure in the last global check after translation publishes nothing, and the next call works") {
+      val config = TestRun.sync("n5-late-check")
+      published(config.generateLean(new Holder(false)), "Holder", "SpinalLean.Generated")
+      var holder: Holder = null
+      var calls = 0
+      intercept[SpinalExit](config.generateLean { calls += 1; holder = new Holder(true); holder })
+      assert(calls == 1 && holder.leaky.fired, "the translation did not leave the DSL scope stack set")
+      assert(files(dir(config)).isEmpty, "published before the last global check of runChecked")
+      published(config.generateLean(new Holder(false)), "Holder", "SpinalLean.Generated")
+    }
+
+    test("a user phase that edits the private configuration leaves the caller's configuration alone") {
+      val setting = ScopeProperty("n5-outside")
+      val config = TestRun.config("n5-mutate").setScopeProperty(setting, "kept")
+      config.flags += "user flag"
+      var runs = 0
+      config.transformationPhases += new PhaseMisc {
+        override def impl(pc: PhaseContext): Unit = {
+          runs += 1
+          pc.config.flags += "phase flag"
+          pc.config.scopeProperties.clear()
+          pc.config.debugComponents += classOf[Top]
+          pc.config.phasesInserters.clear()
+          pc.config.memBlackBoxers.clear()
+          pc.config.transformationPhases.clear()
+        }
+      }
+      config.phasesInserters += { _ => () }
+      val flags = config.flags.toSet
+      for (round <- 1 to 2) {
+        val r = config.generateLean { assert(setting.get == "kept"); new Top }
+        published(r, "Top", "SpinalLean.Generated")
+        assert(runs == round)
+        assert(config.flags.toSet == flags, "a user phase changed the caller's flags")
+        assert(config.scopeProperties.size == 1 && config.scopeProperties.get(setting).contains("kept"),
+          "a user phase changed the caller's scope properties")
+        assert(config.debugComponents.isEmpty && config.phasesInserters.size == 1 && config.memBlackBoxers.isEmpty &&
+          config.transformationPhases.size == 1, "a user phase changed the caller's phase lists")
       }
     }
 
