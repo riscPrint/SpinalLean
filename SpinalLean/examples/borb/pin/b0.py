@@ -21,8 +21,18 @@ WORD = re.compile(r"[A-Za-z_]\w*")
 UPDOWN = re.compile(r"(?<![\w.])(?:up|down)\(\s*(?:\w+\.)*(\w+)\s*\)")
 PAYLOAD = re.compile(r"(?<![\w.])val\s+(\w+(?:\s*,\s*\w+)*)\s*=\s*Payload\(")
 LOCAL = re.compile(r"\s*(?:val|var)\s+(\w+(?:\s*,\s*\w+)*)\s*(?::[^=]*)?=(?!=)")
-WHEN = re.compile(r"\s*when\s*\(")
 STRUCTURE = re.compile(r"\b(?:class|object|trait)\b|\bnew\b[^{]*\{\s*$")
+CHAIN = re.compile(r"\.?\s*(?:elsewhen\s*\(|otherwise\b|else\b)")
+CONTINUED = re.compile(r"(?:[-=+*/%?|&^,(<>!~]|\bdownto)\s*$")
+# Block heads that the derivation follows. Each entry reads the head text before its "{".
+HEADS = {
+    "when": re.compile(r"when\s*\("), "elsewhen": re.compile(r"\.?\s*elsewhen\s*\("),
+    "otherwise": re.compile(r"\.?\s*otherwise\s*$"), "switch": re.compile(r"switch\s*\("),
+    "is": re.compile(r"is\s*\("), "default": re.compile(r"default\s*$"), "if": re.compile(r"if\s*\("),
+    "foreach": re.compile(r".*\.foreach\s*$"),
+}
+DIRECT = {"when"}  # the direct derivation keeps its first-round guard: only when blocks
+HOP = set(HEADS)  # the one-hop derivation: the block kinds that it meets in the Borb pin. else is refused.
 
 
 def load(path):
@@ -51,14 +61,21 @@ def rhs(text):
 
 
 def scopes(lines):
-    """For each line (1-based), the lines that open the blocks around it. Lexical brace count."""
-    stack, out = [], [()]
+    """For each line (1-based), the lines that open the blocks around it, and the chain links.
+
+    A line that starts with "}" and then elsewhen, otherwise or else continues the block that the "}" closes.
+    LINKS maps such a line to the line that opened the closed block. A chain word without that "}" maps to
+    None. Lexical brace count.
+    """
+    stack, out, links = [], [()], {}
     for n, line in enumerate(lines, 1):
-        s = code(line).lstrip()
+        s, closed = code(line).lstrip(), None
         while s.startswith("}"):
             require(stack, f"line {n}: unbalanced brace")
-            stack.pop()
+            closed = stack.pop()
             s = s[1:].lstrip()
+        if CHAIN.match(s):
+            links[n] = closed
         out.append(tuple(stack))
         for ch in s:
             if ch == "{":
@@ -66,23 +83,52 @@ def scopes(lines):
             elif ch == "}":
                 require(stack, f"line {n}: unbalanced brace")
                 stack.pop()
-    return out
+    return out, links
 
 
-def derive(path, lines, start, names):
-    """Payloads and local value lines that the RVFI driver at line START of PATH reads directly.
+def statements(lines):
+    """For each line (1-based), the first line of its statement, and for each first line, its lines.
 
-    Follows, inside PATH only: the right side of the driver; each local val or var that it names, with the
-    declaration line and every assignment line in scope; and each enclosing when condition. A word that is
-    the name of a Payload declaration (NAMES), and not of a local value, is a direct payload. Payload
-    assignments are not followed.
+    Lexical: a statement goes on to the next line while a parenthesis or bracket is open, or its code ends
+    with an operator, "=" or ",", or the next line starts with a member selection. A line that ends with "{"
+    ends the statement. Blank and comment lines in a statement belong to it.
     """
-    scope = scopes(lines)
+    first, parts, n = [0] * (len(lines) + 1), {}, 1
+    while n <= len(lines):
+        start, depth, k = n, 0, n
+        while True:
+            c = code(lines[k - 1]).rstrip()
+            depth += c.count("(") + c.count("[") - c.count(")") - c.count("]")
+            first[k] = start
+            nxt = code(lines[k]).lstrip() if k < len(lines) else ""
+            go_on = c.strip() and not c.endswith("{") and (
+                depth > 0 or CONTINUED.search(c) or (nxt.startswith(".") and not CHAIN.match(nxt)))
+            if not go_on or k == len(lines):
+                break
+            k += 1
+        parts[start] = list(range(start, k + 1))
+        n = k + 1
+    return first, parts
+
+
+def derive(path, lines, start, names, kinds=DIRECT, skip=()):
+    """Payloads and local value lines that the statement at line START of PATH reads.
+
+    Follows, inside PATH only: the read side of the statement; each local val or var that it names, with
+    its declaration and every assignment in scope, also to a bit or member of it; each enclosing block head
+    of a kind in KINDS, and for elsewhen and otherwise the heads earlier in the same chain. Any other
+    enclosing block, except a class, object, trait or "new ... {" structure, is refused. A word that is the
+    name of a Payload declaration (NAMES), and not of a local value or a name in SKIP, is a payload, also
+    after a "." and also where it names a class. Payload assignments are not followed. Function bodies,
+    local names after a ".", names from other files and the words of a foreach head are not followed.
+    """
+    scope, links = scopes(lines)
+    first, parts = statements(lines)
     decls = {}
     for n, line in enumerate(lines, 1):
         m = None if PAYLOAD.search(code(line)) else LOCAL.match(code(line))
         for name in (m.group(1).split(",") if m else []):
-            decls.setdefault(name.strip(), []).append(n)
+            decls.setdefault(name.strip(), []).append(first[n])
 
     def local(name, at):
         seen = [d for d in decls.get(name, []) if d != at and scope[at][:len(scope[d])] == scope[d]]
@@ -90,7 +136,33 @@ def derive(path, lines, start, names):
         require(len(best) <= 1, f"{path}:{at}: {name} names more than one local value")
         return best[0] if best else None
 
-    payloads, via, todo = set(), set(), [start]
+    def kind(head, at):
+        for k, pattern in HEADS.items():
+            if pattern.match(head):
+                require(k in kinds, f"{path}:{at}: the derivation does not follow this block")
+                if k in ("elsewhen", "otherwise"):
+                    require(links.get(at), f"{path}:{at}: the chain does not start with a closing brace")
+                return k
+        require(STRUCTURE.search(head + " {"), f"{path}:{at}: the derivation does not follow this block")
+        return "structure"
+
+    def reads(n):
+        """The text that statement N reads. Checks the kind of a block head on it."""
+        body = " ".join(code(lines[k - 1]).strip() for k in parts[n]).lstrip("} ")
+        m = LOCAL.match(body)
+        if m:
+            return body[m.end():].removesuffix("{")
+        if "{" in body:
+            head, inner = body.split("{", 1)
+            k = kind(head.strip(), n)
+            inner = inner.strip()
+            require(not inner or (inner.endswith("}") and "{" not in inner and inner.count("}") == 1),
+                    f"{path}:{n}: the derivation does not read this block")
+            inner = inner.removesuffix("}")
+            return ("" if k in ("foreach", "structure") else head) + " " + (rhs(inner) if ":=" in inner else inner)
+        return rhs(body) if ":=" in body else body
+
+    payloads, via, todo = set(), set(), [first[start]]
 
     def add(n):
         if n not in via:
@@ -100,26 +172,30 @@ def derive(path, lines, start, names):
     while todo:
         n = todo.pop()
         for h in scope[n]:
-            head = code(lines[h - 1]).lstrip().lstrip("}")
-            if WHEN.match(head):
+            h = first[h]
+            head = " ".join(code(lines[k - 1]).strip() for k in parts[h]).lstrip("} ").split("{", 1)[0].strip()
+            if kind(head, h) != "structure":
                 add(h)
-            else:
-                require(STRUCTURE.search(head), f"{path}:{h}: the derivation does not follow this block")
-        body = code(lines[n - 1])
-        m = LOCAL.match(body)
-        body = body[m.end():] if m else body.split("(", 1)[1] if WHEN.match(body) else rhs(body) if ":=" in body else body
+        if links.get(n):
+            add(first[links[n]])
+        body = reads(n)
         for w in WORD.finditer(body):
             d = None if body[w.start() - 1:w.start()] == "." else local(w.group(), n)
             if d:
                 add(d)
-                edit = re.compile(r"(?<![\w.])" + re.escape(w.group()) + EDIT)
+                edit = re.compile(r"(?<![\w.])" + re.escape(w.group()) + r"(?:\([^()]*\))?" + EDIT)
                 for k in range(1, len(lines) + 1):
-                    if k != d and scope[k][:len(scope[d])] == scope[d] and edit.search(code(lines[k - 1])):
-                        add(k)
-            elif w.group() in names:
+                    if first[k] != d and scope[k][:len(scope[d])] == scope[d] and edit.search(code(lines[k - 1])):
+                        add(first[k])
+            elif w.group() in names and w.group() not in skip:
                 payloads.add(w.group())
-    via.discard(start)
+    via.discard(first[start])
     return payloads, {f"{path}:{n}" for n in via}
+
+
+def hop(path, lines, start, names, symbol):
+    """One-hop payloads: the payloads that the assignment of SYMBOL at line START reads. SYMBOL is excluded."""
+    return derive(path, lines, start, names, HOP, {symbol})[0]
 
 
 def check(pin):
@@ -168,10 +244,15 @@ def check(pin):
         require(re.search(r"(?<![\w])" + re.escape(p["symbol"]) + r"(?![\w])[^=]*= Payload\(", text(p["declared"], p["symbol"])),
                 f"{p['symbol']}: {p['declared']} does not declare it")
         require(p["assignments"], f"{p['symbol']}: no assignment")
+        require(p["symbol"] not in p["oneHop"] and len(set(p["oneHop"])) == len(p["oneHop"]),
+                f"{p['symbol']}: its oneHop list repeats a payload or names the payload itself")
         for loc in p["assignments"]:
-            require(assigns(p["symbol"], text(loc, p["symbol"])), f"{p['symbol']}: {loc} does not assign it")
-        payloads[p["symbol"]] = p["assignments"]
-    owner = {loc: s for s, locs in payloads.items() for loc in locs}
+            t = text(loc, p["symbol"])
+            require(assigns(p["symbol"], t), f"{p['symbol']}: {loc} does not assign it")
+            for s in UPDOWN.findall(rhs(t) if ":=" in code(t) else code(t)):
+                require(s == p["symbol"] or s in p["oneHop"], f"{p['symbol']}: {loc} reads payload {s}, which its oneHop list omits")
+        payloads[p["symbol"]] = p
+    owner = {loc: s for s, e in payloads.items() for loc in e["assignments"]}
 
     rv = pin["rvfi"]
     require(rv["lanes"] == 1 and "out(Rvfi())" in text(rv["port"], "port") and text(rv["connect"], "connect").startswith("io.rvfi :="),
@@ -196,9 +277,9 @@ def check(pin):
         else:
             require(f["class"] == "wired" and not literal and "value" not in f,
                     f"{name}: only a constant driver can state a value")
-            direct, transitive = f["payloads"], f["transitive"]
+            direct = f["payloads"]
             require(f["payloads"] or f["via"], f"{name}: a wired field needs its sources")
-            require(len(set(direct + transitive)) == len(direct + transitive) and len(set(f["via"])) == len(f["via"]),
+            require(len(set(direct)) == len(direct) and len(set(f["via"])) == len(f["via"]),
                     f"{name}: a payload or via line is repeated")
             read = set()
             for loc in [f["driver"], *f["via"]]:
@@ -209,13 +290,9 @@ def check(pin):
             for s in direct:
                 require(s in payloads, f"{name}: payload {s} has no recorded assignments")
                 require(s in read, f"{name}: payload {s} is not read on the driver or via lines")
-            reach = list(direct)
-            for s in transitive:  # reviewed by hand. One recorded assignment must read it. Completeness is not checked.
-                require(s in payloads, f"{name}: payload {s} has no recorded assignments")
-                require(any(s in WORD.findall(rhs(text(loc, name))) for r in reach for loc in payloads[r]),
-                        f"{name}: transitive payload {s} is not read by an assignment of {', '.join(reach)}")
-                reach.append(s)
-            used.update(reach)
+            one = sorted({r for s in direct for r in payloads[s]["oneHop"]})
+            require(f["oneHop"] == one, f"{name}: oneHop must be the oneHop lists of its direct payloads {one}")
+            used.update(direct)
             summary["wired"].append(name)
 
     for s in payloads:
@@ -279,6 +356,12 @@ def verify(pin, repo):
         require(p["declared"] in declared.get(p["symbol"], ()), f"{p['symbol']}: {p['declared']} is not its Payload declaration")
         found = {loc for loc, body in grep(repo, c, p["symbol"]) if assigns(p["symbol"], body)}
         require(found == set(p["assignments"]), f"{p['symbol']}: assignments at {c[:7]} are {sorted(found)}")
+        one = set()
+        for loc in found:
+            path, line = loc.rsplit(":", 1)
+            lines = blobs.get(path) or git(repo, "cat-file", "blob", f"{c}:{path}").splitlines()
+            one |= hop(path, lines, int(line), declared, p["symbol"])
+        require(one == set(p["oneHop"]), f"{p['symbol']}: one-hop reads at {c[:7]} are {sorted(one)}")
     for f in pin["rvfi"]["fields"]:
         found = {loc for loc, body in grep(repo, c, f["field"]) if re.search(r"rvfi\." + f["field"] + r"(?![\w])" + EDIT, body)}
         require(found == {f["driver"]}, f"{f['field']}: RVFI drivers at {c[:7]} are {sorted(found)}")
