@@ -14,6 +14,11 @@ import scala.collection.mutable.ArrayBuffer
   * @param provenanceDepth user stack frames kept per signal and statement, innermost first */
 final case class LeanOptions(namespace: String = "SpinalLean.Generated", provenanceDepth: Int = 8)
 
+/** Standalone native output of one elaboration: a Lean model and a v2 manifest, with no RTL file.
+  * `spinal.toplevel` is `design.top.component`. The RTL source sets of `spinal` stay empty. */
+final case class LeanOnlyReport[T <: Component](spinal: SpinalReport[T], design: LeanDesign, lean: File, manifest: File,
+                                                runId: UUID)
+
 /** Paired artifacts of one elaboration. Legacy v1 reports have no run ID. */
 final case class LeanReport[T <: Component](spinal: SpinalReport[T], design: LeanDesign, lean: File, rtl: File, manifest: File,
                                             runId: Option[UUID] = None)

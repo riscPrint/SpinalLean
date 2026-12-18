@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Replay the N5 faults in a disposable export of REV (default HEAD).
+
+Run from the fork root with JDK 21 and sbt on PATH:
+
+    scripts/with-lock.sh boom python3 -B SpinalLean/plan/results/N5/faults.py [REV]
+
+The unchanged export must pass N5Spec. Each fault changes one or two places
+in core and must fail N5Spec with the expected text. The source axis and
+Scala 2.13.14 are used. The export is removed on exit.
+"""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+STANDALONE = "core/src/main/scala/spinal/core/internals/lean/NativeStandalone.scala"
+PHASE = "core/src/main/scala/spinal/core/internals/Phase.scala"
+
+# (name, file, [(old, new)], text that the failed run must print)
+FAULTS = [
+    ("retry after a failure (second elaboration)", PHASE, [(
+        "    val report = SpinalVerilogBoot.runChecked(native.config)(gen)(native.configure)\n",
+        "    val report = try SpinalVerilogBoot.runChecked(native.config)(gen)(native.configure) catch {\n"
+        "      case _: Throwable => val again = lean.NativeStandalone(config, options)\n"
+        "        return again.finish(SpinalVerilogBoot.runChecked(again.config)(gen)(again.configure))\n"
+        "    }\n")],
+     "the generator ran again after a failure"),
+    ("run the Verilog printer before translation", STANDALONE, [
+        ("    checkEdits(required, phases.toList)\n",
+         "    checkEdits(required, phases.toList)\n    phases.insert(phases.size - 1, new PhaseVerilog(pc, report))\n"),
+        ('    if (report.rtlSourcesPaths.nonEmpty) throw new IllegalStateException("SpinalLean: standalone output has RTL sources")\n',
+         "")],
+     "standalone output wrote other files"),
+    ("require a Verilog file in the output set", STANDALONE, [(
+        "NativeOutputs.Names(top, None)", 'NativeOutputs.Names(top, Some(top + ".v"))')],
+     "expected regular file"),
+    ("keep the replaced global data in the report", STANDALONE, [
+        ("    report.globalData = context.globalData\n", ""),
+        ('    if (!(top.globalData eq report.globalData)) throw new IllegalStateException("SpinalLean: global data changed after elaboration")\n', "")],
+     "report kept the compiler state replaced by provenance"),
+    ("share the caller's memory policy list", STANDALONE, [(
+        "      memBlackBoxers = ArrayBuffer[Phase]() ++ user.memBlackBoxers,\n",
+        "      memBlackBoxers = user.memBlackBoxers,\n")],
+     "generation changed the caller's configuration"),
+    ("accept any inserter edit", STANDALONE, [("    checkEdits(required, phases.toList)\n", "")],
+     "Expected exception java.lang.IllegalArgumentException to be thrown"),
+    ("follow a link at the target directory", STANDALONE, [(
+        "    last.fold(parent)(parent.resolve)\n",
+        "    last.fold(parent)(n => { val p = parent.resolve(n); if (Files.exists(p)) p.toRealPath() else p })\n")],
+     'did not contain "symbolic link"'),
+]
+
+
+def main() -> int:
+    rev = sys.argv[1] if len(sys.argv) > 1 else "HEAD"
+    work = tempfile.mkdtemp(prefix="n5-faults-")
+    try:
+        archive = subprocess.run(["git", "archive", rev], check=True, stdout=subprocess.PIPE).stdout
+        subprocess.run(["tar", "-x", "-C", work], input=archive, check=True)
+        backend = os.path.join(work, "SpinalLean", "backend")
+        env = dict(os.environ, RVW_SPINAL_SOURCE=work)
+
+        def run(label: str):
+            log = os.path.join(work, label.replace(" ", "-") + ".log")
+            with open(log, "w") as out:
+                code = subprocess.run(["sbt", "-batch", "++2.13.14!", "testOnly spinallean.N5Spec"],
+                                      cwd=backend, env=env, stdout=out, stderr=subprocess.STDOUT).returncode
+            with open(log) as f:
+                return code, f.read()
+
+        def summary(text: str) -> str:
+            return "\n".join("    " + l.strip() for l in text.splitlines()
+                             if "*** FAILED ***" in l or "Tests: succeeded" in l)
+
+        code, text = run("baseline")
+        print(f"baseline: exit {code}\n{summary(text)}")
+        if code != 0:
+            return 1
+        failures = 0
+        for name, path, edits, expected in FAULTS:
+            full = os.path.join(work, path)
+            with open(full) as f:
+                original = f.read()
+            mutated = original
+            for old, new in edits:
+                if mutated.count(old) != 1:
+                    raise SystemExit(f"{name}: edit does not apply once: {old!r}")
+                mutated = mutated.replace(old, new)
+            with open(full, "w") as f:
+                f.write(mutated)
+            try:
+                code, text = run(name)
+            finally:
+                with open(full, "w") as f:
+                    f.write(original)
+            line = next((l.strip() for l in text.splitlines() if expected in l), None)
+            detected = code != 0 and line is not None
+            failures += not detected
+            print(f"{name}: {'detected' if detected else 'NOT DETECTED'} (exit {code})\n{summary(text)}\n    reason: {line}")
+        return 1 if failures else 0
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

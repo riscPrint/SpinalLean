@@ -167,7 +167,8 @@ private[lean] object NativeManifest {
 
   private val identifiers = "[A-Za-z][A-Za-z0-9_]*".r.pattern
   private def isIdentifier(s: String): Boolean = identifiers.matcher(s).matches && !LeanNames.reserved(s)
-  private def isNamespace(s: String): Boolean = {
+  /** The N1 rule for `LeanOptions.namespace`. Native generation checks it before elaboration. */
+  private[lean] def isNamespace(s: String): Boolean = s != null && {
     val segments = s.split("\\.", -1).toList
     (if (segments.head == "SpinalLean") segments.tail else segments).forall(isIdentifier)
   }
