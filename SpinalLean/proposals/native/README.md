@@ -172,17 +172,25 @@ IDs and digests are illustrative.
  "rtl":{"file":"Top.v","module":"Top","sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}}
 ```
 
-* Require fresh UUID v4 `runId`, output `mode`, `top`, `tool` (backend version,
-  `Info.version`, `Info.gitHash`, Scala version), `options` (both Lean fields)
-  and effective `config`. Keep v1 config fields with `config.mode` the
-  lowering mode. Include the validated flags above, prefix, private namespace,
-  pruning, ordered transformation and memory phase classes and device.
+* Require fresh UUID v4 `runId`, output `mode`, `top`, `tool`, `options` (both
+  Lean fields) and effective `config`. `tool` has `backend` (backend version),
+  `spinalhdl` (`Info.version`), `spinalhdlRevision` and `scala` (Scala version).
+  `spinalhdlRevision` is `Info.gitHash`, or null if the Spinal build had no Git
+  revision. A build without Git sets `Info.gitHash` to `???`. A reader refuses
+  `???` and the empty string there. Keep v1 config fields with `config.mode` the
+  lowering mode. Add the five validated flags above, `globalPrefix`,
+  `privateNamespace`, `keepAll`, `removePruned`, the ordered phase class names
+  `transformationPhases` and `memBlackBoxers`, and `device` with `vendor`,
+  `family`, `name` and `supportBootResetKind`.
   Record available generator parameters and source revision in `parameters`
   and `sourceRevision`. Use JSON null for unavailable metadata, including
   unknown revisions. Do not infer user inputs from the compiler revision.
+  `parameters` is an object of strings.
 * Require `lean`, ordered `ports` (inputs then outputs), `components` and
   sorted `coverage` on success. Rename v1 local `rtl` keys to `name` for
-  graph names. Add each component's `definition` and per-instance `ports`.
+  graph names. Add each component's `definition`, `source` (the frames of
+  this instance) and per-instance `ports`. The top `ports` equal the ports of
+  the top component, including sources. No port list contains a clock.
   Keep path, class, namespace, child bindings, signal, assignment and
   expression origins. Preserve v1 frame order and bare filenames. Use an
   empty array for absent frames. Include `lsb: 0` and `msb: width-1` on
@@ -191,7 +199,14 @@ IDs and digests are illustrative.
   `rtlModule` and each port's confirmed `rtl` name.
 * State requires `spinallean.generated.sequential.v2`, the extra four
   entry points and `sequential` block from v1 with the same name change.
-  Keep the clock separate from data ports. Record its edge, arbitrary
+  Keep the clock separate from data ports. Record the one top clock in
+  `sequential.clock` with `name` and `edge`. Each entry of
+  `sequential.components` replaces the v1 `clock` string with `clocks`, a
+  list of every clock pin of that instance with `name` and `source`. Each
+  pin carries the top clock. Two pins of one child can carry it. Children
+  with different clock pins can share Lean code. The state slot of a
+  stateful child is the `lean` field of its entry in the parent's
+  `instances`. Record arbitrary
   initial state, pre-edge observation, enable/reset/data priority, register
   names, widths, reset and enable identities and polarities. Reset, when
   present, is synchronous under [this policy](../../backend/SEQUENTIAL.md).
