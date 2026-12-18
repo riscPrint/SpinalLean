@@ -1,8 +1,10 @@
 # N5 native standalone generation
 
 Base `f7d3d5414c8330f3be2320737c3d2f9810335cba` on `t3/implement-spinallean-n5`.
-Implementation commit `31f3ebaf8ef2e626fa5e87e3db7c223cd8c35a56`. This record
-is in the next commit. Keep the checkout unmerged until independent review.
+Implementation commit `31f3ebaf8ef2e626fa5e87e3db7c223cd8c35a56`. The first
+record is `c87c5c21c`. Review tests and faults are in `b6c954540`. See
+[Review follow-up](#review-follow-up). Keep the checkout unmerged until
+independent review.
 
 ## Claim
 
@@ -117,10 +119,12 @@ did not change the build.
 ## Faults
 
 [faults.py](faults.py) applies each fault to a disposable export of the
-revision. The unchanged export passes N5Spec with 12 tests. Each fault must
-fail N5Spec with exit 1 and print the expected text.
+revision. The unchanged export must pass N5Spec. Each fault must fail
+N5Spec with exit 1 and print the expected text.
 
-Replayed on 2026-12-18 against `31f3ebaf8` with Scala 2.13.14 on the source axis.
+Replayed on 2026-12-18 against `31f3ebaf8` with Scala 2.13.14 on the source
+axis, when N5Spec had 12 tests. For the replay with 15 tests and 12 faults, see
+[Review follow-up](#review-follow-up).
 
 | Fault | N5Spec | Failure text |
 |---|---|---|
@@ -156,10 +160,20 @@ publish when the Verilog file it now requires is missing.
   does not show separately that each other edit (remove, duplicate, reorder,
   append, after the boundary, split provenance, second elaboration) is refused.
   N5Spec checks each of those edits for its own diagnostic.
-- The publication order fault removes only the early invalidation. No fault
-  moves publication before the last global checks of `runChecked`.
-  After the translation phase only `checkGlobalData` runs, and no fixture
-  makes it fail there.
+- A top renamed by `PhaseAllocateNames` can keep a prior result under the
+  allocated name. The early invalidation uses the name after reflection
+  naming (`Cross`). If a check between naming and allocation fails, such as
+  the clock crossing check, the prior `Cross_1.lean` and
+  `Cross_1.spinallean.json` stay. The review probe showed the same two files
+  before and after the failed call. A reader must match the run ID of this
+  call. The N1 rule for failures before naming applies here too.
+- The directory rule keeps only the last named segment. When the path ends in
+  `..`, there is no named last segment, so every earlier link resolves.
+  `link/sub/..` and `link/missing/..` reach the link target, here
+  `elsewhere`. `link`, `link/`, `link/.`, `link/./.` and `missing/../link` are
+  refused. `link/..` is the parent of the link target. This is lexical
+  normalization after link resolution, not a followed link at the target
+  directory. N5Spec does not pin these forms.
 - Mill writes `out/` in the checkout. Native.sh does not remove it.
 
 ## Combined checks still needed
@@ -172,6 +186,74 @@ These need the combined tree after merge. Run them as the integrator.
   move the edit text.
 - If H1a, E1, X1a, K2 or F1 merged first, the full backend suite on both axes
   and the printer comparison again. These rows edit the same paths.
+- [contracts/compiler.md](../../../contracts/compiler.md) still says that
+  `generateLean` is "currently an imported extension that also generates
+  Verilog". N5 does not own that path. The integrator updates it.
 - N6 must add `generateLeanWithVerilog` as a member. Then the release axis
   filter and the facade test in N5Spec ("loses generateLean to the native
   member") need a new check.
+
+## Review follow-up
+
+The independent review of `c87c5c21c` found four faults that N5Spec did not
+detect. Its probes became three N5Spec tests in `b6c954540`. No production
+file changed.
+
+| Test | Fixture | Detects |
+|---|---|---|
+| An inserter that adds a null phase is refused before elaboration | An inserter adds `null` at index 0 | Removal of the null phase refusal. Without it, `runChecked` throws `NullPointerException` |
+| A failure in the last global check after translation publishes nothing, and the next call works | `Holder` with a `Leaky` child. Its `getName` sets `DslScopeStack` once, only when called from `Translator`. Only the last `pc.checkGlobalData()` of `runChecked` can then fail | Publication before `runChecked` returns. The test also checks that the hook fired, that the call threw `SpinalExit` once, and that the next call publishes |
+| A user phase that edits the private configuration leaves the caller's configuration alone | A transformation phase changes `flags`, `scopeProperties`, `debugComponents`, `phasesInserters`, `memBlackBoxers` and `transformationPhases` of `pc.config`. Two rounds | A shared `flags` set or a shared `scopeProperties` map. The second round also checks that the generator sees the caller's scope property |
+
+The fixtures use one instance flag each, no global state and no seeds.
+`ScopeProperty.sandbox` in `runChecked` restores the DSL scope stack after the
+failed call.
+
+[faults.py](faults.py) has four new faults: accept a null phase, publish at
+translation (in `Translate`, before the last global check), share the
+caller's flags, and share the caller's scope properties.
+
+### Replay
+
+On 2026-12-18 at `b6c954540`, JDK 21.0.13, sbt 1.10.7, under
+`scripts/with-lock.sh boom`.
+
+| Check | Result |
+|---|---|
+| Smoke | Exit 0. "Repository checks passed." |
+| Scope | `scope N5 --base f7d3d5414`: "All detected changes fall within declared paths." |
+| Whitespace | `git diff --check f7d3d5414 HEAD`: no output. |
+| N5Spec, source axis, 2.13.14 | 15 of 15 passed. |
+| N5Spec, source axis, 2.12.18 | 15 of 15 passed. |
+| `faults.py HEAD`, baseline | 15 passed. Exit 0 for the script, all 12 faults detected. |
+
+| Fault | N5Spec | Failure text |
+|---|---|---|
+| Retry after a failure (required fault) | 3 failed | "2 did not equal 1 the generator ran again after a failure" |
+| Invalidate a prior result only at translation | 3 failed | "was not empty a failed check left or published files" |
+| Run the Verilog printer before translation | 13 failed | "standalone output wrote other files" (the set held `Top.v`) |
+| Require a Verilog file in the output set (required fault) | 13 failed | "SpinalLean: expected regular file .../Top.v" |
+| Keep the replaced global data in the report | 11 failed | "report kept the compiler state replaced by provenance" |
+| Share the caller's memory policy list | 1 failed | "was not empty generation changed the caller's configuration" |
+| Accept any inserter edit | 2 failed | "Expected exception java.lang.IllegalArgumentException to be thrown, but java.lang.NullPointerException was thrown" |
+| Follow a link at the target directory | 1 failed | "did not contain \"symbolic link\"" |
+| Accept a null phase from an inserter (new) | 1 failed, the null phase test only | "a null phase was not refused before elaboration: java.lang.NullPointerException" |
+| Publish at translation, before the last global check (new) | 1 failed, the last global check test only | "was not empty published before the last global check of runChecked" |
+| Share the caller's flags (new) | 1 failed, the user phase test only | "Set(\"phase flag\", \"user flag\") did not equal Set(\"user flag\") a user phase changed the caller's flags" |
+| Share the caller's scope properties (new) | 1 failed, the user phase test only | "LinkedHashMap() had size 0 instead of expected size 1 a user phase changed the caller's scope properties" |
+
+Each new fault fails only its own test, with its own text. The retry fault
+now also fails the last global check test, because the second elaboration
+counts the generator twice there.
+
+Limits of this follow-up:
+
+- Only N5Spec and faults.py ran again. The full backend suites, the root
+  builds, the printer comparison and the Mill jars were not run again. Only
+  test and result files changed after `c87c5c21c`.
+- The last global check fixture depends on `Translator` calling `getName` on
+  the child. If the translator stops doing that, the test fails at "the
+  translation did not leave the DSL scope stack set", not silently.
+- The new faults do not cover `debugComponents`, `phasesInserters`,
+  `memBlackBoxers` or `transformationPhases` sharing separately. The test
+  checks them. The existing memory policy fault covers one of them.
