@@ -1,0 +1,635 @@
+{
+  "schema": "spinallean.b0.pin.v1",
+  "repository": "https://github.com/MahirAbbas/borb-risc-v",
+  "commit": "e9ebe4ced070e8062d86ce4cf94990ab4731e5b4",
+  "tree": "a9d364b945591fa641ed16ab5a3f074897252d85",
+  "toolchain": {
+    "spinalhdl": {"value": "1.12.3", "quote": "build.sbt:5"},
+    "scala": {"value": "2.13.14", "quote": "build.sbt:2"},
+    "sbt": {"value": "1.10.11", "quote": "project/build.properties:1"}
+  },
+  "top": {
+    "name": "CPU",
+    "generator": ["src/main/CPU.scala:26", "src/main/CPU.scala:28", "src/main/CPU.scala:32", "src/main/core/Config.scala:31"],
+    "clock": [
+      "src/main/CPU.scala:58",
+      "src/main/CPU.scala:59",
+      "src/main/CPU.scala:60",
+      "src/main/CPU.scala:62",
+      "src/main/CPU.scala:63",
+      "src/main/CPU.scala:64"
+    ]
+  },
+  "configuration": [
+    {
+      "name": "xlen",
+      "value": 64,
+      "quote": "src/main/core/Config.scala:13",
+      "reads": ["src/main/CPU.scala:34", "src/main/CPU.scala:35", "src/main/CPU.scala:105", "src/main/CPU.scala:842", "src/main/CPU.scala:892"]
+    },
+    {"name": "physicalAddrWidth", "value": 64, "quote": "src/main/core/Config.scala:16", "reads": []},
+    {"name": "fetchIdWidth", "value": 16, "quote": "src/main/core/Config.scala:19", "reads": []},
+    {"name": "dataIdWidth", "value": 16, "quote": "src/main/core/Config.scala:20", "reads": []},
+    {"name": "perfCountersEnabled", "value": true, "quote": "src/main/core/Config.scala:23", "reads": []},
+    {"name": "mExtensionEnabled", "value": true, "quote": "src/main/core/Config.scala:24", "reads": ["src/main/CPU.scala:152"]},
+    {"name": "dExtensionEnabled", "value": false, "quote": "src/main/core/Config.scala:25", "reads": ["src/main/CPU.scala:153"]},
+    {
+      "name": "cExtensionEnabled",
+      "value": true,
+      "quote": "src/main/core/Config.scala:26",
+      "reads": [
+        "src/main/CPU.scala:90",
+        "src/main/CPU.scala:99",
+        "src/main/CPU.scala:105",
+        "src/main/CPU.scala:111",
+        "src/main/CPU.scala:151",
+        "src/main/CPU.scala:594",
+        "src/main/CPU.scala:673"
+      ]
+    }
+  ],
+  "rvfi": {
+    "lanes": 1,
+    "port": "src/main/CPU.scala:51",
+    "connect": "src/main/CPU.scala:800",
+    "fields": [
+      {
+        "field": "valid",
+        "declared": "src/main/formal/RvfiPlugin.scala:14",
+        "driver": "src/main/formal/RvfiPlugin.scala:61",
+        "class": "wired",
+        "payloads": ["COMMIT"],
+        "oneHop": ["LANE_SEL"],
+        "via": ["src/main/formal/RvfiPlugin.scala:54"]
+      },
+      {
+        "field": "order",
+        "declared": "src/main/formal/RvfiPlugin.scala:15",
+        "driver": "src/main/formal/RvfiPlugin.scala:62",
+        "class": "wired",
+        "payloads": ["COMMIT"],
+        "oneHop": ["LANE_SEL"],
+        "via": ["src/main/formal/RvfiPlugin.scala:51", "src/main/formal/RvfiPlugin.scala:54", "src/main/formal/RvfiPlugin.scala:57", "src/main/formal/RvfiPlugin.scala:58"]
+      },
+      {
+        "field": "insn",
+        "declared": "src/main/formal/RvfiPlugin.scala:17",
+        "driver": "src/main/formal/RvfiPlugin.scala:63",
+        "class": "wired",
+        "payloads": ["DECODED_INSTRUCTION"],
+        "oneHop": ["INSTRUCTION"],
+        "via": []
+      },
+      {
+        "field": "trap",
+        "declared": "src/main/formal/RvfiPlugin.scala:18",
+        "driver": "src/main/formal/RvfiPlugin.scala:64",
+        "class": "wired",
+        "payloads": ["TRAP"],
+        "oneHop": ["DECODED_INSTRUCTION", "LANE_SEL", "MicroCode", "PC", "RS1", "SENDTOAGU", "SENDTOALU", "SPEC_EPOCH", "VALID"],
+        "via": []
+      },
+      {
+        "field": "halt",
+        "declared": "src/main/formal/RvfiPlugin.scala:19",
+        "driver": "src/main/formal/RvfiPlugin.scala:65",
+        "class": "constant",
+        "value": "False"
+      },
+      {
+        "field": "intr",
+        "declared": "src/main/formal/RvfiPlugin.scala:20",
+        "driver": "src/main/formal/RvfiPlugin.scala:66",
+        "class": "constant",
+        "value": "False"
+      },
+      {
+        "field": "mode",
+        "declared": "src/main/formal/RvfiPlugin.scala:21",
+        "driver": "src/main/formal/RvfiPlugin.scala:67",
+        "class": "constant",
+        "value": "B\"11\""
+      },
+      {
+        "field": "ixl",
+        "declared": "src/main/formal/RvfiPlugin.scala:22",
+        "driver": "src/main/formal/RvfiPlugin.scala:68",
+        "class": "constant",
+        "value": "B\"10\""
+      },
+      {
+        "field": "rs1_addr",
+        "declared": "src/main/formal/RvfiPlugin.scala:25",
+        "driver": "src/main/formal/RvfiPlugin.scala:70",
+        "class": "wired",
+        "payloads": ["RS1_ADDR"],
+        "oneHop": ["DECODED_INSTRUCTION"],
+        "via": []
+      },
+      {
+        "field": "rs2_addr",
+        "declared": "src/main/formal/RvfiPlugin.scala:26",
+        "driver": "src/main/formal/RvfiPlugin.scala:71",
+        "class": "wired",
+        "payloads": ["RS2_ADDR"],
+        "oneHop": ["DECODED_INSTRUCTION"],
+        "via": []
+      },
+      {
+        "field": "rs1_rdata",
+        "declared": "src/main/formal/RvfiPlugin.scala:27",
+        "driver": "src/main/formal/RvfiPlugin.scala:74",
+        "class": "wired",
+        "payloads": ["RS1"],
+        "oneHop": ["RS1TYPE", "RS1_ADDR", "VALID"],
+        "via": []
+      },
+      {
+        "field": "rs2_rdata",
+        "declared": "src/main/formal/RvfiPlugin.scala:28",
+        "driver": "src/main/formal/RvfiPlugin.scala:75",
+        "class": "wired",
+        "payloads": ["RS2"],
+        "oneHop": ["RS2TYPE", "RS2_ADDR", "VALID"],
+        "via": []
+      },
+      {
+        "field": "rd_addr",
+        "declared": "src/main/formal/RvfiPlugin.scala:30",
+        "driver": "src/main/execute/IntAlu.scala:132",
+        "class": "constant",
+        "value": "0",
+        "payloads": ["RESULT"],
+        "oneHop": ["DECODED_INSTRUCTION", "EXECUTION_UNIT", "IMMED", "IS_COMPRESSED", "LANE_SEL", "LEGAL", "MicroCode", "PC", "RD_ADDR", "RS1", "RS2", "SENDTOAGU", "SENDTOALU", "SENDTOBRANCH", "SPEC_EPOCH", "VALID"],
+        "via": ["src/main/formal/RvfiPlugin.scala:77"]
+      },
+      {
+        "field": "rd_wdata",
+        "declared": "src/main/formal/RvfiPlugin.scala:31",
+        "driver": "src/main/formal/RvfiPlugin.scala:82",
+        "class": "wired",
+        "payloads": ["RESULT"],
+        "oneHop": ["DECODED_INSTRUCTION", "EXECUTION_UNIT", "IMMED", "IS_COMPRESSED", "LANE_SEL", "LEGAL", "MicroCode", "PC", "RD_ADDR", "RS1", "RS2", "SENDTOAGU", "SENDTOALU", "SENDTOBRANCH", "SPEC_EPOCH", "VALID"],
+        "via": ["src/main/formal/RvfiPlugin.scala:77"]
+      },
+      {
+        "field": "pc_rdata",
+        "declared": "src/main/formal/RvfiPlugin.scala:34",
+        "driver": "src/main/formal/RvfiPlugin.scala:85",
+        "class": "wired",
+        "payloads": ["PC"],
+        "oneHop": [],
+        "via": ["src/main/formal/RvfiPlugin.scala:84"]
+      },
+      {
+        "field": "pc_wdata",
+        "declared": "src/main/formal/RvfiPlugin.scala:35",
+        "driver": "src/main/formal/RvfiPlugin.scala:89",
+        "class": "wired",
+        "payloads": ["PC", "BRANCH_TAKEN", "BRANCH_TARGET"],
+        "oneHop": ["EXECUTION_UNIT", "IMMED", "LANE_SEL", "MicroCode", "PC", "RS1", "RS2", "SENDTOBRANCH", "VALID"],
+        "via": ["src/main/formal/RvfiPlugin.scala:84", "src/main/formal/RvfiPlugin.scala:87", "src/main/formal/RvfiPlugin.scala:88"]
+      },
+      {
+        "field": "mem_addr",
+        "declared": "src/main/formal/RvfiPlugin.scala:38",
+        "driver": "src/main/formal/RvfiPlugin.scala:92",
+        "class": "wired",
+        "payloads": ["MEM_ADDR"],
+        "oneHop": ["IMMED", "MicroCode", "RS1", "SENDTOAGU"],
+        "via": []
+      },
+      {
+        "field": "mem_rmask",
+        "declared": "src/main/formal/RvfiPlugin.scala:39",
+        "driver": "src/main/formal/RvfiPlugin.scala:93",
+        "class": "wired",
+        "payloads": ["MEM_RMASK"],
+        "oneHop": ["DECODED_INSTRUCTION", "IMMED", "LANE_SEL", "MicroCode", "RS1", "RS2", "VALID"],
+        "via": []
+      },
+      {
+        "field": "mem_wmask",
+        "declared": "src/main/formal/RvfiPlugin.scala:40",
+        "driver": "src/main/formal/RvfiPlugin.scala:94",
+        "class": "wired",
+        "payloads": ["MEM_WMASK"],
+        "oneHop": ["DECODED_INSTRUCTION", "IMMED", "LANE_SEL", "MicroCode", "RS1", "RS2", "VALID"],
+        "via": []
+      },
+      {
+        "field": "mem_rdata",
+        "declared": "src/main/formal/RvfiPlugin.scala:41",
+        "driver": "src/main/formal/RvfiPlugin.scala:95",
+        "class": "wired",
+        "payloads": ["MEM_RDATA"],
+        "oneHop": ["DECODED_INSTRUCTION", "IMMED", "LANE_SEL", "MicroCode", "RS1", "RS2", "VALID"],
+        "via": []
+      },
+      {
+        "field": "mem_wdata",
+        "declared": "src/main/formal/RvfiPlugin.scala:42",
+        "driver": "src/main/formal/RvfiPlugin.scala:96",
+        "class": "wired",
+        "payloads": ["MEM_WDATA"],
+        "oneHop": ["DECODED_INSTRUCTION", "IMMED", "LANE_SEL", "MicroCode", "RS1", "RS2", "VALID"],
+        "via": []
+      }
+    ]
+  },
+  "payloads": [
+    {
+      "symbol": "COMMIT",
+      "declared": "src/main/common/Common.scala:8",
+      "assignments": ["src/main/CPU.scala:78", "src/main/execute/writeBack.scala:18"],
+      "oneHop": ["LANE_SEL"]
+    },
+    {"symbol": "DECODED_INSTRUCTION", "declared": "src/main/decode/Decode.scala:20", "assignments": ["src/main/decode/Decode.scala:130"], "oneHop": ["INSTRUCTION"]},
+    {"symbol": "TRAP", "declared": "src/main/common/Common.scala:9", "assignments": ["src/main/CPU.scala:741"], "oneHop": ["DECODED_INSTRUCTION", "LANE_SEL", "MicroCode", "PC", "RS1", "SENDTOAGU", "SENDTOALU", "SPEC_EPOCH", "VALID"]},
+    {"symbol": "RS1_ADDR", "declared": "src/main/decode/Decode.scala:38", "assignments": ["src/main/decode/Decode.scala:149"], "oneHop": ["DECODED_INSTRUCTION"]},
+    {"symbol": "RS2_ADDR", "declared": "src/main/decode/Decode.scala:39", "assignments": ["src/main/decode/Decode.scala:150"], "oneHop": ["DECODED_INSTRUCTION"]},
+    {
+      "symbol": "RS1",
+      "declared": "src/main/dispatch/SrcPlugin.scala:38",
+      "assignments": ["src/main/dispatch/SrcPlugin.scala:100", "src/main/dispatch/SrcPlugin.scala:109"],
+      "oneHop": ["RS1TYPE", "RS1_ADDR", "VALID"]
+    },
+    {
+      "symbol": "RS2",
+      "declared": "src/main/dispatch/SrcPlugin.scala:38",
+      "assignments": ["src/main/dispatch/SrcPlugin.scala:101", "src/main/dispatch/SrcPlugin.scala:110"],
+      "oneHop": ["RS2TYPE", "RS2_ADDR", "VALID"]
+    },
+    {
+      "symbol": "RESULT",
+      "declared": "src/main/execute/writeBack.scala:11",
+      "assignments": [
+        "src/main/CPU.scala:485",
+        "src/main/CPU.scala:486",
+        "src/main/CPU.scala:487",
+        "src/main/execute/IntAlu.scala:132",
+        "src/main/execute/IntAlu.scala:133",
+        "src/main/execute/IntAlu.scala:134",
+        "src/main/execute/IntAlu.scala:142",
+        "src/main/execute/IntAlu.scala:143",
+        "src/main/execute/IntAlu.scala:144",
+        "src/main/execute/Lsu.scala:210",
+        "src/main/execute/Lsu.scala:211",
+        "src/main/execute/Lsu.scala:212",
+        "src/main/execute/branch.scala:99",
+        "src/main/execute/branch.scala:101",
+        "src/main/execute/branch.scala:103"
+      ],
+      "oneHop": ["DECODED_INSTRUCTION", "EXECUTION_UNIT", "IMMED", "IS_COMPRESSED", "LANE_SEL", "LEGAL", "MicroCode", "PC", "RD_ADDR", "RS1", "RS2", "SENDTOAGU", "SENDTOALU", "SENDTOBRANCH", "SPEC_EPOCH", "VALID"]
+    },
+    {"symbol": "PC", "declared": "src/main/fetch/pc.scala:26", "assignments": ["src/main/CPU.scala:87", "src/main/fetch/pc.scala:63"], "oneHop": []},
+    {"symbol": "BRANCH_TAKEN", "declared": "src/main/execute/branch.scala:19", "assignments": ["src/main/execute/branch.scala:86"], "oneHop": ["EXECUTION_UNIT", "IMMED", "LANE_SEL", "MicroCode", "PC", "RS1", "RS2", "SENDTOBRANCH", "VALID"]},
+    {"symbol": "BRANCH_TARGET", "declared": "src/main/execute/branch.scala:20", "assignments": ["src/main/execute/branch.scala:87"], "oneHop": ["IMMED", "MicroCode", "PC", "RS1"]},
+    {"symbol": "MEM_ADDR", "declared": "src/main/execute/Lsu.scala:41", "assignments": ["src/main/execute/Lsu.scala:219"], "oneHop": ["IMMED", "MicroCode", "RS1", "SENDTOAGU"]},
+    {"symbol": "MEM_RMASK", "declared": "src/main/execute/Lsu.scala:44", "assignments": ["src/main/execute/Lsu.scala:232"], "oneHop": ["DECODED_INSTRUCTION", "IMMED", "LANE_SEL", "MicroCode", "RS1", "RS2", "VALID"]},
+    {"symbol": "MEM_WMASK", "declared": "src/main/execute/Lsu.scala:43", "assignments": ["src/main/execute/Lsu.scala:224"], "oneHop": ["DECODED_INSTRUCTION", "IMMED", "LANE_SEL", "MicroCode", "RS1", "RS2", "VALID"]},
+    {"symbol": "MEM_RDATA", "declared": "src/main/execute/Lsu.scala:45", "assignments": ["src/main/execute/Lsu.scala:235"], "oneHop": ["DECODED_INSTRUCTION", "IMMED", "LANE_SEL", "MicroCode", "RS1", "RS2", "VALID"]},
+    {"symbol": "MEM_WDATA", "declared": "src/main/execute/Lsu.scala:42", "assignments": ["src/main/execute/Lsu.scala:225"], "oneHop": ["DECODED_INSTRUCTION", "IMMED", "LANE_SEL", "MicroCode", "RS1", "RS2", "VALID"]}
+  ],
+  "gaps": [
+    {
+      "id": "next-pc",
+      "fields": ["pc_wdata"],
+      "text": "The pc_wdata driver selects the branch target or pc_rdata + 4. It reads no trap payload and no trap vector. The configuration enables C. pc.sequentialStep comes from fetch.io.pcStep, and the jump link value uses linkStep. On a trap, the core sends trapVector to the PC exception port. The pin does not establish pc_wdata after a compressed instruction or a trap. The trap destination in pc_wdata is unresolved.",
+      "evidence": [
+        "src/main/formal/RvfiPlugin.scala:89",
+        "src/main/core/Config.scala:26",
+        "src/main/CPU.scala:102",
+        "src/main/execute/branch.scala:101",
+        "src/main/CPU.scala:739"
+      ]
+    },
+    {
+      "id": "insn-expanded",
+      "fields": ["insn"],
+      "text": "insn reads the payload DECODED_INSTRUCTION. Decode assigns it rvc.inst when the fetched word is compressed. The pin does not establish which word reaches insn.",
+      "evidence": [
+        "src/main/formal/RvfiPlugin.scala:63",
+        "src/main/decode/Decode.scala:118",
+        "src/main/decode/Decode.scala:123",
+        "src/main/decode/Decode.scala:124",
+        "src/main/decode/Decode.scala:130"
+      ]
+    },
+    {
+      "id": "mode-constant",
+      "fields": ["mode"],
+      "text": "mode is the constant B\"11\". The core keeps a privilege register that the driver does not read.",
+      "evidence": ["src/main/formal/RvfiPlugin.scala:67", "src/main/CPU.scala:171"]
+    },
+    {
+      "id": "no-intr-halt",
+      "fields": ["intr", "halt"],
+      "text": "intr and halt are constant False. The core has an mip register.",
+      "evidence": ["src/main/formal/RvfiPlugin.scala:65", "src/main/formal/RvfiPlugin.scala:66", "src/main/CPU.scala:161"]
+    },
+    {
+      "id": "rd-unqualified",
+      "fields": ["rd_addr", "rd_wdata"],
+      "text": "rd_addr and rd_wdata read RESULT.address and RESULT.data without RESULT.valid. The register file write uses RESULT.valid. RESULT has 15 assignment lines, nine with allowOverride. Their value on a retirement without a register write is not established.",
+      "evidence": [
+        "src/main/formal/RvfiPlugin.scala:81",
+        "src/main/formal/RvfiPlugin.scala:82",
+        "src/main/execute/writeBack.scala:25",
+        "src/main/execute/IntAlu.scala:132",
+        "src/main/execute/IntAlu.scala:133",
+        "src/main/execute/IntAlu.scala:134"
+      ]
+    },
+    {
+      "id": "rs-addr-unqualified",
+      "fields": ["rs1_addr", "rs2_addr", "rs1_rdata", "rs2_rdata"],
+      "text": "rs1_addr and rs2_addr read RS1_ADDR and RS2_ADDR. Decode assigns them bits 19 to 15 and 24 to 20 of DECODED_INSTRUCTION for each instruction, and the drivers do not read RS1TYPE or RS2TYPE. SrcPlugin selects zero for RS1 or RS2 when RS1TYPE or RS2TYPE is not RS_INT. LUI and AUIPC have RS1TYPE RS_NA, and ADDI has RS2TYPE IMMED. For them these bits are immediate bits. The pinned RVFI specification (riscv-formal c992aa6, docs/source/rvfi.rst lines 87 to 92) lets the address of a register that the instruction does not read have any value, but if the address is nonzero, rs1_rdata or rs2_rdata must carry that register's pre-state value. The pin does not establish the address and data values at stage 7. No simulation ran. This is not a confirmed defect.",
+      "evidence": [
+        "src/main/formal/RvfiPlugin.scala:70",
+        "src/main/formal/RvfiPlugin.scala:71",
+        "src/main/decode/Decode.scala:149",
+        "src/main/decode/Decode.scala:150",
+        "src/main/dispatch/SrcPlugin.scala:105",
+        "src/main/dispatch/SrcPlugin.scala:107",
+        "src/main/decode/Decode_table.scala:243",
+        "src/main/decode/Decode_table.scala:245",
+        "src/main/decode/Decode_table.scala:276"
+      ]
+    },
+    {
+      "id": "rs-dont-care",
+      "fields": ["rs1_rdata", "rs2_rdata"],
+      "text": "RS1 and RS2 are assigned don't-care before the read data. The value on a retirement that reads no register is not established.",
+      "evidence": ["src/main/dispatch/SrcPlugin.scala:100", "src/main/dispatch/SrcPlugin.scala:101"]
+    },
+    {
+      "id": "valid-register-defaults",
+      "fields": ["valid", "order", "pc_rdata", "pc_wdata"],
+      "text": "COMMIT and LANE_SEL from stage 5, and PC from stage 3, are registers with init. Pipeline stages also assign them. RVFI reads them at stage 7. The pin does not resolve which assignment drives the value there.",
+      "evidence": [
+        "src/main/CPU.scala:799",
+        "src/main/CPU.scala:73",
+        "src/main/CPU.scala:74",
+        "src/main/CPU.scala:77",
+        "src/main/CPU.scala:78",
+        "src/main/CPU.scala:86",
+        "src/main/CPU.scala:87",
+        "src/main/execute/writeBack.scala:18"
+      ]
+    },
+    {
+      "id": "sim-top-no-rvfi",
+      "fields": [],
+      "text": "The simulation top SoC instantiates CPU and connects only clocks, dbg, perf and the AXI buses. SoC has no rvfi port. TestArch simulates SoC.",
+      "evidence": ["src/main/SoC.scala:42", "src/test/scala/borb/TestArch.scala:21"]
+    },
+    {
+      "id": "stale-rtl",
+      "fields": ["mode", "ixl"],
+      "text": "The committed formal RTL came from another Git hash. It has no io_rvfi_mode or io_rvfi_ixl port. The committed wrapper binds both and also binds io_iBus ports. RTL port names for the pin are not established.",
+      "evidence": ["formal/harness/src/CPU.v:3", "formal/harness/src/BorbRvfiWrapper.sv:22", "formal/harness/src/BorbRvfiWrapper.sv:43"]
+    },
+    {
+      "id": "unread-parameters",
+      "fields": [],
+      "text": "physicalAddrWidth, fetchIdWidth, dataIdWidth and perfCountersEnabled are not read under src. mExtensionEnabled and dExtensionEnabled only set misa bits. The PC and fetch address width is the literal 64.",
+      "evidence": [
+        "src/main/core/Config.scala:16",
+        "src/main/core/Config.scala:19",
+        "src/main/core/Config.scala:20",
+        "src/main/core/Config.scala:23",
+        "src/main/CPU.scala:152",
+        "src/main/CPU.scala:153",
+        "src/main/CPU.scala:90"
+      ]
+    }
+  ],
+  "submodules": {
+    "gitlinks": [
+      {"path": "riscv-formal", "commit": "3a2512a22e79d5289f90a5ea2d208b21bba7b352", "url": "https://github.com/YosysHQ/riscv-formal"},
+      {"path": "verif/benchmarks/coremark/coremark", "commit": "1f483d5b8316753a742cbf5590caf5bd0a4e4777", "url": "https://github.com/eembc/coremark"},
+      {
+        "path": "verif/riscv-arch-test",
+        "commit": "9c3efe3a3c7f7856443db07746fade4814d48a15",
+        "url": "https://github.com/riscv-non-isa/riscv-arch-test"
+      },
+      {
+        "path": "verif/tenstorrent-riscv-arch-tests",
+        "commit": "e54223b022ec95fd797da762ac66c8b988a78cd2",
+        "url": "https://github.com/tenstorrent/riscv_arch_tests"
+      },
+      {"path": "waveform-mcp", "commit": "7b55b61121aecb7d4e76ce680cca006386cd61f7", "url": "https://github.com/ynivin/waveform-mcp"}
+    ],
+    "unpinned": ["verif/sail-riscv"]
+  },
+  "blobs": {
+    "build.sbt": "1119bcdbb2917a45ff2c21cdef436328d9a83839",
+    "formal/harness/src/BorbRvfiWrapper.sv": "ac1a3618d6cdda50e922f160f3aa58aff7c3c72f",
+    "formal/harness/src/CPU.v": "b603453fb8ae713c24e25cd57daa0232e4a05506",
+    "project/build.properties": "cc68b53f1a30b49830c1806ed201ba2b094aed21",
+    "src/main/CPU.scala": "2e69b31cdc74c6ae3b34358a2d41086b31572545",
+    "src/main/SoC.scala": "918ecd901aed7ae2b2da10a0792ea88a5152f9ce",
+    "src/main/common/Common.scala": "75f36696b525927bfd056034c2a5dc4c0b5cc25d",
+    "src/main/core/Config.scala": "7b78de1ba8c2048c78a31c34d5011b0e1cc4d125",
+    "src/main/decode/Decode.scala": "0014be42a30961a7168a49635b4f6e7f2cf25a54",
+    "src/main/decode/Decode_table.scala": "68f187139b80a2eda2226887ed2ec982c64bc44a",
+    "src/main/dispatch/SrcPlugin.scala": "045ed649f09c6f0ca19257847e50011909fe6009",
+    "src/main/execute/IntAlu.scala": "45c233224a7d0fbb6eae8480b6c8a78b4494b106",
+    "src/main/execute/Lsu.scala": "0b4442f619a4f6c16c4713f66e00fe14c714918b",
+    "src/main/execute/branch.scala": "18ef67c36e27985bfa3355b215809ecbc7180827",
+    "src/main/execute/writeBack.scala": "fb35fc135e1613268fbd6f0860868195cb0318c6",
+    "src/main/fetch/pc.scala": "bb32a93d92b0891b1a2193707b8490c5091c7e01",
+    "src/main/formal/RvfiPlugin.scala": "5086e8b999a54ee0a8d77cbdb5e6c8502652d72b",
+    "src/test/scala/borb/TestArch.scala": "53270178c4d587035eeab9ac5c310bff22a1a5f3"
+  },
+  "absent": [
+    {"file": "formal/harness/src/CPU.v", "text": "io_rvfi_mode", "claim": "The committed formal RTL has no mode port"},
+    {"file": "formal/harness/src/CPU.v", "text": "io_rvfi_ixl", "claim": "The committed formal RTL has no ixl port"},
+    {"file": "src/main/SoC.scala", "text": "rvfi", "claim": "The simulation top does not mention RVFI"}
+  ],
+  "quotes": [
+    {"file": "build.sbt", "line": 2, "text": "ThisBuild / scalaVersion := \"2.13.14\""},
+    {"file": "build.sbt", "line": 5, "text": "val spinalVersion = \"1.12.3\""},
+    {"file": "formal/harness/src/BorbRvfiWrapper.sv", "line": 22, "text": ".io_rvfi_mode       (rvfi_mode),"},
+    {"file": "formal/harness/src/BorbRvfiWrapper.sv", "line": 43, "text": ".io_iBus_cmd_valid  (),"},
+    {"file": "formal/harness/src/CPU.v", "line": 3, "text": "// Git hash  : 24d0bce09ac17a810462c30d553f0d58d59ed063"},
+    {"file": "project/build.properties", "line": 1, "text": "sbt.version=1.10.11"},
+    {"file": "src/main/CPU.scala", "line": 26, "text": "targetDirectory = \"formal/cores/borb\""},
+    {"file": "src/main/CPU.scala", "line": 28, "text": "config.generateSystemVerilog(new CPU())"},
+    {"file": "src/main/CPU.scala", "line": 32, "text": "case class CPU(config: CpuConfig = CpuConfig.default) extends Component {"},
+    {"file": "src/main/CPU.scala", "line": 34, "text": "addressWidth = config.xlen,"},
+    {"file": "src/main/CPU.scala", "line": 35, "text": "dataWidth = config.xlen,"},
+    {"file": "src/main/CPU.scala", "line": 51, "text": "val rvfi = out(Rvfi()).simPublic()"},
+    {"file": "src/main/CPU.scala", "line": 58, "text": "io.clk,"},
+    {"file": "src/main/CPU.scala", "line": 59, "text": "reset = io.reset,"},
+    {"file": "src/main/CPU.scala", "line": 60, "text": "clockEnable = io.clkEnable,"},
+    {"file": "src/main/CPU.scala", "line": 62, "text": "clockEdge = RISING,"},
+    {"file": "src/main/CPU.scala", "line": 63, "text": "resetKind = SYNC,"},
+    {"file": "src/main/CPU.scala", "line": 64, "text": "resetActiveLevel = HIGH"},
+    {"file": "src/main/CPU.scala", "line": 73, "text": "pipeline.ctrls.filter(_._1 >= 5).foreach {"},
+    {"file": "src/main/CPU.scala", "line": 74, "text": "case (id, ctrl) => ctrl.up(LANE_SEL).setAsReg().init(False)"},
+    {"file": "src/main/CPU.scala", "line": 77, "text": "pipeline.ctrls.filter(_._1 >= 5).foreach {"},
+    {"file": "src/main/CPU.scala", "line": 78, "text": "case(id, ctrl) => ctrl.up(COMMIT).setAsReg().init(False)"},
+    {"file": "src/main/CPU.scala", "line": 86, "text": "pipeline.ctrls.filter(_._1 >= 3).foreach {"},
+    {"file": "src/main/CPU.scala", "line": 87, "text": "case (_, ctrl) => ctrl.up(borb.fetch.PC.PC).setAsReg().init(0)"},
+    {
+      "file": "src/main/CPU.scala",
+      "line": 90,
+      "text": "val pc = new PC(pipeline.ctrl(0), addressWidth = 64, withCompressed = config.cExtensionEnabled)"
+    },
+    {"file": "src/main/CPU.scala", "line": 99, "text": "withCompressed = config.cExtensionEnabled"},
+    {"file": "src/main/CPU.scala", "line": 102, "text": "pc.sequentialStep := fetch.io.pcStep"},
+    {
+      "file": "src/main/CPU.scala",
+      "line": 105,
+      "text": "val decode = new Decoder(pipeline.ctrl(3), withCompressed = config.cExtensionEnabled, xlen = config.xlen)"
+    },
+    {
+      "file": "src/main/CPU.scala",
+      "line": 111,
+      "text": "val branch = new borb.execute.Branch(pipeline.ctrl(6), pc, withCompressed = config.cExtensionEnabled)"
+    },
+    {"file": "src/main/CPU.scala", "line": 151, "text": "val misaC = if (config.cExtensionEnabled) BigInt(\"0000000000000004\", 16) else BigInt(0)"},
+    {"file": "src/main/CPU.scala", "line": 152, "text": "val misaM = if (config.mExtensionEnabled) BigInt(\"0000000000001000\", 16) else BigInt(0)"},
+    {"file": "src/main/CPU.scala", "line": 153, "text": "val misaD = if (config.dExtensionEnabled) BigInt(\"0000000000000008\", 16) else BigInt(0)"},
+    {"file": "src/main/CPU.scala", "line": 161, "text": "val csrMip = Reg(Bits(64 bits)) init(0)"},
+    {"file": "src/main/CPU.scala", "line": 171, "text": "val currentPriv = Reg(UInt(2 bits)) init(PRV_M)"},
+    {"file": "src/main/CPU.scala", "line": 485, "text": "down(borb.execute.WriteBack.RESULT).address.allowOverride := rdAddr"},
+    {"file": "src/main/CPU.scala", "line": 486, "text": "down(borb.execute.WriteBack.RESULT).data.allowOverride := isX0 ? B(0, 64 bits) | csrOld"},
+    {"file": "src/main/CPU.scala", "line": 487, "text": "down(borb.execute.WriteBack.RESULT).valid.allowOverride := True"},
+    {"file": "src/main/CPU.scala", "line": 594, "text": "val pmpExecAllowed = if(config.cExtensionEnabled) {"},
+    {"file": "src/main/CPU.scala", "line": 673, "text": "(if(config.cExtensionEnabled) True else False) &&"},
+    {"file": "src/main/CPU.scala", "line": 739, "text": "pc.exception.payload.vector.allowOverride := trapVector"},
+    {
+      "file": "src/main/CPU.scala",
+      "line": 741,
+      "text": "down(TRAP) := trapFromBranch || trapFromFetchAccess || trapFromLoadMisalign || trapFromStoreMisalign || trapFromLoadAccess || trapFromStoreAccess || trapFromIllegalInsn || trapFromEcall || trapFromEbreak"
+    },
+    {"file": "src/main/CPU.scala", "line": 799, "text": "val rvfiPlugin = new RvfiPlugin(pipeline.ctrl(7))"},
+    {"file": "src/main/CPU.scala", "line": 800, "text": "io.rvfi := rvfiPlugin.io.rvfi"},
+    {"file": "src/main/CPU.scala", "line": 842, "text": "io.iAxi.arw.size := log2Up(config.xlen / 8)"},
+    {"file": "src/main/CPU.scala", "line": 892, "text": "io.dAxi.arw.size := log2Up(config.xlen / 8)"},
+    {"file": "src/main/SoC.scala", "line": 42, "text": "val cpu = CPU()"},
+    {"file": "src/main/common/Common.scala", "line": 8, "text": "val COMMIT   = Payload(Bool())"},
+    {"file": "src/main/common/Common.scala", "line": 9, "text": "val TRAP     = Payload(Bool())"},
+    {"file": "src/main/core/Config.scala", "line": 13, "text": "xlen: Int = 64,"},
+    {"file": "src/main/core/Config.scala", "line": 16, "text": "physicalAddrWidth: Int = 64,"},
+    {"file": "src/main/core/Config.scala", "line": 19, "text": "fetchIdWidth: Int = 16,"},
+    {"file": "src/main/core/Config.scala", "line": 20, "text": "dataIdWidth: Int = 16,"},
+    {"file": "src/main/core/Config.scala", "line": 23, "text": "perfCountersEnabled: Boolean = true,"},
+    {"file": "src/main/core/Config.scala", "line": 24, "text": "mExtensionEnabled: Boolean = true,"},
+    {"file": "src/main/core/Config.scala", "line": 25, "text": "dExtensionEnabled: Boolean = false,"},
+    {"file": "src/main/core/Config.scala", "line": 26, "text": "cExtensionEnabled: Boolean = true"},
+    {"file": "src/main/core/Config.scala", "line": 31, "text": "def default: CpuConfig = CpuConfig()"},
+    {"file": "src/main/decode/Decode.scala", "line": 20, "text": "val DECODED_INSTRUCTION = Payload(Bits(32 bits))"},
+    {"file": "src/main/decode/Decode.scala", "line": 38, "text": "val RS1_ADDR = Payload(Bits(5 bits))"},
+    {"file": "src/main/decode/Decode.scala", "line": 39, "text": "val RS2_ADDR = Payload(Bits(5 bits))"},
+    {"file": "src/main/decode/Decode.scala", "line": 118, "text": "decodeInst := up(INSTRUCTION)"},
+    {"file": "src/main/decode/Decode.scala", "line": 123, "text": "when(isCompressed) {"},
+    {"file": "src/main/decode/Decode.scala", "line": 124, "text": "decodeInst := rvc.inst"},
+    {"file": "src/main/decode/Decode.scala", "line": 130, "text": "down(DECODED_INSTRUCTION) := decodeInst"},
+    {"file": "src/main/decode/Decode.scala", "line": 149, "text": "down(Decoder.RS1_ADDR) := down(Decoder.DECODED_INSTRUCTION)(19 downto 15)"},
+    {"file": "src/main/decode/Decode.scala", "line": 150, "text": "down(Decoder.RS2_ADDR) := down(Decoder.DECODED_INSTRUCTION)(24 downto 20)"},
+    {"file": "src/main/decode/Decode_table.scala", "line": 243, "text": "LUI        ->        List(Y, N, ExecutionUnitEnum.ALU, RDTYPE.RD_INT, RSTYPE.RS_NA , RSTYPE.IMMED , N, U_IMM , uopLUI , N, N, N, N),"},
+    {"file": "src/main/decode/Decode_table.scala", "line": 245, "text": "ADDI       ->        List(Y, N, ExecutionUnitEnum.ALU, RDTYPE.RD_INT, RSTYPE.RS_INT, RSTYPE.IMMED , N, I_IMM , uopADDI , N, N, N, N),"},
+    {"file": "src/main/decode/Decode_table.scala", "line": 276, "text": "AUIPC      ->        List(Y, N, ExecutionUnitEnum.ALU,  RDTYPE.RD_INT, RSTYPE.RS_NA , RSTYPE.IMMED , N, U_IMM , uopAUIPC,N, N, N, N),"},
+    {"file": "src/main/dispatch/SrcPlugin.scala", "line": 38, "text": "val RS1, RS2 = Payload(Bits(64 bits))"},
+    {"file": "src/main/dispatch/SrcPlugin.scala", "line": 100, "text": "RS1.assignDontCare()"},
+    {"file": "src/main/dispatch/SrcPlugin.scala", "line": 101, "text": "RS2.assignDontCare()"},
+    {"file": "src/main/dispatch/SrcPlugin.scala", "line": 105, "text": "(up(RS1TYPE) === RSTYPE.RS_INT) ? rs1Reader.data | B(0, 64 bits)"},
+    {"file": "src/main/dispatch/SrcPlugin.scala", "line": 107, "text": "(up(RS2TYPE) === RSTYPE.RS_INT) ? rs2Reader.data | B(0, 64 bits)"},
+    {"file": "src/main/dispatch/SrcPlugin.scala", "line": 109, "text": "down(RS1) := rs1Data"},
+    {"file": "src/main/dispatch/SrcPlugin.scala", "line": 110, "text": "down(RS2) := rs2Data"},
+    {"file": "src/main/execute/IntAlu.scala", "line": 132, "text": "down(WriteBack.RESULT).address.allowOverride := 0"},
+    {"file": "src/main/execute/IntAlu.scala", "line": 133, "text": "down(WriteBack.RESULT).data.allowOverride := 0"},
+    {"file": "src/main/execute/IntAlu.scala", "line": 134, "text": "down(WriteBack.RESULT).valid.allowOverride := False"},
+    {"file": "src/main/execute/IntAlu.scala", "line": 142, "text": "down(WriteBack.RESULT).data := isX0 ? B(0, 64 bits) | result.asBits"},
+    {"file": "src/main/execute/IntAlu.scala", "line": 143, "text": "down(WriteBack.RESULT).address := up(RD_ADDR).asUInt"},
+    {"file": "src/main/execute/IntAlu.scala", "line": 144, "text": "down(WriteBack.RESULT).valid := (up(LEGAL) === YESNO.Y) && up(VALID)"},
+    {"file": "src/main/execute/Lsu.scala", "line": 41, "text": "val MEM_ADDR = Payload(UInt(64 bits)).setName(\"LSU_MEM_ADDR\")"},
+    {"file": "src/main/execute/Lsu.scala", "line": 42, "text": "val MEM_WDATA = Payload(Bits(64 bits)).setName(\"LSU_MEM_WDATA\")"},
+    {"file": "src/main/execute/Lsu.scala", "line": 43, "text": "val MEM_WMASK = Payload(Bits(8 bits)).setName(\"LSU_MEM_WMASK\")"},
+    {"file": "src/main/execute/Lsu.scala", "line": 44, "text": "val MEM_RMASK = Payload(Bits(8 bits)).setName(\"LSU_MEM_RMASK\")"},
+    {"file": "src/main/execute/Lsu.scala", "line": 45, "text": "val MEM_RDATA = Payload(Bits(64 bits)).setName(\"LSU_MEM_RDATA\")"},
+    {"file": "src/main/execute/Lsu.scala", "line": 210, "text": "down(WriteBack.RESULT).data.allowOverride := maskedLoadResult"},
+    {"file": "src/main/execute/Lsu.scala", "line": 211, "text": "down(WriteBack.RESULT).valid.allowOverride := True"},
+    {"file": "src/main/execute/Lsu.scala", "line": 212, "text": "down(WriteBack.RESULT).address.allowOverride := rdAddr"},
+    {
+      "file": "src/main/execute/Lsu.scala",
+      "line": 219,
+      "text": "down(MEM_ADDR) := Mux(isSendToAgu && (isStore || isLoad), effectiveAddr, U(0, 64 bits))"
+    },
+    {"file": "src/main/execute/Lsu.scala", "line": 224, "text": "down(MEM_WMASK) := Mux(isStore && !suppress, accessSizeMask, B(0, 8 bits))"},
+    {"file": "src/main/execute/Lsu.scala", "line": 225, "text": "down(MEM_WDATA) := Mux(isStore && !suppress, rawStoreData, B(0, 64 bits))"},
+    {"file": "src/main/execute/Lsu.scala", "line": 232, "text": "down(MEM_RMASK) := Mux(isLoad && !suppress, accessSizeMask, B(0, 8 bits))"},
+    {"file": "src/main/execute/Lsu.scala", "line": 235, "text": "down(MEM_RDATA) := Mux(isLoad && !suppress, shiftedLoadData, B(0, 64 bits))"},
+    {"file": "src/main/execute/branch.scala", "line": 19, "text": "val BRANCH_TAKEN = Payload(Bool())"},
+    {"file": "src/main/execute/branch.scala", "line": 20, "text": "val BRANCH_TARGET = Payload(UInt(64 bits))"},
+    {"file": "src/main/execute/branch.scala", "line": 86, "text": "down(BRANCH_TAKEN) := doJump && !willTrap"},
+    {"file": "src/main/execute/branch.scala", "line": 87, "text": "down(BRANCH_TARGET) := target"},
+    {"file": "src/main/execute/branch.scala", "line": 99, "text": "down(WriteBack.RESULT).address := up(RD_ADDR).asUInt"},
+    {"file": "src/main/execute/branch.scala", "line": 101, "text": "down(WriteBack.RESULT).data := isX0 ? B(0, 64 bits) | (pcArch + linkStep).asBits"},
+    {"file": "src/main/execute/branch.scala", "line": 103, "text": "down(WriteBack.RESULT).valid := (LEGAL === YESNO.Y) && up(VALID) && !willTrap"},
+    {"file": "src/main/execute/writeBack.scala", "line": 11, "text": "val RESULT = Payload(new RegFileWrite())"},
+    {"file": "src/main/execute/writeBack.scala", "line": 18, "text": "up(COMMIT) := up(LANE_SEL)"},
+    {"file": "src/main/execute/writeBack.scala", "line": 25, "text": "writePort.valid   := up(WriteBack.RESULT).valid && down.isFiring && up(COMMIT)"},
+    {"file": "src/main/fetch/pc.scala", "line": 26, "text": "val PC = Payload(UInt(addressWidth bits))"},
+    {"file": "src/main/fetch/pc.scala", "line": 63, "text": "down(PC.PC) := PC_cur"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 14, "text": "val valid = Bool()"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 15, "text": "val order = UInt(64 bits) // monotonically increasing commit counter"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 17, "text": "val insn = Bits(32 bits)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 18, "text": "val trap = Bool()"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 19, "text": "val halt = Bool()"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 20, "text": "val intr = Bool()"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 21, "text": "val mode = Bits(2 bits)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 22, "text": "val ixl = Bits(2 bits)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 25, "text": "val rs1_addr = UInt(5 bits)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 26, "text": "val rs2_addr = UInt(5 bits)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 27, "text": "val rs1_rdata = Bits(64 bits)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 28, "text": "val rs2_rdata = Bits(64 bits)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 30, "text": "val rd_addr = UInt(5 bits)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 31, "text": "val rd_wdata = Bits(64 bits)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 34, "text": "val pc_rdata = Bits(64 bits) // PC of committed instruction"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 35, "text": "val pc_wdata = Bits(64 bits) // next PC after commit"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 38, "text": "val mem_addr = Bits(64 bits)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 39, "text": "val mem_rmask = Bits(8 bits)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 40, "text": "val mem_wmask = Bits(8 bits)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 41, "text": "val mem_rdata = Bits(64 bits)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 42, "text": "val mem_wdata = Bits(64 bits)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 51, "text": "val order = Reg(UInt(64 bits)) init (0)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 54, "text": "val isCommitted = up(COMMIT) && down.isFiring"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 57, "text": "when(isCommitted) {"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 58, "text": "order := order + 1"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 61, "text": "io.rvfi.valid := isCommitted"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 62, "text": "io.rvfi.order := order"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 63, "text": "io.rvfi.insn := up(Decoder.DECODED_INSTRUCTION)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 64, "text": "io.rvfi.trap := up(TRAP)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 65, "text": "io.rvfi.halt := False"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 66, "text": "io.rvfi.intr := False"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 67, "text": "io.rvfi.mode := B\"11\" // M-Mode"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 68, "text": "io.rvfi.ixl := B\"10\" // 64-bit"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 70, "text": "io.rvfi.rs1_addr := up(Decoder.RS1_ADDR).asUInt"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 71, "text": "io.rvfi.rs2_addr := up(Decoder.RS2_ADDR).asUInt"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 74, "text": "io.rvfi.rs1_rdata := up(SrcPlugin.RS1)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 75, "text": "io.rvfi.rs2_rdata := up(SrcPlugin.RS2)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 77, "text": "val result = up(borb.execute.WriteBack.RESULT)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 81, "text": "io.rvfi.rd_addr := result.address"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 82, "text": "io.rvfi.rd_wdata := result.data"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 84, "text": "val currentPc = up(PC.PC)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 85, "text": "io.rvfi.pc_rdata := currentPc.asBits"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 87, "text": "val branchTaken = up(Branch.BRANCH_TAKEN)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 88, "text": "val branchTarget = up(Branch.BRANCH_TARGET)"},
+    {
+      "file": "src/main/formal/RvfiPlugin.scala",
+      "line": 89,
+      "text": "io.rvfi.pc_wdata := Mux(branchTaken, branchTarget.asBits, (currentPc + 4).asBits)"
+    },
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 92, "text": "io.rvfi.mem_addr := up(borb.execute.Lsu.MEM_ADDR).asBits"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 93, "text": "io.rvfi.mem_rmask := up(borb.execute.Lsu.MEM_RMASK)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 94, "text": "io.rvfi.mem_wmask := up(borb.execute.Lsu.MEM_WMASK)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 95, "text": "io.rvfi.mem_rdata := up(borb.execute.Lsu.MEM_RDATA)"},
+    {"file": "src/main/formal/RvfiPlugin.scala", "line": 96, "text": "io.rvfi.mem_wdata := up(borb.execute.Lsu.MEM_WDATA)"},
+    {"file": "src/test/scala/borb/TestArch.scala", "line": 21, "text": "SimConfig.withWave.compile(SoC()).doSim { dut =>"}
+  ]
+}
