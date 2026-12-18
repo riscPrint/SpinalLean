@@ -144,3 +144,56 @@ The final test records that text and does not require a location.
   UInt or SInt selector is tested here. StrictnessSpec already refuses
   the register form of the omitted label.
 - This is a focused replay. The combined full matrix belongs to integration.
+
+## Integration
+
+An independent Claude Opus 5.5 adversarial review accepted
+`21f1f587d260d53235a25e0e3a0c0b0803155075`. The reviewer ran SwitchSpec on
+both builds with Scala 2.13.14 and 2.12.18: 4 of 4 tests passed on each of
+the four builds. The reviewer confirmed that the `casez` omits the label
+that `q` needs for `op` 6 and 7. A compiled Lean mutant changed exactly 32
+of 64 vectors. Removal of the emitter guard and a reversed arm priority
+were each detected.
+
+The integrator confirmed that the diff from `c8e28f8f6` stays inside the
+paths of `show IR9`. Main changed no file of these paths after `c8e28f8f6`.
+The integrator merged the commit with `--no-ff` as
+`7b6ac4eebe8b9fb2f6976a1e2acddd3bf4d42779` on `043a72bfd`, with no
+conflict. Its Git tree is `2fb528929e99d0b6563e920d5610d5a0ef442bcf`. The paths of `show IR9` in the
+merge are byte-identical to the reviewed commit. The merge changes no
+other file.
+
+The runs below used a `git archive` of main at
+`86c050a62c039f15330ff2322f1761bb3372536d`, in a directory that is not
+below a Git checkout. That tree contains the IR8, IR9 and P5tEnable merges
+on `b7610b3ae`.
+
+| Build | Scala | Tests | Passed | Failed |
+|---|---|---|---:|---:|
+| SpinalHDL 1.15.0 | 2.13.14 | all suites | 217 | 0 |
+| This fork, no Git | 2.13.14 | all suites | 217 | 0 |
+| SpinalHDL 1.15.0 | 2.12.18 | all suites | 217 | 0 |
+| This fork, no Git | 2.12.18 | all suites | 217 | 0 |
+
+Each run completed 30 suites and skipped no test. The 217 tests are the
+208 tests of the previous integration at `b7610b3ae`, the 5 ShiftSpec tests
+of IR8 and the 4 SwitchSpec tests of IR9. Each run printed the IR8 line
+`mutant line 14 rejected by verilator (1), iverilog (2), yosys (1)` and the
+IR9 line `first for op = 4..7: Lean and RTL 1,1,1,1, mutant 0,3,2,2`. Each
+run also printed the IR7 mutant lines and reported 768 and 2048 differing
+vectors for the two N5m capture mutants.
+
+Smoke on Python 3.15.2 and 3.11.18, the planner check and `git diff
+--check` passed on the merged tree. Logs and XML reports are in the
+workspace directory
+`.spinallean-paused-20261216/evidence/ir8-ir9-p5tenable-merged/`. They are
+not in this fork.
+
+Each run printed the IR9 lines `RTL q for op = 1,1,2,2,1,1,2,2; source q =
+1,1,2,2,1,1,1,1`, both refusals at `SwitchSpec.scala:22` and `:32`, and the
+SpinalHDL error for the repeated key, as in
+[Observations](#observations).
+
+The fault test is part of SwitchSpec and passed in each run. The
+[limits](#limits) still apply. The row covers 3-bit `Bits` selectors and
+the listed fixtures under two-state simulation.

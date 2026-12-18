@@ -262,5 +262,17 @@
   "P5tConfig": {
     "commit": "5b5e5cf234b388ac70887d306e9c3e9671efed32",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "IR8": {
+    "commit": "043a72bfda8aea77359ddf7c6dc7b9b9df199d28",
+    "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "IR9": {
+    "commit": "7b6ac4eebe8b9fb2f6976a1e2acddd3bf4d42779",
+    "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "P5tEnable": {
+    "commit": "86c050a62c039f15330ff2322f1761bb3372536d",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }

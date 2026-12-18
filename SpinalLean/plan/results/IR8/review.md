@@ -132,3 +132,61 @@ The smoke, IR8 scope and whitespace checks passed.
 - Outstanding: a full backend emit run on the combined integration tree,
   on both axes and both Scala versions, after IR8 merges with the other
   open rows. This record does not include that run.
+
+## Integration
+
+An independent Claude Opus 5.5 adversarial review accepted
+`e057219563f17daa6e32143b4079e7b6884ea175`. The reviewer ran ShiftSpec and
+StrictnessSpec on both builds with Scala 2.13.14 and 2.12.18: 38 of 38
+tests passed on each of the four builds. Verilator, Icarus Verilog and
+Yosys rejected the signed literal shift. The held literal, which the
+diagnostic names as the workaround, matched the hand table on all 8
+vectors. The expression test matched on all 1024 vectors.
+
+The integrator confirmed that the diff from `c8e28f8f6` stays inside the
+paths of `show IR8`. Main changed no file of these paths after `c8e28f8f6`.
+The integrator merged the commit with `--no-ff` as
+`043a72bfda8aea77359ddf7c6dc7b9b9df199d28` on `b7610b3ae`, with no
+conflict. Its Git tree is `5601f4847c59592187708ebfa88b1471f08b4c52`. The paths of `show IR8` in the
+merge are byte-identical to the reviewed commit. The merge changes no
+other file.
+
+The runs below used a `git archive` of main at
+`86c050a62c039f15330ff2322f1761bb3372536d`, in a directory that is not
+below a Git checkout. That tree contains the IR8, IR9 and P5tEnable merges
+on `b7610b3ae`.
+
+| Build | Scala | Tests | Passed | Failed |
+|---|---|---|---:|---:|
+| SpinalHDL 1.15.0 | 2.13.14 | all suites | 217 | 0 |
+| This fork, no Git | 2.13.14 | all suites | 217 | 0 |
+| SpinalHDL 1.15.0 | 2.12.18 | all suites | 217 | 0 |
+| This fork, no Git | 2.12.18 | all suites | 217 | 0 |
+
+Each run completed 30 suites and skipped no test. The 217 tests are the
+208 tests of the previous integration at `b7610b3ae`, the 5 ShiftSpec tests
+of IR8 and the 4 SwitchSpec tests of IR9. Each run printed the IR8 line
+`mutant line 14 rejected by verilator (1), iverilog (2), yosys (1)` and the
+IR9 line `first for op = 4..7: Lean and RTL 1,1,1,1, mutant 0,3,2,2`. Each
+run also printed the IR7 mutant lines and reported 768 and 2048 differing
+vectors for the two N5m capture mutants.
+
+Smoke on Python 3.15.2 and 3.11.18, the planner check and `git diff
+--check` passed on the merged tree. Logs and XML reports are in the
+workspace directory
+`.spinallean-paused-20261216/evidence/ir8-ir9-p5tenable-merged/`. They are
+not in this fork.
+
+In these runs the literal shift is on line 12 of `LiteralShift.v` and the
+mutant select is on line 14, not on lines 13 and 15 as in
+[Observations](#observations). SpinalHDL writes a `Git hash` header line
+only when it runs inside a Git checkout (`VhdlVerilogBase.getHeader`), and
+the archive has no Git. The test finds the line in the file. The three
+front ends rejected the file on both axes, and the refusal was reported at
+`ShiftSpec.scala:27`. StrictnessSpec, which the IR8 record did not rerun,
+passed in each run. These runs are the combined run that the
+[limits](#limits) list as outstanding.
+
+The fault test is part of ShiftSpec and passed in each run. The other
+[limits](#limits) still apply. The refusal is a backend choice, and the RTL
+verdict comes from three tool front ends.

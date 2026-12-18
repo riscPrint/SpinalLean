@@ -275,3 +275,68 @@ In the stateenMask mutant, the first error is the `rfl` in
   the extensions that the state-enable checks use.
 - The result covers only this block. The other P5t entries stay open. This
   result does not expand the processor claim and approves no export.
+
+## Integration
+
+An independent Claude Opus 5.5 adversarial review accepted
+`c6b760772aa65cc25ea501c57337738568bd1d2f`. The reviewer rebuilt the P5a
+import from hash-verified archives and ran `check.sh` with Lean 4.29.0 and
+4.36.0. All three reports matched their expected files, and all negative
+controls were rejected on both versions. All 11 compiled wrappers matched,
+including `get_sstateen` and `is_zfinx_enabled_by_stateen`, which are in
+neither dump. An additional reviewer probe with H disabled passed on Lean
+4.29.0 only and timed out on 4.36.0. That probe is not part of this result.
+
+The integrator confirmed that the diff from `c76ad189e` stays inside the
+paths of `show P5tEnable`. Main changed no file of these paths after
+`c76ad189e`. Between `c76ad189e` and `b7610b3ae`, main changed no file
+under `compat` or `riscv`. Under `profiles` it added only the P5tConfig
+case `profiles/add/transportCases/Config/`, which `check.sh` does not read.
+The inputs of `check.sh` are therefore unchanged. The integrator merged the
+commit with `--no-ff` as `86c050a62c039f15330ff2322f1761bb3372536d` on
+`7b6ac4eeb`, with no conflict. Its Git tree is
+`a1337ce3c0b3c74415c9386dbd8249ff655920a0`. The paths of `show P5tEnable`
+in the merge are byte-identical to the reviewed commit. The merge changes
+no other file. The integrator did not repeat the Lean replay, because the
+inputs did not change. The reviewer's run is the only independent replay.
+
+Two docstrings in `EnableNative.lean` are stale. The docstrings of
+`maskValue` and `faultGuestUserNoHMask_run` say "from 1 to 3", but both
+take every register index `r : Nat`, and the theorems cover all indices.
+The integrator did not change the Lean source, because a change would make
+the reviewed replay inputs different.
+
+P5tEnable adds no Scala source.
+The runs below used a `git archive` of main at
+`86c050a62c039f15330ff2322f1761bb3372536d`, in a directory that is not
+below a Git checkout. That tree contains the IR8, IR9 and P5tEnable merges
+on `b7610b3ae`.
+
+| Build | Scala | Tests | Passed | Failed |
+|---|---|---|---:|---:|
+| SpinalHDL 1.15.0 | 2.13.14 | all suites | 217 | 0 |
+| This fork, no Git | 2.13.14 | all suites | 217 | 0 |
+| SpinalHDL 1.15.0 | 2.12.18 | all suites | 217 | 0 |
+| This fork, no Git | 2.12.18 | all suites | 217 | 0 |
+
+Each run completed 30 suites and skipped no test. The 217 tests are the
+208 tests of the previous integration at `b7610b3ae`, the 5 ShiftSpec tests
+of IR8 and the 4 SwitchSpec tests of IR9. Each run printed the IR8 line
+`mutant line 14 rejected by verilator (1), iverilog (2), yosys (1)` and the
+IR9 line `first for op = 4..7: Lean and RTL 1,1,1,1, mutant 0,3,2,2`. Each
+run also printed the IR7 mutant lines and reported 768 and 2048 differing
+vectors for the two N5m capture mutants.
+
+Smoke on Python 3.15.2 and 3.11.18, the planner check and `git diff
+--check` passed on the merged tree. Logs and XML reports are in the
+workspace directory
+`.spinallean-paused-20261216/evidence/ir8-ir9-p5tenable-merged/`. They are
+not in this fork.
+
+The result is LOCAL. It covers `check_stateen_bit._mutual` and its 11
+wrappers only. The target kernel and library check the transport proofs.
+`sys_enable_experimental_extensions` is a model axiom that P5a already
+records for `ext_decode`. This result approves no new axiom and no export.
+Full transport stays OPEN. The integrator did not change the
+[P5t ledger](../P5t/review.md), `results.tsv`, `work.tsv` or the P5t
+counts. The [limits](#limits) still apply.
