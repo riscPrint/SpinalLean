@@ -1,0 +1,34 @@
+# The exact Lean report. check.sh ignores lines that start with #.
+# Every line must occur, in this order, and the report must have no other line.
+# ConfigNative.lean on Lean 4.29.0 in the P5a base project.
+READS architecture: one register read per privilege, then architecture_bits_backwards
+  AXIOMS architecture_reads: [propext], support lemmas: []
+READS read_senvcfg: senvcfg, menvcfg, senvcfg, cur_privilege, henvcfg only for a virtual privilege
+  AXIOMS read_senvcfg_reads: [Quot.sound, propext], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+PRIVILEGE virtual exactly for VirtualSupervisor and VirtualUser
+  AXIOMS privLevel_is_virtual_values: [], support lemmas: []
+ERRORS architecture: a missing misa, mstatus, hstatus or vsstatus gives Unreachable for its privilege
+  AXIOMS architecture_run: [Classical.choice, Quot.sound, propext], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1]
+ERRORS read_senvcfg: each missing register gives Unreachable in read order, henvcfg only for a virtual privilege
+  AXIOMS read_senvcfg_run: [Classical.choice, Quot.sound, propext], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1]
+STATE machine privilege without henvcfg: read_senvcfg succeeds
+  AXIOMS read_senvcfg_machine_ok: [Classical.choice, Quot.sound, propext], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1]
+STATE VirtualSupervisor without henvcfg: read_senvcfg gives Unreachable
+  AXIOMS read_senvcfg_virtual_missing: [Classical.choice, Quot.sound, propext], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1]
+STATE machine privilege without hstatus: architecture returns RV64
+  AXIOMS architecture_machine_ok: [Classical.choice, Quot.sound, propext], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1]
+REJECTED read henvcfg for every privilege: machine privilege without henvcfg
+  AXIOMS faultUnconditionalHenvcfg_rejected: [Classical.choice, Quot.sound, propext], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1]
+CONTROL read henvcfg for every privilege: the interpreter result is the same if henvcfg exists
+  AXIOMS faultUnconditionalHenvcfg_same_run: [Classical.choice, Quot.sound, propext], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1]
+REJECTED read hstatus for every privilege: machine privilege without hstatus
+  AXIOMS faultUnconditionalHstatus_rejected: [Classical.choice, Quot.sound, propext], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1]
+REJECTED read menvcfg before senvcfg: the first read differs
+  AXIOMS faultReadOrder_rejected: [Quot.sound, propext], support lemmas: []
+CONTROL read menvcfg before senvcfg: the interpreter result is the same in every state
+  AXIOMS faultReadOrder_same_run: [Classical.choice, Quot.sound, propext], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1]
+REJECTED omit the henvcfg read: VirtualSupervisor without henvcfg
+  AXIOMS faultNoHenvcfg_rejected: [Classical.choice, Quot.sound, propext], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1]
+REJECTED read mstatus for VirtualUser: the first read differs
+  AXIOMS faultVirtualUserRegister_rejected: [propext], support lemmas: []
+NATIVE FINISHED
