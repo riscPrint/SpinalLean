@@ -255,3 +255,47 @@ old line `tool("spinalhdlRevision").option(_.name)`, SpinalHDL 1.15.0 and
 Scala 2.13.14, only the new test failed. The `???` refusal did not throw.
 The other 11 tests passed. Smoke, scope and whitespace checks passed. The
 historical comparison was not run again, because the v1 code did not change.
+
+## Integration
+
+Independent Claude Opus 5.5 adversarial reviews accepted the implementation,
+the tests without Git and the final strict `???` refusal at
+`dfcedbe79706184f6d865e78773d1e4d3c312784`. On Scala 2.13.14 the reviewers
+ran N5mSpec and N2Spec with SpinalHDL 1.15.0, with this fork and with this
+fork from an archive without Git. Each run passed 20 of 20. Both faults
+that the reviewers applied made the tests fail.
+
+The integrator confirmed that the diff from `24aeb09` stays inside the
+paths of `show N5m`. Main changed no file of these paths after `24aeb09`.
+The integrator merged the commit as
+`21b94c2678919aed7df62e4833466bfe30f7173d` on `c8e28f8f6`, with no
+conflict. Its Git tree is `41c75a7c9508e406282e24be4baaff77e10e8ccd`.
+
+The runs below used a `git archive` of a trial merge with the same tree,
+in a directory that is not below a Git checkout. The tree contains the IR4,
+IR5, P5j, V8 and MEM1 merges.
+
+| Build | Scala | Tests | Passed | Failed |
+|---|---|---|---:|---:|
+| SpinalHDL 1.15.0 | 2.13.14 | all suites | 207 | 0 |
+| This fork, no Git | 2.13.14 | all suites | 207 | 0 |
+| SpinalHDL 1.15.0 | 2.12.18 | N5mSpec and N2Spec | 20 | 0 |
+| This fork, no Git | 2.12.18 | N5mSpec and N2Spec | 20 | 0 |
+
+No test was skipped. N5mSpec had 12 tests in each full run. Both full runs
+reported 768 and 2048 differing vectors for the two capture mutants. The
+207 tests are the 195 tests of the MEM1 integration plus the 12 N5mSpec
+tests.
+
+The historical comparison ran after the IR5 merge, at the fork root, with
+`python3 -B SpinalLean/plan/results/N2/compare.py` on the trial merge. It
+matched all 79 v1 manifests on Scala 2.13.14 and 2.12.18 and checked 40
+failed regenerations on each. Smoke, the planner check and `git diff
+--check` passed. Logs and XML reports are in the workspace directory
+`.spinallean-paused-20261216/evidence/n5m-final/`. They are not in this
+fork.
+
+The [N1 output section](../../../proposals/native/README.md#native-output-and-failures)
+now describes the fields of the layout table above. The integrator did
+not repeat the faults. Nobody ran the full backend suite on Scala 2.12.18
+for this revision. The limits above still apply.

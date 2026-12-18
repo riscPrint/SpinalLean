@@ -238,5 +238,9 @@
   "MEM1": {
     "commit": "b9ebbc8cbf1c6d4865b9d13a291c82b99cd9530b",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "N5m": {
+    "commit": "21b94c2678919aed7df62e4833466bfe30f7173d",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }
