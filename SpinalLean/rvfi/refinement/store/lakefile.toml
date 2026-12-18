@@ -1,0 +1,11 @@
+name = "StoreMemory"
+version = "0.1.0"
+defaultTargets = ["StoreMemory"]
+
+[[require]]
+name = "LoadMemory"
+path = "../memory"
+
+[[lean_lib]]
+name = "StoreMemory"
+globs = ["StoreMemory", "StoreMemory.+"]
