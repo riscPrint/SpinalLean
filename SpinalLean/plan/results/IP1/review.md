@@ -217,3 +217,61 @@ Its extracted callers use the changed checker. A recheck must run it.
   evidence that the fields exist in the checked graph. It is not the IP2
   implementation. A changed top-level design needs a new extraction.
 * Independent review is pending. The integrator owns the registry.
+
+## Integration
+
+An independent Claude Opus 5.5 adversarial review accepted
+`8ea85b886fbc9c9c6c01a9fd983ba3c3ae503119`. The reviewer ran `check.sh` on
+both builds. Each run matched 4368 leaf rows, replayed the 3 positive
+proofs in the kernel and refused the 18 negative replay cases. The 15
+Python tests passed. The checker refused the 7 extracted callers. The
+example reported `STRUCTURE_ONLY` and `accepted: false`.
+
+The integrator confirmed that the diff from `58ec02bb5` stays inside the
+paths of `show IP1`. Main changed no file of these paths after `58ec02bb5`.
+The integrator merged the commit as
+`51876feb82755a64628f6dd782395ebbf7545c68` on `1865d8eb7`, with no
+conflict. Its Git tree is `8c26732b1de6321708b714ae702a3fe7a34037ec`. The paths of `show IP1` in the
+merge are byte-identical to the reviewed commit. The merge changes no
+other file.
+
+The text corrections at `c76ad189e` give 18 refused replay cases, not 19,
+and state that v1 accepts IEEE 1364-2005 Verilog only. The word search
+can misread SystemVerilog keywords. IP2 owns that case.
+
+Before the P5tConfig merge, the integrator ran `check.sh` on a `git
+archive` of `c76ad189e` under the boom lock, once with the released
+SpinalHDL and once with `RVW_SPINAL_SOURCE` set to the archive. Both runs
+matched 4368 leaf rows, checked the 3 positive replays, refused the 18
+negative cases and the 7 callers, and printed `Compiler facts and the
+extracted site list matched.` P5tConfig changes no input of `check.sh`.
+
+The runs below used a `git archive` of main at
+`5b5e5cf234b388ac70887d306e9c3e9671efed32`, in a directory that is not
+below a Git checkout. That tree contains the B0, IP1, V10, IR7 and P5tConfig
+merges and the text corrections at `c76ad189e`.
+
+| Build | Scala | Tests | Passed | Failed |
+|---|---|---|---:|---:|
+| SpinalHDL 1.15.0 | 2.13.14 | all suites | 208 | 0 |
+| This fork, no Git | 2.13.14 | all suites | 208 | 0 |
+| SpinalHDL 1.15.0 | 2.12.18 | all suites | 208 | 0 |
+| This fork, no Git | 2.12.18 | all suites | 208 | 0 |
+
+Each run completed 28 suites and skipped no test. The 208 tests are the
+207 tests of the N5m integration plus the IR7 PrioritySpec test. Each run
+printed the IR7 mutant lines `part with a=1 b=1 c=0: Lean and RTL 0x95,
+mutant 0xa9` and `part with a=1 b=1 c=1: Lean and RTL 0x9c, mutant 0xa8`.
+Each run reported 768 and 2048 differing vectors for the two N5m capture
+mutants. The B0 unit tests ran on the same archive with `B0_BORB` set to a
+bare fetch of the pin: 36 of 36 passed on Python 3.15.2 and on Python
+3.11.18.
+
+Smoke, the planner check and `git diff --check` passed on the merged tree.
+Logs and XML reports are in the workspace directory
+`.spinallean-paused-20261216/evidence/b0-ip1-v10-ir7-p5tconfig-merged/`. They are not in this fork.
+
+The integrator did not repeat the faults. The [limits](#limits) still
+apply, except that the independent review is now done. IP1 is a
+specification with a probe. It gives no emitter support, no RTL proof and
+no Lean emission of a black box. IP2 and IP3 own them.

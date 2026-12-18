@@ -242,5 +242,25 @@
   "N5m": {
     "commit": "21b94c2678919aed7df62e4833466bfe30f7173d",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "B0": {
+    "commit": "1865d8eb7b02e929923682c414ae2c8c60e75854",
+    "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "IP1": {
+    "commit": "51876feb82755a64628f6dd782395ebbf7545c68",
+    "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "V10": {
+    "commit": "0eb9a59d924ddee363f5fe5e05ba55cb51cf0b77",
+    "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "IR7": {
+    "commit": "ad8fc3b101d337f0fea4d6bdeab010696765ba5c",
+    "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "P5tConfig": {
+    "commit": "5b5e5cf234b388ac70887d306e9c3e9671efed32",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }

@@ -222,3 +222,60 @@ directories were removed after the replay.
   needs **RVFI fidelity**, **write port fidelity** and **translation
   fidelity**. The integrator must arrange an independent review and update
   the registry.
+
+## Integration
+
+An independent Claude Opus 5.5 adversarial review accepted
+`74b6eb6a5fb5290acb6689d5fd146eb89a11df21`. The reviewer built the package
+from clean Lake directories (23 jobs). The output matched
+[checks.txt](checks.txt) byte for byte, with 41 axiom reports that use only
+approved axioms. The hidden write and repeated write controls were
+rejected.
+
+The integrator confirmed that the diff from `8abf6b194` stays inside the
+paths of `show V10`. Main changed no file of these paths after `8abf6b194`.
+The integrator merged the commit as
+`0eb9a59d924ddee363f5fe5e05ba55cb51cf0b77` on `51876feb8`, with no
+conflict. Its Git tree is `ef856ab385b1c363d764e0c23a4ae544e97b6f3d`. The paths of `show V10` in the
+merge are byte-identical to the reviewed commit. The merge changes no
+other file.
+
+The text corrections at `c76ad189e` state that no store is accepted up to
+and including the prior report edge, and that a command with a zero mask
+fails `Send`, so no write is `none`.
+
+Before the P5tConfig merge, the integrator replayed the package on a `git
+archive` of `c76ad189e` under the boom lock, from absent Lake directories.
+Lean 4.36.0 at `611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9` built 23 jobs.
+All source files passed with warnings as errors. The test output matched
+`checks.txt` with `diff`. The Lake directories were removed after the run.
+P5tConfig changes no input of the package.
+
+The runs below used a `git archive` of main at
+`5b5e5cf234b388ac70887d306e9c3e9671efed32`, in a directory that is not
+below a Git checkout. That tree contains the B0, IP1, V10, IR7 and P5tConfig
+merges and the text corrections at `c76ad189e`.
+
+| Build | Scala | Tests | Passed | Failed |
+|---|---|---|---:|---:|
+| SpinalHDL 1.15.0 | 2.13.14 | all suites | 208 | 0 |
+| This fork, no Git | 2.13.14 | all suites | 208 | 0 |
+| SpinalHDL 1.15.0 | 2.12.18 | all suites | 208 | 0 |
+| This fork, no Git | 2.12.18 | all suites | 208 | 0 |
+
+Each run completed 28 suites and skipped no test. The 208 tests are the
+207 tests of the N5m integration plus the IR7 PrioritySpec test. Each run
+printed the IR7 mutant lines `part with a=1 b=1 c=0: Lean and RTL 0x95,
+mutant 0xa9` and `part with a=1 b=1 c=1: Lean and RTL 0x9c, mutant 0xa8`.
+Each run reported 768 and 2048 differing vectors for the two N5m capture
+mutants. The B0 unit tests ran on the same archive with `B0_BORB` set to a
+bare fetch of the pin: 36 of 36 passed on Python 3.15.2 and on Python
+3.11.18.
+
+Smoke, the planner check and `git diff --check` passed on the merged tree.
+Logs and XML reports are in the workspace directory
+`.spinallean-paused-20261216/evidence/b0-ip1-v10-ir7-p5tconfig-merged/`. They are not in this fork.
+
+The integrator did not repeat the faults. The [limits](#limits) still
+apply. The store rule is handwritten and not proved against Sail. The RAM
+is a model of the environment. No hardware, RTL or binding was checked.

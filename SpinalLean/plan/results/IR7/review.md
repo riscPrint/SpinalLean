@@ -130,3 +130,49 @@ The smoke, IR7 scope and whitespace checks passed.
 - The RTL side is the Verilog that SpinalHDL emits for the same
   elaboration. It is not an independent model. The table is the
   independent oracle.
+
+## Integration
+
+An independent Claude Opus 5.5 adversarial review accepted
+`ab4180c428bcae23850391c3919fb868eeb1b6e8`. The reviewer ran PrioritySpec
+on both builds with Scala 2.13.14 and 2.12.18. Lean and Verilator matched
+all 16 vectors on each run, and the fault changed 4 rows.
+
+The integrator confirmed that the diff from `c8e28f8f6` stays inside the
+paths of `show IR7`. Main changed no file of these paths after `c8e28f8f6`.
+The integrator merged the commit as
+`ad8fc3b101d337f0fea4d6bdeab010696765ba5c` on `0eb9a59d9`, with no
+conflict. Its Git tree is `bb95c9e6dabc827553f982a8316b2469c8783b7e`. The paths of `show IR7` in the
+merge are byte-identical to the reviewed commit. The merge changes no
+other file.
+
+The text correction at `c76ad189e` states that the test checks adjacency of
+the swapped writes, not their scope.
+
+The runs below used a `git archive` of main at
+`5b5e5cf234b388ac70887d306e9c3e9671efed32`, in a directory that is not
+below a Git checkout. That tree contains the B0, IP1, V10, IR7 and P5tConfig
+merges and the text corrections at `c76ad189e`.
+
+| Build | Scala | Tests | Passed | Failed |
+|---|---|---|---:|---:|
+| SpinalHDL 1.15.0 | 2.13.14 | all suites | 208 | 0 |
+| This fork, no Git | 2.13.14 | all suites | 208 | 0 |
+| SpinalHDL 1.15.0 | 2.12.18 | all suites | 208 | 0 |
+| This fork, no Git | 2.12.18 | all suites | 208 | 0 |
+
+Each run completed 28 suites and skipped no test. The 208 tests are the
+207 tests of the N5m integration plus the IR7 PrioritySpec test. Each run
+printed the IR7 mutant lines `part with a=1 b=1 c=0: Lean and RTL 0x95,
+mutant 0xa9` and `part with a=1 b=1 c=1: Lean and RTL 0x9c, mutant 0xa8`.
+Each run reported 768 and 2048 differing vectors for the two N5m capture
+mutants. The B0 unit tests ran on the same archive with `B0_BORB` set to a
+bare fetch of the pin: 36 of 36 passed on Python 3.15.2 and on Python
+3.11.18.
+
+Smoke, the planner check and `git diff --check` passed on the merged tree.
+Logs and XML reports are in the workspace directory
+`.spinallean-paused-20261216/evidence/b0-ip1-v10-ir7-p5tconfig-merged/`. They are not in this fork.
+
+The integrator did not repeat the fault. The [limits](#limits) still
+apply. The row covers one `Bits` fixture under two-state simulation.

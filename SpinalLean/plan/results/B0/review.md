@@ -181,3 +181,51 @@ Other one-hop tests:
 This is the spec suite. No elaboration, simulation, RTL comparison, Lean build or proof was run. The payload search and the derivations are lexical. The direct derivation reads only the driver file and refuses enclosing blocks other than `when` and structural blocks. The one-hop derivation reads only the file of each assignment, accepts the eight block kinds that it meets at the pin and refuses others. The build pin does not cover the JDK or indirect dependencies. RTL port names, the reset state and RVFI fidelity are not established. The SoC top, other configurations and the fork's SpinalHDL version were not surveyed. The integrator owns the registry and the trackers.
 
 Temporary outputs were in the session scratchpad: a disposable pin generator and a bare fetch of the pin in the first round, and two bare fetches and a copy of the first-round `b0.py` in the first revision. In the second revision: two bare fetches of the pin, a copy of the specification, copies of 12 Borb source files for reading, and three probe scripts with their output. pin.json was edited with scripts from the derived lists. They were deleted after the runs.
+
+## Integration
+
+An independent Claude Opus 5.5 adversarial review accepted
+`7379d5e800d61ede0dbb0707b053119ce316325a`. The reviewer ran the 36 tests
+with `B0_BORB` on Python 3 and on Python 3.11. `verify` matched all 158
+quoted lines on a fresh fetch of the pin.
+
+The integrator confirmed that the diff from `5289d5af4` stays inside the
+paths of `show B0`. Main changed no file of these paths after `5289d5af4`.
+The integrator merged the commit as
+`1865d8eb7b02e929923682c414ae2c8c60e75854` on `f7d3d5414`, with no
+conflict. Its Git tree is `99b130aa66b923702d3cb853b42586c8f12c48c0`. The paths of `show B0` in the
+merge are byte-identical to the reviewed commit. The merge changes no
+other file.
+
+The text corrections at `c76ad189e` changed only the pin README. They
+describe the one-hop rule after a member selection, the missing `RS_INT`
+operand of LUI and AUIPC, the analogous reading of `rs2` and the
+unverified stage 7 pair.
+
+The runs below used a `git archive` of main at
+`5b5e5cf234b388ac70887d306e9c3e9671efed32`, in a directory that is not
+below a Git checkout. That tree contains the B0, IP1, V10, IR7 and P5tConfig
+merges and the text corrections at `c76ad189e`.
+
+| Build | Scala | Tests | Passed | Failed |
+|---|---|---|---:|---:|
+| SpinalHDL 1.15.0 | 2.13.14 | all suites | 208 | 0 |
+| This fork, no Git | 2.13.14 | all suites | 208 | 0 |
+| SpinalHDL 1.15.0 | 2.12.18 | all suites | 208 | 0 |
+| This fork, no Git | 2.12.18 | all suites | 208 | 0 |
+
+Each run completed 28 suites and skipped no test. The 208 tests are the
+207 tests of the N5m integration plus the IR7 PrioritySpec test. Each run
+printed the IR7 mutant lines `part with a=1 b=1 c=0: Lean and RTL 0x95,
+mutant 0xa9` and `part with a=1 b=1 c=1: Lean and RTL 0x9c, mutant 0xa8`.
+Each run reported 768 and 2048 differing vectors for the two N5m capture
+mutants. The B0 unit tests ran on the same archive with `B0_BORB` set to a
+bare fetch of the pin: 36 of 36 passed on Python 3.15.2 and on Python
+3.11.18.
+
+Smoke, the planner check and `git diff --check` passed on the merged tree.
+Logs and XML reports are in the workspace directory
+`.spinallean-paused-20261216/evidence/b0-ip1-v10-ir7-p5tconfig-merged/`. They are not in this fork.
+
+The integrator did not repeat the faults. The [limits](#limits) still
+apply. B0 gives no RVFI fidelity, no RTL check and no processor credit.

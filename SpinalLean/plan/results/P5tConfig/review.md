@@ -38,7 +38,7 @@ that its Lean version compiled.
 | `read_senvcfg_reads` | `read_senvcfg () = readSenvcfgReads`. The reads are `senvcfg`, `menvcfg`, `senvcfg`, `cur_privilege`, then `henvcfg` only if `privLevel_is_virtual`. |
 | `privLevel_is_virtual_values` | Only VirtualSupervisor and VirtualUser are virtual. |
 | `architecture_run` | For every privilege and state, a missing register of that privilege gives `.error .Unreachable s`. Otherwise the result is the decode of the field. |
-| `read_senvcfg_run` | For every state, the interpreter checks the registers in read order. Each missing register gives `.error .Unreachable s`. A missing `henvcfg` gives an error only for a virtual privilege. |
+| `read_senvcfg_run` | For every state, a missing register that the term reads gives `.error .Unreachable s`. Otherwise the result is the computed `senvcfg` value. A missing `henvcfg` gives an error only for a virtual privilege. The statement nests the register checks in read order, but the result does not depend on that order: each missing register gives the same error, and a read does not change the state. Only `read_senvcfg_reads` fixes the order. |
 
 The statements are equalities of free-monad terms or interpreter results
 for all inputs. They have no premise that a register exists.
@@ -193,3 +193,60 @@ about 1.5 GB for a few seconds.
   including `check_stateen_bit._mutual` and `encdec_backwards` in the
   `ext_decode` closure, stay open. This result does not expand the processor
   claim and approves no export.
+
+## Integration
+
+An independent Claude Opus 5.5 adversarial review accepted
+`38c744b774857a2d70898a0b91f941fad1b9d04f`. The reviewer ran a fresh P5a
+import and `check.sh` with Lean 4.29.0 and 4.36.0. All three reports
+matched their expected files. The harness controls and the target dump as
+base were rejected. The reviewer also reproduced additional faults.
+
+The integrator confirmed that the diff from `d1f17578c` stays inside the
+paths of `show P5tConfig`. Between `d1f17578c` and `c76ad189e`, main
+changed no file of these paths and no file under `profiles`, `compat` or
+`riscv`, so the inputs of `check.sh` are unchanged. The integrator merged
+the commit with `--no-ff` as `5b5e5cf234b388ac70887d306e9c3e9671efed32` on
+`c76ad189e`, with no conflict. Its Git tree is
+`1c12ea88b3e742330b878e3dd28ce8abef1e9749`. The paths of `show P5tConfig`
+in the merge are byte-identical to the reviewed commit. The integrator did
+not repeat the Lean replay, because the inputs did not change. The
+reviewer's run is the only independent replay.
+
+The integrator corrected the `read_senvcfg_run` row above. The
+interpreter result does not depend on the order of the reads, because every
+missing register gives the same error and a read does not change the
+state. Only the free-monad equalities `architecture_reads` and
+`read_senvcfg_reads` fix the order. The Lean sources and expected reports
+are unchanged.
+
+The runs below used a `git archive` of main at
+`5b5e5cf234b388ac70887d306e9c3e9671efed32`, in a directory that is not
+below a Git checkout. That tree contains the B0, IP1, V10, IR7 and P5tConfig
+merges and the text corrections at `c76ad189e`.
+
+| Build | Scala | Tests | Passed | Failed |
+|---|---|---|---:|---:|
+| SpinalHDL 1.15.0 | 2.13.14 | all suites | 208 | 0 |
+| This fork, no Git | 2.13.14 | all suites | 208 | 0 |
+| SpinalHDL 1.15.0 | 2.12.18 | all suites | 208 | 0 |
+| This fork, no Git | 2.12.18 | all suites | 208 | 0 |
+
+Each run completed 28 suites and skipped no test. The 208 tests are the
+207 tests of the N5m integration plus the IR7 PrioritySpec test. Each run
+printed the IR7 mutant lines `part with a=1 b=1 c=0: Lean and RTL 0x95,
+mutant 0xa9` and `part with a=1 b=1 c=1: Lean and RTL 0x9c, mutant 0xa8`.
+Each run reported 768 and 2048 differing vectors for the two N5m capture
+mutants. The B0 unit tests ran on the same archive with `B0_BORB` set to a
+bare fetch of the pin: 36 of 36 passed on Python 3.15.2 and on Python
+3.11.18.
+
+Smoke, the planner check and `git diff --check` passed on the merged tree.
+Logs and XML reports are in the workspace directory
+`.spinallean-paused-20261216/evidence/b0-ip1-v10-ir7-p5tconfig-merged/`. They are not in this fork.
+
+The result is LOCAL. It covers `architecture` and `read_senvcfg` only. The
+target kernel and library check the transport proofs. Full transport stays
+OPEN. The integrator did not change the [P5t ledger](../P5t/review.md),
+`results.tsv`, `work.tsv` or the P5t counts. The [limits](#limits) still
+apply.
