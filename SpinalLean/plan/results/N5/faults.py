@@ -27,6 +27,9 @@ FAULTS = [
         "        return again.finish(SpinalVerilogBoot.runChecked(again.config)(gen)(again.configure))\n"
         "    }\n")],
      "the generator ran again after a failure"),
+    ("invalidate a prior result only at translation", STANDALONE, [(
+        "    phases.insert(naming + 1, Invalidate)\n", "")],
+     "a failed check left or published files"),
     ("run the Verilog printer before translation", STANDALONE, [
         ("    checkEdits(required, phases.toList)\n",
          "    checkEdits(required, phases.toList)\n    phases.insert(phases.size - 1, new PhaseVerilog(pc, report))\n"),
