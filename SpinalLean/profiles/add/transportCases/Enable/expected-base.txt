@@ -1,0 +1,49 @@
+# The exact Lean report. check.sh ignores lines that start with #.
+# Every line must occur, in this order, and the report must have no other line.
+# EnableNative.lean on Lean 4.29.0 in the P5a base project.
+MODEL check_stateen_bit._mutual: external operations [sys_enable_experimental_extensions]
+READS check_stateen_bit: Machine all ones, Supervisor mstateen, User mstateen then sstateen, VirtualSupervisor mstateen then hstateen, VirtualUser mstateen, hstateen then sstateen
+  AXIOMS check_stateen_bit_reads: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: []
+CONFIG hartSupports: Zicsr, S, H, Sv39, Smstateen and Ssstateen are supported, Sv32 is not
+  AXIOMS hart_supports: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: []
+CONFIG hartSupports: Sdtrig and Ssqosid are supported, Zfinx is not, delegh_csrs_are_defined holds
+  AXIOMS hart_supports_legalize: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: []
+READS get_mstateen: the accessibility check passes on this hart, read_mstateen0 for index 0
+  AXIOMS get_mstateen_reads: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: []
+READS get_hstateen: is_hstateen_accessible, then hstateenN or all ones
+  AXIOMS get_hstateen_reads: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: []
+READS get_sstateen: is_sstateen_accessible, then ones ++ sstateenN or all ones
+  AXIOMS get_sstateen_reads: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+ACCESS hstateen: misa H, I and S, a missing misa gives Unreachable
+  AXIOMS run_is_hstateen_accessible: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1, SpinalLean.Riscv.run_pure]
+ACCESS sstateen: misa S, a missing misa gives Unreachable
+  AXIOMS run_is_sstateen_accessible: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1, SpinalLean.Riscv.run_pure]
+LEGAL mstateen0: legalMstateen0 with misa, a missing misa gives Unreachable
+  AXIOMS run_legalize_mstateen0: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1, SpinalLean.Riscv.run_pure]
+ERRORS check_stateen_bit: every privilege, index and state, each missing register gives Unreachable
+  AXIOMS check_stateen_bit_run: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1, SpinalLean.Riscv.run_pure]
+ERRORS index 0: every privilege except Machine fails without mstateen0
+  AXIOMS check_stateen_bit_mstateen0_missing: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1]
+STATE Machine reads no register: success in an empty register file
+  AXIOMS machine_empty: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.run]
+STATE VirtualUser, H enabled, hstateen1 bit 63 clear: access denied
+  AXIOMS guest_user_hstateen_clear: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1, SpinalLean.Riscv.run_pure]
+STATE VirtualSupervisor, H disabled, no hstateen1: access allowed
+  AXIOMS guest_supervisor_no_h: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1, SpinalLean.Riscv.run_pure]
+STATE VirtualSupervisor, H enabled, no hstateen1: Unreachable
+  AXIOMS guest_supervisor_missing_hstateen: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1, SpinalLean.Riscv.run_pure]
+STATE VirtualSupervisor, sstateen1 zero: FCSR access allowed
+  AXIOMS guest_supervisor_sstateen_clear: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1, SpinalLean.Riscv.run_pure]
+REJECTED omit the hstateen mask for VirtualUser: H enabled, hstateen1 bit 63 clear, the model denies and the fault allows
+  AXIOMS faultGuestUserNoHMask_rejected: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1, SpinalLean.Riscv.run_pure]
+CONTROL omit the hstateen mask for VirtualUser: with hstateen1 bit 63 set, both allow
+  AXIOMS guest_user_hstateen_set: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1, SpinalLean.Riscv.run_pure]
+CONTROL omit the hstateen mask for VirtualUser: the fault result lacks only the hMask factor and its errors
+  AXIOMS faultGuestUserNoHMask_run: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1, SpinalLean.Riscv.run_pure]
+REJECTED apply sstateen for VirtualSupervisor: sstateen1 zero, the model allows and the fault denies
+  AXIOMS faultGuestSupervisorSMask_rejected: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1, SpinalLean.Riscv.run_pure]
+REJECTED read hstateen without the accessibility check: H disabled, no hstateen1, the fault gives Unreachable
+  AXIOMS faultUncheckedHstateen_rejected: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1, SpinalLean.Riscv.run_pure]
+REJECTED read mstateen for Machine: empty register file, the fault gives Unreachable
+  AXIOMS faultMachineReadsMstateen_rejected: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1, SpinalLean.Riscv.run_pure]
+NATIVE FINISHED

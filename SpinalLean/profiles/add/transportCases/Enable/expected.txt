@@ -1,0 +1,59 @@
+# The exact Lean report. check.sh ignores lines that start with #.
+# Every line must occur, in this order, and the report must have no other line.
+# Enable.lean on Lean 4.36.0 with the P5a base and target dumps.
+TARGET LeanRV64D.Functions.check_stateen_bit._mutual: the target dump matches the target environment
+CHANGED LeanRV64D.Functions.check_stateen_bit._mutual: same header and type, different value
+RFL LeanRV64D.Functions.check_stateen_bit._mutual: the bare reflexivity proof fails with a declaration type mismatch, as in P5t
+WRAPPERS in both dumps, identical, rebuilt around the base block: [check_stateen_bit, currentlyEnabled, get_hstateen, get_mstateen, get_xLPE, is_hstateen_accessible, is_sstateen_accessible, legalize_mstateen0, read_mstateen0]
+WRAPPERS in neither dump, the target wrapper around the base block: [get_sstateen, is_zfinx_enabled_by_stateen]
+'SpinalLean.Add.Enable.mutual_transport' depends on axioms: [propext,
+ sys_enable_experimental_extensions,
+ Classical.choice,
+ Quot.sound]
+'SpinalLean.Add.Enable.check_stateen_bit_transport' depends on axioms: [propext,
+ sys_enable_experimental_extensions,
+ Classical.choice,
+ Quot.sound]
+'SpinalLean.Add.Enable.base_faultGuestUserNoHMask_rejected' depends on axioms: [propext,
+ sys_enable_experimental_extensions,
+ Classical.choice,
+ Quot.sound]
+LOCAL check_stateen_bit._mutual: the Lean 4.29.0 term equals the Lean 4.36.0 term
+  AXIOMS mutual_transport: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+LOCAL check_stateen_bit: the base wrapper equals the target constant
+  AXIOMS check_stateen_bit_transport: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+LOCAL currentlyEnabled: the base wrapper equals the target constant
+  AXIOMS currentlyEnabled_transport: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+LOCAL get_hstateen: the base wrapper equals the target constant
+  AXIOMS get_hstateen_transport: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+LOCAL get_mstateen: the base wrapper equals the target constant
+  AXIOMS get_mstateen_transport: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+LOCAL get_sstateen: the base wrapper equals the target constant
+  AXIOMS get_sstateen_transport: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+LOCAL get_xLPE: the base wrapper equals the target constant
+  AXIOMS get_xLPE_transport: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+LOCAL is_hstateen_accessible: the base wrapper equals the target constant
+  AXIOMS is_hstateen_accessible_transport: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+LOCAL is_sstateen_accessible: the base wrapper equals the target constant
+  AXIOMS is_sstateen_accessible_transport: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+LOCAL is_zfinx_enabled_by_stateen: the base wrapper equals the target constant
+  AXIOMS is_zfinx_enabled_by_stateen_transport: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+LOCAL legalize_mstateen0: the base wrapper equals the target constant
+  AXIOMS legalize_mstateen0_transport: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+LOCAL read_mstateen0: the base wrapper equals the target constant
+  AXIOMS read_mstateen0_transport: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+READS base check_stateen_bit: the masks of EnableNative.lean
+  AXIOMS base_check_stateen_bit_reads: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+ERRORS base check_stateen_bit: the interpreter results of EnableNative.lean
+  AXIOMS base_check_stateen_bit_run: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1, SpinalLean.Riscv.run_pure]
+REJECTED base: omit the hstateen mask for VirtualUser
+  AXIOMS base_faultGuestUserNoHMask_rejected: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1, SpinalLean.Riscv.run_pure]
+CLOSURE LeanRV64D.Functions.check_stateen_bit._mutual: 886 model and 503 toolchain declarations in the base dump
+  MODEL LeanRV64D.Functions.check_stateen_bit._mutual: 883 identical dumps, changed [LeanRV64D.Functions.read_senvcfg, Sail.ArchSem.FreeM.bind]
+  OPEN LeanRV64D.Functions.read_senvcfg: no rfl proof
+  LOCAL Sail.ArchSem.FreeM.bind: the base term equals the target constant by rfl
+  TARGET ONLY LeanRV64D.Functions.check_stateen_bit._mutual: [Sail.ArchSem.FreeM.bind._f]
+  TOOLCHAIN LeanRV64D.Functions.check_stateen_bit._mutual: 55 of 503 differ or are absent in the target dump
+  TOOLCHAIN target side LeanRV64D.Functions.check_stateen_bit._mutual: 170 of 652 differ or are absent in the base dump
+  OPEN full transport of LeanRV64D.Functions.check_stateen_bit._mutual: the changed toolchain declarations are not compared
+P5TENABLE FINISHED
