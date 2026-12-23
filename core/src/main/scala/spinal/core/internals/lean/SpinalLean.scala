@@ -40,6 +40,9 @@ object SpinalLean {
     require(config.emitFullComponentBindings, "SpinalLean: emitFullComponentBindings must be true")
     require(!config.mergeAsyncProcess, "SpinalLean: mergeAsyncProcess must be false")
     require(!config.oneFilePerComponent, "SpinalLean: oneFilePerComponent is not supported. The manifest binds one RTL file.")
+    // The wave block is RTL behavior that the Lean model, the manifest and the RTL frontend do not describe.
+    require(config.dumpWave == null,
+      "SpinalLean: dumpWave is not supported. The paired RTL must not contain a wave block. Dump waves from the simulator instead.")
     if (config.netlistFileName != null) {
       val name = new File(config.netlistFileName).getName.toLowerCase(java.util.Locale.ROOT)
       require(!name.endsWith(".lean") && !name.endsWith(".spinallean.json"),
