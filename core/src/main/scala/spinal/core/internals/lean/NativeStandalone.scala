@@ -12,8 +12,9 @@ import scala.collection.mutable.ArrayBuffer
   * with `config` and `configure`, then calls `finish`. This class never constructs an RTL printer.
   *
   * Order of effects: check the options before elaboration, invalidate a prior native result after
-  * reflection naming (again if allocation renames the top), translate at the checked boundary,
-  * then publish the model and the manifest only after every compiler check has passed. */
+  * reflection naming (again if allocation renames the top), record the graph after the last check,
+  * translate at the checked boundary only if that graph is unchanged, then publish the model and
+  * the manifest only after every compiler check has passed. */
 private[core] final class NativeStandalone private (user: SpinalConfig, options: LeanOptions, directory: Path) {
   import NativeStandalone._
 
@@ -39,6 +40,7 @@ private[core] final class NativeStandalone private (user: SpinalConfig, options:
   private var outputs: NativeOutputs = null
   private var snapshot: NativeSnapshot = null
   private var refused: UnsupportedDesignException = null
+  private var checkedGraph: IndexedSeq[GraphNode] = null
 
   private def target(top: String): Unit =
     if (outputs == null || outputs.names.top != top) {
@@ -51,12 +53,21 @@ private[core] final class NativeStandalone private (user: SpinalConfig, options:
     override def impl(pc: PhaseContext): Unit = target(pc.topLevel.definitionName)
   }
 
+  /** Record the graph that the last check accepted. Only names and tags may change after it. */
+  private object Checked extends PhaseCheck {
+    override def impl(pc: PhaseContext): Unit = checkedGraph = graph(pc)
+  }
+
   /** The checked boundary. Translate the final graph once. A refusal is published in `finish`. */
   private object Translate extends PhaseMisc {
     override def impl(pc: PhaseContext): Unit = {
       pc.checkGlobalData()
       val top = pc.topLevel
       target(top.definitionName)
+      // A phase that does not declare a netlist impact can still edit the graph. Do not translate a graph the checks did not see.
+      if (checkedGraph == null || !same(checkedGraph, graph(pc)))
+        throw new IllegalStateException("SpinalLean: a phase changed the graph after PhaseCheckCrossClock. " +
+          "Edit the netlist before PhaseCheckIoBundle, so that every check sees the edit.")
       try {
         snapshot = translation.snapshot(top)
         if (snapshot.top.definition != outputs.names.top) throw new IllegalStateException("SpinalLean: top renamed during translation")
@@ -75,6 +86,7 @@ private[core] final class NativeStandalone private (user: SpinalConfig, options:
     val boundary = phases.indexWhere(_.isInstanceOf[PhaseGetInfoRTL])
     if (naming < 0 || boundary != phases.size - 1) throw new IllegalStateException("SpinalLean: unexpected checked phase list")
     phases.insert(naming + 1, Invalidate)
+    phases.insert(phases.indexWhere(_.isInstanceOf[PhaseCheckCrossClock]) + 1, Checked)
     phases += Translate
     val required = phases.toList
     for (inserter <- config.phasesInserters) inserter(phases)
@@ -93,6 +105,15 @@ private[core] final class NativeStandalone private (user: SpinalConfig, options:
     val create = required.indexWhere(_.isInstanceOf[PhaseCreateComponent])
     val at = actual.indexWhere(_ eq required(create))
     if (!(actual(at + 1) eq required(create + 1))) refuse("separated elaboration from provenance recording")
+    // The checks from PhaseCheckIoBundle through PhaseCheckCrossClock must see one unchanged sequence.
+    val first = required.indexWhere(_.isInstanceOf[PhaseCheckIoBundle])
+    val last = required.indexWhere(_ eq Checked)
+    val from = actual.indexWhere(_ eq required(first))
+    if (actual.indexWhere(_ eq Checked) - from != last - first)
+      refuse("added a phase between PhaseCheckIoBundle and the end of the checks")
+    // A declared netlist phase after the checks would change a graph that no check sees again.
+    if (actual.drop(from).exists(p => !required.exists(_ eq p) && p.hasNetlistImpact))
+      refuse("added a netlist phase after PhaseCheckIoBundle")
     // Nothing may run between the checked boundary and the translation, or after it.
     if (!(actual(actual.size - 2) eq required(required.size - 2)) || !(actual.last eq Translate))
       refuse("changed the graph after PhaseGetInfoRTL")
@@ -123,6 +144,42 @@ private[core] final class NativeStandalone private (user: SpinalConfig, options:
 }
 
 private[core] object NativeStandalone {
+  /** One component, statement or expression with the attributes the translation reads. Names and tags are excluded. */
+  private final class GraphNode(val node: AnyRef, val attributes: List[Any])
+
+  private def same(a: IndexedSeq[GraphNode], b: IndexedSeq[GraphNode]): Boolean =
+    a.size == b.size && a.indices.forall(i => (a(i).node eq b(i).node) && a(i).attributes == b(i).attributes)
+
+  /** The structure of the elaborated graph in walk order: hierarchy, statements with their scopes,
+    * expression trees with their arity, widths, literal values and signal kinds, directions and clock domains. */
+  private def graph(pc: PhaseContext): IndexedSeq[GraphNode] = {
+    val out = ArrayBuffer[GraphNode]()
+    def width(e: Expression): Any = e match {
+      case w: WidthProvider => w.getWidth
+      case _                => ()
+    }
+    def expression(e: Expression): Unit = {
+      var arity = 0
+      e.foreachExpression(_ => arity += 1)
+      out += new GraphNode(e, List(width(e), arity) ++ (e match {
+        case l: Literal => List(l.getValue(), l.hasPoison())
+        case _          => Nil
+      }))
+      e.foreachExpression(expression)
+    }
+    pc.walkComponents { c =>
+      out += new GraphNode(c, List(c.parent, c.children.toList))
+      c.dslBody.walkStatements { s =>
+        out += new GraphNode(s, s.parentScope :: (s match {
+          case bt: BaseType => List(bt.dir, bt.isReg, bt.isAnalog, bt.clockDomain, width(bt))
+          case _            => Nil
+        }))
+        s.foreachExpression(expression)
+      }
+    }
+    out.toVector
+  }
+
   private def invalid(option: String, why: String): Nothing =
     throw new IllegalArgumentException(s"SpinalLean: $option $why for generateLean")
 
@@ -136,6 +193,8 @@ private[core] object NativeStandalone {
     if (options.provenanceDepth < 0) invalid("provenanceDepth", "must not be negative")
     if (config.mode != null) invalid("mode", "must be unset")
     if (config.netlistFileName != null) invalid("netlistFileName", "must be unset")
+    // SpinalHDL drops assertions at construction with noAssert, so no refusal could name them.
+    if (config.noAssert) invalid("noAssert", "must be false")
     if (config.oneFilePerComponent) invalid("oneFilePerComponent", "must be false")
     if (config.mergeAsyncProcess) invalid("mergeAsyncProcess", "must be false")
     if (config.svInterface) invalid("svInterface", "must be false")

@@ -4,7 +4,9 @@ This is a design constraint for new work. See the [implemented subset](../backen
 
 ## Interface and ownership
 
-The target is `SpinalConfig(...).generateLean(new Top)` in SpinalHDL core. This is currently an imported extension that also generates Verilog. The proposed native mode elaborates once and can emit Lean alone. A separate option requests paired output from the same final graph. Both modes use the same digital semantics. Reuse the checked lowering sequence. Keep changes to existing printers opt-in. Version the manifest when its meaning changes.
+The target is `SpinalConfig(...).generateLean(new Top)` in SpinalHDL core. Since N5 this is a native member. It elaborates once and emits Lean alone, with no Verilog. Paired output from the same final graph is `generateLeanWithVerilog`. Until N6 adds the native member, that is an extension of the v1 facade. Both modes use the same digital semantics. Reuse the checked lowering sequence. Keep changes to existing printers opt-in. Version the manifest when its meaning changes.
+
+Translate only the graph that the checks accepted. A native call refuses an inserted phase from `PhaseCheckIoBundle` to the end of the checks, and an inserted netlist phase after `PhaseCheckIoBundle`. It refuses to translate a graph that changed after `PhaseCheckCrossClock`. Phases that do not change the graph stay allowed. Every Lean path refuses `noAssert` before elaboration, because SpinalHDL drops assertions when it builds them.
 
 The target Scala implementation lives in `spinal.core.internals.lean`. It must build without SpinalHDL lib, a CPU, RVFI, a proof package, Yosys or an installed Lean toolchain. A Lean hardware runtime may depend on Lean primitives. Generic proof tactics consume the model separately. Only the optional library in `spinal.lib.misc.lean.riscv` knows about ISA profiles and RVFI. A component proof or a processor request never changes emitted hardware semantics.
 

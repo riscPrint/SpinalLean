@@ -45,6 +45,8 @@ object SpinalLean {
     require(config.emitFullComponentBindings, "SpinalLean: emitFullComponentBindings must be true")
     require(!config.mergeAsyncProcess, "SpinalLean: mergeAsyncProcess must be false")
     require(!config.oneFilePerComponent, "SpinalLean: oneFilePerComponent is not supported. The manifest binds one RTL file.")
+    // SpinalHDL drops assertions at construction with noAssert, so the translation could not refuse them.
+    require(!config.noAssert, "SpinalLean: noAssert must be false. It drops assertions before translation.")
     if (config.netlistFileName != null) {
       val name = new File(config.netlistFileName).getName.toLowerCase(java.util.Locale.ROOT)
       require(!name.endsWith(".lean") && !name.endsWith(".spinallean.json"),

@@ -17,6 +17,7 @@ import tempfile
 
 STANDALONE = "core/src/main/scala/spinal/core/internals/lean/NativeStandalone.scala"
 PHASE = "core/src/main/scala/spinal/core/internals/Phase.scala"
+LEGACY = "core/src/main/scala/spinal/core/internals/lean/SpinalLean.scala"
 
 # (name, file, [(old, new)], text that the failed run must print)
 FAULTS = [
@@ -71,6 +72,30 @@ FAULTS = [
     ("share the caller's scope properties", STANDALONE, [(
         "      scopeProperties = user.scopeProperties.clone())\n", "      scopeProperties = user.scopeProperties)\n")],
      "a user phase changed the caller's scope properties"),
+    # Audit A1: inserted phases and graph edits after the checks.
+    ("accept an inserted phase inside the checks", STANDALONE, [(
+        "    if (actual.indexWhere(_ eq Checked) - from != last - first)\n"
+        '      refuse("added a phase between PhaseCheckIoBundle and the end of the checks")\n', "")],
+     "inside the checks: Expected exception java.lang.IllegalArgumentException"),
+    ("accept a declared netlist phase after the checks", STANDALONE, [(
+        "    if (actual.drop(from).exists(p => !required.exists(_ eq p) && p.hasNetlistImpact))\n"
+        '      refuse("added a netlist phase after PhaseCheckIoBundle")\n', "")],
+     "netlist phase after the checks: Expected exception java.lang.IllegalArgumentException"),
+    ("translate a graph changed after the checks", STANDALONE, [(
+        "      if (checkedGraph == null || !same(checkedGraph, graph(pc)))\n",
+        "      if (checkedGraph == null)\n")],
+     "source: Expected exception java.lang.IllegalStateException"),
+    ("record signals without kind, direction, clock domain or width", STANDALONE, [(
+        "          case bt: BaseType => List(bt.dir, bt.isReg, bt.isAnalog, bt.clockDomain, width(bt))\n",
+        "          case bt: BaseType => Nil\n")],
+     "register kind: Expected exception java.lang.IllegalStateException"),
+    # Audit A2: noAssert drops assertions before translation.
+    ("accept noAssert on the native path", STANDALONE, [(
+        '    if (config.noAssert) invalid("noAssert", "must be false")\n', "")],
+     "noAssert was accepted on the native path"),
+    ("accept noAssert on the legacy paired path", LEGACY, [(
+        '    require(!config.noAssert, "SpinalLean: noAssert must be false. It drops assertions before translation.")\n', "")],
+     "noAssert was accepted on the legacy paired path"),
 ]
 
 

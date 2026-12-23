@@ -58,6 +58,58 @@ package spinallean {
       leaky.x := x
       y := leaky.y
     }
+
+    /** `t := y` instead of `t := !x` makes a combinational loop that PhaseCheckCombinationalLoops refuses. */
+    class Ring extends Component {
+      val x = in Bool()
+      val y = out Bool()
+      val t = Bool()
+      t := !x
+      y := t
+    }
+
+    /** One assertion. SpinalHDL drops it at construction when `noAssert` is set. */
+    class Asserting extends Component {
+      val x = in Bool()
+      val y = out Bool()
+      y := !x
+      assert(x, "x must be high")
+    }
+
+    /** A switch over a register and a memory: shapes the graph record must see as unchanged. */
+    class Shapes extends Component {
+      val sel = in UInt (2 bits)
+      val a = in UInt (4 bits)
+      val q = out UInt (4 bits)
+      val r = Reg(UInt(4 bits)) init 3
+      switch(sel) { is(0) { r := a }; is(1) { r := r + 1 }; default { r := 0 } }
+      q := r
+    }
+
+    class Enumerated extends Component {
+      object State extends SpinalEnum { val idle, run, done = newElement() }
+      val sel = in(State())
+      val q = out Bool()
+      q := sel === State.run
+    }
+
+    class Memory extends Component {
+      val addr = in UInt (2 bits)
+      val data = in Bits (4 bits)
+      val q = out Bits (4 bits)
+      val mem = Mem(Bits(4 bits), 4)
+      mem.write(addr, data)
+      q := mem.readSync(addr)
+    }
+  }
+
+  /** `Top` with `y := x`, for the Lean of an inserter edit made before the checks. */
+  object N5Same {
+    class Top extends Component {
+      val x = in Bool()
+      val y = out Bool()
+      y := x
+    }
   }
 
   class N5Spec extends spinal.core.internals.lean.N5Checks
@@ -203,6 +255,8 @@ package spinal.core.internals.lean {
         ("svInterface", base.copy(svInterface = true), LeanOptions()),
         ("emitFullComponentBindings", base.copy(emitFullComponentBindings = false), LeanOptions()),
         ("singleTopLevel", base.copy(singleTopLevel = false), LeanOptions()),
+        ("noAssert", base.copy(noAssert = true), LeanOptions()),
+        ("noAssert", base.withoutAssert, LeanOptions()),
         ("targetDirectory", base.copy(targetDirectory = null), LeanOptions()),
         ("targetDirectory", base.copy(targetDirectory = ""), LeanOptions()),
         ("options", base, null),
@@ -282,9 +336,10 @@ package spinal.core.internals.lean {
       def native(p: Phase): Boolean = p.getClass.getName.startsWith("spinal.core.internals.lean.")
       val names = phases.map(p => if (native(p)) "lean" else p.getClass.getSimpleName)
       val naming = checked.indexOf("PhaseNameNodesByReflection")
+      val crossing = checked.indexOf("PhaseCheckCrossClock")
       assert(names == List("lean", "PhaseCreateComponent", "lean", "PhaseDummy", "PhaseMemBlackBoxingDefault") ++
-        checked.take(naming + 1) ++ List("lean") ++ checked.drop(naming + 1) ++
-        List("PhaseDummy", "PhaseGetInfoRTL", "lean"))
+        checked.take(naming + 1) ++ List("lean") ++ checked.slice(naming + 1, crossing + 1) ++ List("lean") ++
+        checked.drop(crossing + 1) ++ List("PhaseDummy", "PhaseGetInfoRTL", "lean"))
       assert(!files(dir(config)).keySet.exists(n => n.endsWith(".v") || n.endsWith(".sv") || n.endsWith(".vhd")))
     }
 
@@ -300,13 +355,23 @@ package spinal.core.internals.lean {
         ("append", "after PhaseGetInfoRTL", l => l += new PhaseDummy(())),
         ("after boundary", "after PhaseGetInfoRTL", l => l.insert(boundary(l) + 1, new PhaseDummy(()))),
         ("split provenance", "separated elaboration", l => l.insert(at(l, _.isInstanceOf[PhaseCreateComponent]) + 1, new PhaseDummy(()))),
-        ("second elaboration", "added an elaboration phase", l => l.insert(boundary(l), new PhaseCreateComponent(new Top)(null))))
+        ("second elaboration", "added an elaboration phase", l => l.insert(boundary(l), new PhaseCreateComponent(new Top)(null))),
+        ("inside the checks", "between PhaseCheckIoBundle and the end of the checks",
+          l => l.insert(at(l, _.isInstanceOf[PhaseInferWidth]) + 1, new PhaseDummy(()))),
+        ("before the first check", "between PhaseCheckIoBundle and the end of the checks",
+          l => l.insert(at(l, _.isInstanceOf[PhaseCheckIoBundle]) + 1, new PhaseDummy(()))),
+        ("directly after the last check", "between PhaseCheckIoBundle and the end of the checks",
+          l => l.insert(cross(l) + 1, new PhaseDummy(()))),
+        ("netlist phase after the checks", "added a netlist phase after PhaseCheckIoBundle",
+          l => l.insert(boundary(l), new PhaseNetlist { override def impl(pc: PhaseContext): Unit = () })),
+        ("netlist phase inside the checks", "between PhaseCheckIoBundle and the end of the checks",
+          l => l.insert(cross(l), new PhaseNetlist { override def impl(pc: PhaseContext): Unit = () })))
       for ((name, why, edit) <- edits) {
         val target = fresh(s"n5-edit-$name")
         val config = SpinalConfig(targetDirectory = target.getPath)
         config.phasesInserters += edit
         var calls = 0
-        val e = intercept[IllegalArgumentException](config.generateLean { calls += 1; new Top })
+        val e = withClue(s"$name: ")(intercept[IllegalArgumentException](config.generateLean { calls += 1; new Top }))
         assert(e.getMessage.startsWith("SpinalLean: phasesInserters ") && e.getMessage.contains(why), s"$name: ${e.getMessage}")
         assert(calls == 0 && !target.exists, s"$name: generated before the check")
       }
@@ -441,6 +506,143 @@ package spinal.core.internals.lean {
       val before = files(d)
       val e = intercept[FileAlreadyExistsException](config.generateLean(new Cross))
       assert(e.getMessage.endsWith("Cross.lean") && files(d) == before)
+    }
+
+    /** An inserter that adds a phase running `edit` directly before PhaseGetInfoRTL, after every check. */
+    private def late(config: SpinalConfig)(edit: PhaseContext => Unit): SpinalConfig = {
+      config.phasesInserters += { l =>
+        l.insert(l.indexWhere(_.isInstanceOf[PhaseGetInfoRTL]), new PhaseMisc { override def impl(pc: PhaseContext): Unit = edit(pc) })
+      }
+      config
+    }
+    private def assignment(pc: PhaseContext, target: BaseType): DataAssignmentStatement = {
+      var found: DataAssignmentStatement = null
+      pc.walkStatements { case s: DataAssignmentStatement if s.target eq target => found = s; case _ => }
+      assert(found != null)
+      found
+    }
+
+    test("a phase after the checks that edits the graph without declaring it publishes nothing") {
+      def acc(pc: PhaseContext): Acc = pc.topLevel.asInstanceOf[Acc]
+      val edits = Seq[(String, String, () => Component, PhaseContext => Unit)](
+        ("source", "Top", () => new Top, pc => { val t = pc.topLevel.asInstanceOf[Top]; assignment(pc, t.y).source = t.x }),
+        ("loop", "Ring", () => new Ring, pc => { val t = pc.topLevel.asInstanceOf[Ring]; assignment(pc, t.t).source = t.y }),
+        ("removed statement", "Acc", () => new Acc, pc => assignment(pc, acc(pc).q).removeStatement()),
+        ("register kind", "Acc", () => new Acc, pc => acc(pc).r.setAsComb()),
+        ("clock domain", "Acc", () => new Acc, pc => {
+          val cd = acc(pc).r.clockDomain
+          acc(pc).r.clockDomain = cd.copy(config = cd.config.copy(clockEdge = FALLING))
+        }))
+      for ((name, top, gen, edit) <- edits) {
+        val config = TestRun.sync(s"n5-late-$name")
+        // A prior result of the same top must not survive the refused call.
+        published(config.generateLean(gen()), top, "SpinalLean.Generated")
+        var calls = 0
+        val e = withClue(s"$name: ")(intercept[IllegalStateException](late(config)(edit).generateLean { calls += 1; gen() }))
+        assert(e.getMessage.startsWith("SpinalLean: a phase changed the graph after PhaseCheckCrossClock"), s"$name: ${e.getMessage}")
+        assert(calls == 1, s"$name: the generator ran again")
+        assert(files(dir(config)).isEmpty, s"$name: a graph edited after the checks left or published files")
+      }
+      // The loop edit is the design that the loop check refuses when it sees the edit.
+      val early = TestRun.sync("n5-early-loop")
+      early.phasesInserters += { l =>
+        l.insert(l.indexWhere(_.isInstanceOf[PhaseCheckIoBundle]), new PhaseNetlist {
+          override def impl(pc: PhaseContext): Unit = { val t = pc.topLevel.asInstanceOf[Ring]; assignment(pc, t.t).source = t.y }
+        })
+      }
+      intercept[SpinalExit](early.generateLean(new Ring))
+      assert(files(dir(early)).isEmpty)
+    }
+
+    test("instrumentation after the checks and netlist edits before them still publish") {
+      // A reading phase and a user check after the last check, and a progress phase at the boundary.
+      val config = TestRun.sync("n5-instrument")
+      var statements, checks = 0
+      late(config)(pc => pc.walkStatements(_ => statements += 1))
+      config.phasesInserters += { l =>
+        l.insert(l.indexWhere(_.isInstanceOf[PhaseGetInfoRTL]), new PhaseCheck {
+          override def impl(pc: PhaseContext): Unit = pc.walkComponents(_ => checks += 1)
+        })
+      }
+      config.phasesInserters += { l => l.insert(l.indexWhere(_.isInstanceOf[PhaseGetInfoRTL]), new PhaseDummy(SpinalProgress("n5 mark"))) }
+      val plain = TestRun.sync("n5-instrument-plain").generateLean(LeanOptions(provenanceDepth = 0))(new Acc)
+      val r = config.generateLean(LeanOptions(provenanceDepth = 0))(new Acc)
+      published(r, "Acc", "SpinalLean.Generated")
+      assert(statements > 0 && checks == 1)
+      assert(read(r.lean.toPath) == read(plain.lean.toPath))
+
+      // A declared netlist edit before PhaseCheckIoBundle passes every check and reaches the model.
+      val before = TestRun.config("n5-edit-early")
+      before.phasesInserters += { l =>
+        l.insert(l.indexWhere(_.isInstanceOf[PhaseCheckIoBundle]), new PhaseNetlist {
+          override def impl(pc: PhaseContext): Unit = { val t = pc.topLevel.asInstanceOf[Top]; assignment(pc, t.y).source = t.x }
+        })
+      }
+      val edited = before.generateLean(LeanOptions(provenanceDepth = 0))(new Top)
+      published(edited, "Top", "SpinalLean.Generated")
+      val same = TestRun.config("n5-edit-same").generateLean(LeanOptions(provenanceDepth = 0))(new spinallean.N5Same.Top)
+      val original = TestRun.config("n5-edit-original").generateLean(LeanOptions(provenanceDepth = 0))(new Top)
+      assert(read(edited.lean.toPath) == read(same.lean.toPath), "the model does not hold the edit made before the checks")
+      assert(read(edited.lean.toPath) != read(original.lean.toPath))
+
+      // Names change after the last check. The graph record must ignore them.
+      val obfuscated = TestRun.sync("n5-obfuscate").copy(obfuscateNames = true).generateLean(new Acc)
+      assert(json(obfuscated)("status").str == "GENERATED")
+    }
+
+    test("the graph record accepts unchanged designs of every supported shape") {
+      for ((name, gen) <- Seq[(String, () => Component)](
+        ("conditional", () => new spinallean.Designs.Conditional), ("muxes", () => new spinallean.Designs.Muxes), ("slices", () => new spinallean.Designs.Slices),
+        ("literals", () => new spinallean.Designs.Literals), ("hierarchy", () => new spinallean.Designs.Hierarchy), ("sharing", () => new spinallean.Designs.Sharing),
+        ("alu", () => new spinallean.Designs.AluShapes), ("domains", () => new spinallean.SequentialDesigns.Domains),
+        ("stateful", () => new spinallean.SequentialDesigns.StatefulHierarchy), ("shapes", () => new Shapes))) {
+        val native = TestRun.sync(s"n5-shape-$name").generateLean(gen())
+        val pair = spinallean.SpinalLean.generate(TestRun.sync(s"n5-shape-$name-v1"))(gen())
+        assert(json(native)("status").str == "GENERATED", name)
+        assert(read(native.lean.toPath) == read(pair.lean.toPath), s"$name: Lean bytes differ")
+      }
+      // Memories and enumerations are refused by the translation, after the graph record accepted them.
+      for ((name, gen) <- Seq[(String, () => Component)](("memory", () => new Memory), ("enum", () => new Enumerated))) {
+        val e = intercept[UnsupportedDesignException](TestRun.sync(s"n5-shape-$name").generateLean(gen()))
+        assert(e.problems.nonEmpty, name)
+      }
+    }
+
+    test("assertions are refused, and noAssert cannot hide them on either path") {
+      // Native: an assertion is an unsupported statement with a strict refusal manifest.
+      val native = TestRun.config("n5-assert")
+      val e = intercept[UnsupportedDesignException](native.generateLean(new Asserting))
+      assert(e.problems.exists(_.construct == "AssertStatement"), e.getMessage)
+      assert(files(dir(native)).keySet == Set("Asserting.spinallean.json"))
+      assert(NativeManifest.read(NativeOutputs.Names("Asserting", None),
+        Files.readAllBytes(dir(native).resolve("Asserting.spinallean.json"))) == NativeOutputs.Diagnostic)
+      // Native with noAssert: refused before the generator runs.
+      val target = fresh("n5-noassert")
+      var calls = 0
+      val n = scala.util.Try(SpinalConfig(targetDirectory = target.getPath, noAssert = true).generateLean { calls += 1; new Asserting })
+      assert(n.isFailure, "noAssert was accepted on the native path")
+      assert(n.failed.get.isInstanceOf[IllegalArgumentException] && n.failed.get.getMessage.startsWith("SpinalLean: noAssert must be false"),
+        n.failed.get.toString)
+      assert(calls == 0 && !target.exists, "native noAssert: generated before the check")
+
+      // Legacy paired v1: the same assertion is refused, and noAssert is refused before elaboration.
+      val pair = TestRun.config("n5-assert-v1")
+      val p = intercept[UnsupportedDesignException](spinallean.SpinalLean.generate(pair)(new Asserting))
+      assert(p.problems.exists(_.construct == "AssertStatement"))
+      val legacy = fresh("n5-noassert-v1")
+      for ((entry, call) <- Seq[(String, SpinalConfig => Any)](
+        ("generate", c => spinallean.SpinalLean.generate(c)(new Asserting)),
+        ("attach", c => spinallean.SpinalLean.attach(c)),
+        ("generateLeanWithVerilog", c => { import spinallean.SpinalLean._; c.generateLeanWithVerilog { calls += 1; new Asserting } }))) {
+        calls = 0
+        val l = scala.util.Try(call(SpinalConfig(targetDirectory = legacy.getPath).withoutAssert))
+        assert(l.isFailure, s"noAssert was accepted on the legacy paired path by $entry")
+        assert(l.failed.get.isInstanceOf[IllegalArgumentException] && l.failed.get.getMessage.contains("SpinalLean: noAssert must be false"),
+          s"$entry: ${l.failed.get}")
+        assert(calls == 0 && !legacy.exists, s"$entry: generated before the check")
+      }
+      // Without assertions, noAssert = false is the only accepted setting and publishes normally.
+      published(TestRun.config("n5-assert-free").generateLean(new Top), "Top", "SpinalLean.Generated")
     }
 
     test("an unsupported design writes only a strict refusal manifest and keeps the error") {
