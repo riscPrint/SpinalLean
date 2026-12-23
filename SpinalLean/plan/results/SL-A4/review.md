@@ -73,8 +73,11 @@ caller that skips the source scan.
 
 `read_netlist` alone is therefore not an acceptance check. A Python caller
 that calls it directly accepts a netlist with any module attributes and with
-parameter defaults. Make no trusted claim from it without the source scan
-before Yosys and the audit after it, as `cli.check` runs them.
+parameter defaults. Make a trusted claim only from the `check` subcommand.
+It runs `cli.lower`, which runs the source scan before Yosys and
+`read_netlist` after it, and then `cli.check`, which proves and audits the
+files that `cli.lower` wrote in the same run. `cli.check` alone does not run
+the source scan.
 
 The checker calls `Json.parse text >>= Audit.check nl`
 ([Check.lean](../../../checker/SpinalLeanChecker/Check.lean)), so it gets the
@@ -93,8 +96,9 @@ check for `parameter` and user attributes; both readers reject duplicate keys
 before use (`object_pairs_hook` in Python, `Lean.Json.parse` in Lean 4.36.0,
 which refuses a repeated key at
 `src/lean/Lean/Data/Json/Parser.lean:224`); `cli.check` reads the output
-order again with plain `json.loads`, from bytes that `read_netlist` accepted
-in the same run.
+order again with plain `json.loads` from `netlist.json` in the output
+directory. In the `check` subcommand, these are the bytes that
+`read_netlist` accepted in the same run.
 
 ## Tools
 
@@ -195,7 +199,7 @@ passes on the new library.
 The review of `65193bc12` found an over-refusal. The first version accepted
 only `top` and `src` as module attributes. Yosys adds a third, `dynports`,
 when a `localparam` gives the range of a port, a wire or a reg. The source
-scan accepts `localparam`, so `cli.check` refused designs in the accepted
+scan accepts `localparam`, so the `check` subcommand refused designs in the accepted
 subset with `audit failed: module has attribute dynports`. Before this
 change, the audit accepted any module attribute, so these designs were
 accepted on the base.
@@ -238,3 +242,22 @@ used the corrected tree. The heavy runs ran in one job under
 | Checker build and tests | Build completed (27 jobs). 58 tests OK in 240 s |
 | Smoke | 11 tests OK. Repository checks passed |
 | `git diff --check` | No output |
+
+### Reviewer probes
+
+The independent review of `5e34076c1` ran these probes. They are not in
+the test suite. The review ran them on the merge of `5e34076c1` with the
+local `spinallean` branch. Each design went through `cli.lower` and then
+`cli.check`, as in the `check` subcommand.
+
+| Probe | Result |
+|---|---|
+| ANSI, a `localparam` declared after the ports gives the port ranges (forward reference) | `dynports` 1. Proved and audited. Verilator gives the same results for 4 input pairs |
+| Non-ANSI, chained `localparam` (`W = V * 2`) gives the port ranges | `dynports` 1. Proved and audited. Verilator gives the same results |
+| Non-ANSI, a `localparam` gives an internal reg range | `dynports` 1. Proved and audited. Verilator gives the same results |
+| `dynports` 1 together with `blackbox`, or with parameter defaults | `netlist.py` accepts. The audit rejects (`module has attribute blackbox`, `module has parameters`) |
+| `dynports` as the number 1, 33 bits, empty string, `null` or `{}` | `netlist.py` accepts. The audit rejects (`module attribute dynports is ...`) |
+| Duplicate `dynports` key | The audit rejects (`duplicate object key "dynports"`) |
+
+The probes do not change the limits above. The audit still cannot verify
+the origin of the JSON, and the `netlist.py` pin decision is still open.

@@ -79,9 +79,9 @@ A wrong result is possible only if one of these parts is wrong:
 Trusted preprocessing. These steps run before the two readers compare anything:
 
 - The source scan is the only check that rejects `parameter` and user attributes before Yosys runs. `netlist.py` does not reject a non-empty `parameter_default_values` or an unknown module attribute. The audit rejects both. It accepts the module attribute `dynports` only with the value 1.
-- `read_netlist` alone is not an acceptance check. Called directly from Python, it accepts a netlist with any module attributes and with parameter defaults. Make a trusted claim only from `cli.check`, which runs the source scan before Yosys and the audit after it.
+- `read_netlist` alone is not an acceptance check. Called directly from Python, it accepts a netlist with any module attributes and with parameter defaults. Make a trusted claim only from the `check` subcommand. It runs `cli.lower` and then `cli.check` in one run. `cli.lower` runs the source scan before Yosys and `read_netlist` after it, and writes the Lean file and `netlist.json`. `cli.check` then proves and audits those files. `cli.check` alone does not run the source scan. A Python caller must call `cli.lower` first, in the same run and with the same output directory.
 - Both readers reject a duplicate JSON key in any object before they use the netlist. `netlist.py` uses `object_pairs_hook`. `Lean.Json.parse` in the pinned Lean refuses a repeated key, also when an escape spells it. `Audit.check` itself receives parsed JSON, so a caller must parse with `Lean.Json`.
-- `cli.check` reads the output order again with plain `json.loads`. It reads the bytes that `read_netlist` accepted in the same run.
+- `cli.check` reads the output order again with plain `json.loads` from `netlist.json` in the output directory. In the `check` subcommand, these are the bytes that `read_netlist` accepted in the same run. `cli.check` does not compare the file with the digest in the manifest.
 
 Trust the Python path that selects the input and invokes Yosys, including `netlist.py` and `cli.py`. The audit compares the Lean view with the resulting JSON. It cannot verify the origin of that JSON. The independent checker pins the Python sources and both Rocket RTL and netlist pairs.
 
