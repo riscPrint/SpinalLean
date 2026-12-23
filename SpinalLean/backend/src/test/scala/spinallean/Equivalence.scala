@@ -40,10 +40,11 @@ object Equivalence {
   }
 
   private[spinallean] def run(cmd: Seq[String], cwd: File): String = {
-    val out = new StringBuilder
-    val code = Process(cmd, cwd).!(ProcessLogger(l => out ++= l + "\n"))
+    // The logger reads stdout and stderr on two threads. StringBuffer appends each complete line atomically.
+    val out = new StringBuffer
+    val code = Process(cmd, cwd).!(ProcessLogger(l => out.append(l + "\n")))
     require(code == 0, s"${cmd.mkString(" ")} failed ($code) in $cwd\n$out")
-    out.result()
+    out.toString
   }
 
   private[spinallean] def write(f: File, s: String): Unit = { f.getParentFile.mkdirs(); Files.write(f.toPath, s.getBytes("UTF-8")) }
