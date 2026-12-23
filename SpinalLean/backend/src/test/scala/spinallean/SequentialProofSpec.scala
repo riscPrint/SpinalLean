@@ -7,8 +7,6 @@ import org.scalatest.funsuite.AnyFunSuite
 import spinal.core._
 import spinallean.SpinalLean._
 
-import scala.sys.process._
-
 /** Proofs about generated sequential models for all states and inputs, and the matching negative cases. */
 class SequentialProofSpec extends AnyFunSuite {
   import SequentialDesigns._
@@ -22,9 +20,7 @@ class SequentialProofSpec extends AnyFunSuite {
     val dir = Equivalence.compileLean(r)
     Equivalence.write(new File(dir, "Proof.lean"),
       s"import ${r.lean.getName.stripSuffix(".lean")}\nopen ${r.design.top.module.namespace}\n$text")
-    val log = new StringBuilder
-    val code = Process(Seq("env", "LEAN_PATH=.", "lean", "Proof.lean"), dir).!(ProcessLogger(l => log ++= l + "\n"))
-    (code, log.result())
+    ProcessCapture(Seq("env", "LEAN_PATH=.", "lean", "Proof.lean"), dir)
   }
 
   /** Requires a clean run and only the approved axioms. */
