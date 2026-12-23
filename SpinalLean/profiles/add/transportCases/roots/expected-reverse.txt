@@ -1,0 +1,21 @@
+# The exact report. check.sh ignores lines that start with #.
+# Every line must occur, in this order, and the report must have no other line.
+# Roots.lean in the Lean 4.29.0 kernel: the Lean 4.36.0 terms rebuilt.
+KERNEL Lean 4.29.0: rebuild the Lean 4.36.0 terms, compare with the Lean 4.29.0 constants
+IMPORT Lean 4.36.0: 5934 model blocks equal the P5a dump, which has 5934
+IMPORT Lean 4.29.0: 5925 model blocks equal the P5a dump, which has 5925
+STATEMENT p0_sel: identical dumps for Lean 4.36.0 and Lean 4.29.0
+BYPASS: obsP0 reaches ext_decode, execute and encdec_backwards on both versions, obs reaches none of them
+KERNEL: the Lean 4.29.0 dump equals this environment for all 1219 names that obs reaches
+UNSUPPORTED constructor Decidable.intro: absent or changed in Lean 4.29.0, and this kind cannot be rebuilt
+CLOSURE obs: Lean 4.36.0 1239 names, 15 changed model or local declarations, 59 affected, 79 changed toolchain names, 32 of them absent in Lean 4.29.0
+DEEP: 54 of 59 affected declarations rebuilt and proved, definitions equal to the Lean 4.29.0 constants
+  OPEN Bool.decEq._proof_1 NO_PROOF_OF_STATEMENT
+  OPEN Decidable.intro UNSUPPORTED_KIND:constructor
+  OPEN Decidable.reflects_decide NO_PROOF_OF_STATEMENT
+  OPEN Nat.decEq._proof_1 NO_PROOF_OF_STATEMENT
+  OPEN Nat.decLe._proof_1 NO_PROOF_OF_STATEMENT
+  AXIOMS observable_transport: [Classical.choice, Quot.sound, propext]
+PROVED observable_transport: the Lean 4.36.0 term of obs equals the Lean 4.29.0 term in the Lean 4.29.0 kernel
+LIBRARY: 79 changed toolchain names in the Lean 4.36.0 closure of obs, 18 only in the Lean 4.29.0 closure, all assumed
+P5ROOTS CROSS FINISHED

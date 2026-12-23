@@ -1,0 +1,18 @@
+# The exact report. check.sh ignores lines that start with #.
+# Every line must occur, in this order, and the report must have no other line.
+# RootsNative.lean on Lean 4.36.0 in the P5a target project.
+MODEL execute: 73 external operations
+OBS obs: the selected computation, its axioms
+  AXIOMS obs: [Classical.choice, Quot.sound, propext] and 0 external operations
+COMPOSE compose_run: any composing decoder and dispatcher give obs
+  AXIOMS compose_run: [Classical.choice, Quot.sound, propext] and 0 external operations
+PROVED p0_sel_open: every assignment of the 73 external operations, every P0 word
+  AXIOMS p0_sel_open: [Classical.choice, Quot.sound, propext] and 0 external operations
+PROVED p0_sel: the pinned ext_decode and execute, every P0 word
+  AXIOMS p0_sel: [Classical.choice, Quot.sound, propext] and 73 external operations
+REJECTED sample add x1, x1, x2: the word ntl.p1 dispatches to a hint
+  AXIOMS sample_add_rejected: [Classical.choice, Quot.sound, propext] and 73 external operations
+REJECTED sample ntl.p1: the word add x1, x1, x2 dispatches to the ADD clause
+  AXIOMS sample_hint_rejected: [Classical.choice, Quot.sound, propext] and 73 external operations
+LINKS p0_sel_open: []
+LINKS p0_sel: [SpinalLean.Add.Specialize.LeanRV64D.Functions.execute, SpinalLean.Add.Specialize.LeanRV64D.Functions.ext_decode]

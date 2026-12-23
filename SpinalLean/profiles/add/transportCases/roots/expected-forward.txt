@@ -1,0 +1,15 @@
+# The exact report. check.sh ignores lines that start with #.
+# Every line must occur, in this order, and the report must have no other line.
+# Roots.lean in the Lean 4.36.0 kernel: the Lean 4.29.0 terms rebuilt.
+KERNEL Lean 4.36.0: rebuild the Lean 4.29.0 terms, compare with the Lean 4.36.0 constants
+IMPORT Lean 4.29.0: 5925 model blocks equal the P5a dump, which has 5925
+IMPORT Lean 4.36.0: 5934 model blocks equal the P5a dump, which has 5934
+STATEMENT p0_sel: identical dumps for Lean 4.29.0 and Lean 4.36.0
+BYPASS: obsP0 reaches ext_decode, execute and encdec_backwards on both versions, obs reaches none of them
+KERNEL: the Lean 4.36.0 dump equals this environment for all 1239 names that obs reaches
+CLOSURE obs: Lean 4.29.0 1219 names, 12 changed model or local declarations, 27 affected, 63 changed toolchain names, 3 of them absent in Lean 4.36.0
+DEEP: 27 of 27 affected declarations rebuilt and proved, definitions equal to the Lean 4.36.0 constants
+  AXIOMS observable_transport: [Classical.choice, Quot.sound, propext]
+PROVED observable_transport: the Lean 4.29.0 term of obs equals the Lean 4.36.0 term in the Lean 4.36.0 kernel
+LIBRARY: 63 changed toolchain names in the Lean 4.29.0 closure of obs, 34 only in the Lean 4.36.0 closure, all assumed
+P5ROOTS CROSS FINISHED
