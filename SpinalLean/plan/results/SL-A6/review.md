@@ -315,19 +315,46 @@ Expect 12 passed, 0 failed and 0 pending for `SLA6Spec` on each axis and Scala v
 
 ### Fault replay
 
+A nonzero sbt exit is not evidence of detection. A compilation error, a build error or a tool error also gives a nonzero exit. Thus this block runs the same command on the fix tree as the positive control, then reads the test results in the sbt log of each run.
+
 ```sh
 git -C "$repo" worktree add --detach "$work/fault" "$pub"
 git -C "$work/fault" checkout "$parent" -- "$L/Translator.scala" "$L/SpinalLean.scala"
 test "$(git -C "$work/fault" diff --name-only "$pub" | sort)" = \
   "$(printf '%s\n' "$L/SpinalLean.scala" "$L/Translator.scala")"
-(
-  cd "$work/fault/SpinalLean/backend"
-  ! RVW_SPINAL_SOURCE="$work/fault" "$work/fault/scripts/with-lock.sh" boom \
-    sbt -batch '++2.13.14!' 'testOnly spinallean.SLA6Spec'
-)
+sla6() {
+  ( cd "$1/SpinalLean/backend" &&
+    RVW_SPINAL_SOURCE="$1" "$1/scripts/with-lock.sh" boom \
+      sbt -batch '++2.13.14!' 'testOnly spinallean.SLA6Spec' ) > "$2" 2>&1
+}
+sla6 "$work/fix" "$work/fix.log"
+grep -qxF '[info] Total number of tests run: 12' "$work/fix.log"
+grep -qxF '[info] Tests: succeeded 12, failed 0, canceled 0, ignored 0, pending 0' "$work/fix.log"
+grep -qxF '[info] All tests passed.' "$work/fix.log"
+rc=0
+sla6 "$work/fault" "$work/fault.log" || rc=$?
+test "$rc" -ne 0
+grep -qxF '[info] Total number of tests run: 12' "$work/fault.log"
+grep -qxF '[info] Suites: completed 1, aborted 0' "$work/fault.log"
+grep -qxF '[info] Tests: succeeded 8, failed 4, canceled 0, ignored 0, pending 0' "$work/fault.log"
+awk '/ \*\*\* FAILED \*\*\*$/ { print; getline; print }' "$work/fault.log" > "$work/fault.failed"
+diff "$work/fault.failed" - <<'EOF'
+[info] - SL-A6-2 the paired and attach entry points refuse dumpWave before elaboration *** FAILED ***
+[info]   Expected exception java.lang.IllegalArgumentException to be thrown, but no exception was thrown (SLA6Spec.scala:336)
+[info] - SL-A6-2 an attached configuration refuses a later dumpWave and leaves no GENERATED output *** FAILED ***
+[info]   Expected exception java.lang.IllegalArgumentException to be thrown, but no exception was thrown (SLA6Spec.scala:352)
+[info] - SL-A6-3 inline unread local-shift is refused like the read path *** FAILED ***
+[info]   List() did not equal List("illegal Verilog") local-shift-inline: List() (SLA6Spec.scala:476)
+[info] - SL-A6-3 inline unread switch-shift is refused like the read path *** FAILED ***
+[info]   List() did not equal List("illegal Verilog") switch-shift-inline: List() (SLA6Spec.scala:476)
+EOF
 ```
 
-The `test` makes sure that only `Translator.scala` and `SpinalLean.scala` differ from the publication tree. The `!` makes the expected sbt failure a pass, and an sbt pass a failure. Expect 8 passed and exactly four failures: the two `dumpWave` refusal tests and the two inline unread shift tests, for the reasons of the original fault run.
+- The first `test` makes sure that only `Translator.scala` and `SpinalLean.scala` differ from the publication tree.
+- The fix run must exit 0 and pass all 12 tests.
+- The fault run must exit nonzero. It must run 12 tests in one completed suite, with 8 passed and 4 failed. The `diff` requires exactly the four intended failed tests, each with its expected first failure line: no `IllegalArgumentException` for the two `dumpWave` refusal tests, and no `illegal Verilog` refusal for the two inline unread shift tests. The line numbers are of the `SLA6Spec` that the [file check](#verify-the-commits-and-files) verifies.
+- Thus these results stop the steps: a pass of the fault run, a compilation or build error, a tool error in a test, an aborted suite, a missing test summary, a fifth failure, or a different failure reason.
+- The checks read the plain sbt log. sbt writes no colour codes to a file. Do not force colour output, for example with `-Dsbt.color=always`.
 
 ### Clean up
 
