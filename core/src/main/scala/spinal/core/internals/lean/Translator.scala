@@ -13,7 +13,7 @@ import scala.collection.mutable.ArrayBuffer
   *
   * A component with registers gets a `State` and a `step` function instead. Each register becomes a
   * function (`Next.<register>`) of the values before the clock edge. */
-private[lean] final class Translator(root: String, provenance: Provenance) {
+private[lean] final class Translator(root: String, provenance: Provenance, naming: Naming = Naming.Final) {
   private val problems = ArrayBuffer[Unsupported]()
   private val coverage = mutable.TreeMap[String, Int]()
   private val byBody = mutable.HashMap[Translator.Key, LeanModule]()
@@ -24,14 +24,14 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
   private var clocking: Clocking = null
 
   def snapshot(top: Component): NativeSnapshot = {
-    clocking = new Clocking(top, provenance)
+    clocking = new Clocking(top, provenance, naming)
     problems ++= clocking.problems
     val entries = List.newBuilder[NativeSnapshot.Entry]
     val paths = mutable.HashSet[String]()
     def walk(c: Component): Unit = {
       c.children.foreach(walk)
       val entry = new One(c).result()
-      val segment = if (c eq top) entry.definition else c.getName()
+      val segment = if (c eq top) entry.definition else naming(c)
       if (segment.isEmpty || segment.contains("/") || !paths.add(entry.path) || components.containsKey(c))
         problems += Unsupported("ambiguous component path", entry.path, "expected a unique path with nonempty segments", entry.source)
       components.put(c, entry)
@@ -48,7 +48,7 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
   private final class One(c: Component) {
     private val sequential = clocking.isStateful(c)
     private val names = new LeanNames(if (sequential) LeanNames.sequential else Set.empty)
-    private val path = Clocking.pathOf(c)
+    private val path = Clocking.pathOf(c, naming)
 
     private def reject(construct: String, detail: String, source: Seq[SourceFrame]): Unit =
       problems += Unsupported(construct, path, detail, source)
@@ -56,7 +56,7 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
     private def typeOf(bt: BaseType): HwType = {
       def vector(kind: String): HwType = {
         val w = bt.getBitsWidth
-        if (w == 0) reject("zero-width signal", bt.getName(), provenance.of(bt))
+        if (w == 0) reject("zero-width signal", naming(bt), provenance.of(bt))
         HwType(kind, w)
       }
       bt.getTypeObject match {
@@ -65,7 +65,7 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
         case TypeUInt => vector("UInt")
         case TypeSInt => vector("SInt")
         case _ =>
-          reject(Support.idOf(bt.getClass), s"signal ${bt.getName()} has no bit-vector type", provenance.of(bt))
+          reject(Support.idOf(bt.getClass), s"signal ${naming(bt)} has no bit-vector type", provenance.of(bt))
           HwType("Bits", 1)
       }
     }
@@ -74,15 +74,15 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
     private def portsOf(x: Component): List[BaseType] = x.getOrdredNodeIo.filterNot(clocking.isClock).toList
 
     private def port(bt: BaseType): Port = {
-      if (bt.isInOut || bt.isAnalog) reject("inout", bt.getName(), provenance.of(bt))
-      Port(bt.getName(), names(bt.getName()), typeOf(bt), bt.isInput, provenance.of(bt))
+      if (bt.isInOut || bt.isAnalog) reject("inout", naming(bt), provenance.of(bt))
+      Port(naming(bt), names(naming(bt)), typeOf(bt), bt.isInput, provenance.of(bt))
     }
 
     private val io = portsOf(c).map(bt => bt -> port(bt))
     private val inputs = mutable.LinkedHashMap[BaseType, Port]() ++ io.filter(_._1.isInput)
     private val outputs = mutable.LinkedHashMap[BaseType, Port]() ++ io.filterNot(_._1.isInput)
     private val instances: Map[Component, Instance] =
-      c.children.map(k => k -> Instance(k.getName(), names(k.getName()), components.get(k).module)).toMap
+      c.children.map(k => k -> Instance(naming(k), names(naming(k)), components.get(k).module)).toMap
 
     /** Signals this component drives: its own non-input signals and its children's inputs. */
     private val driven = mutable.LinkedHashMap[BaseType, (String, HwType)]()
@@ -97,15 +97,15 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
         else childOutputs(bt) = (name, p.tpe, s"${instances(child).lean}${if (clocking.isStateful(child)) ".out" else ""}.${p.lean}")
       }
       c match {
-        case bb: BlackBox => reject("BlackBox", bb.definitionName, provenance.of(bb))
+        case bb: BlackBox => reject("BlackBox", naming.definition(bb), provenance.of(bb))
         case _            =>
       }
       c.dslBody.walkStatements {
         case bt: BaseType if clocking.isClock(bt)                         =>
         case s: AssignmentStatement if clocking.isClock(s.finalTarget) => // `Clocking` checked this connection
         case bt: BaseType =>
-          if (bt.isAnalog) reject("analog signal", bt.getName(), provenance.of(bt))
-          if (!inputs.contains(bt) && !driven.contains(bt)) driven(bt) = (names(bt.getName()), typeOf(bt))
+          if (bt.isAnalog) reject("analog signal", naming(bt), provenance.of(bt))
+          if (!inputs.contains(bt) && !driven.contains(bt)) driven(bt) = (names(naming(bt)), typeOf(bt))
         case s: AssignmentStatement => gate(s, s); drivers.getOrElseUpdate(s.finalTarget, ArrayBuffer()) += s
         case s: TreeStatement       => gate(s, s)
         case s => reject(Support.idOf(s.getClass), "statement", provenance.of(s))
@@ -131,9 +131,9 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
       val locations = mutable.LinkedHashSet[SourceFrame]()
 
       private def ref(bt: BaseType, at: Statement): String = {
-        if (clocking.isClock(bt)) { reject("clock used as data", bt.getName(), provenance.of(at)); return "false" }
+        if (clocking.isClock(bt)) { reject("clock used as data", naming(bt), provenance.of(at)); return "false" }
         val name = inputs.get(bt).map(_.lean).orElse(driven.get(bt).map(_._1)).orElse(childOutputs.get(bt).map(_._1))
-        if (name.isEmpty) reject("hierarchy violation", s"${bt.getName()} is not visible here", provenance.of(at))
+        if (name.isEmpty) reject("hierarchy violation", s"${naming(bt)} is not visible here", provenance.of(at))
         else reads += bt
         name.getOrElse("false")
       }
@@ -300,7 +300,7 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
         val sourceWidth = width(a.source)
         val targetWidth = a.target match { case t: WidthProvider => t.getWidth; case _ => 1 }
         if (sourceWidth != targetWidth)
-          reject("width mismatch", s"${target.getName()} assigns $sourceWidth bits to $targetWidth", provenance.of(a))
+          reject("width mismatch", s"${naming(target)} assigns $sourceWidth bits to $targetWidth", provenance.of(a))
         def insert(lo: Int, size: Int, bits: String): String = {
           val above = tpe.width - lo - size
           val parts = (if (above > 0) Seq(s"v'.extractLsb' ${lo + size} $above") else Nil) ++ Seq(bits) ++
@@ -310,7 +310,7 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
         def insertAt(index: Expression, size: Int, text: String): String = {
           val bits = if (text.head.isDigit) s"($text)" else text
           if ((BigInt(1) << width(index)) - 1 + size > tpe.width) {
-            reject("out-of-range index", s"a ${width(index)}-bit index can exceed the ${tpe.width} bits of ${target.getName()}", provenance.of(a))
+            reject("out-of-range index", s"a ${width(index)}-bit index can exceed the ${tpe.width} bits of ${naming(target)}", provenance.of(a))
             return "false"
           }
           val at = apply(index, a)
@@ -360,7 +360,7 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
         for ((first, n) <- elements.zipWithIndex if statementsOf(first.scopeStatement).isEmpty;
              later <- elements.drop(n + 1) if statementsOf(later.scopeStatement).nonEmpty;
              (v, vCare) <- keys(first); (w, wCare) <- keys(later) if ((v ^ w) & vCare & wCare) == 0)
-          reject("overlapping switch keys", s"SpinalHDL omits a label that ${target.getName()} needs. Add a default.", provenance.of(x))
+          reject("overlapping switch keys", s"SpinalHDL omits a label that ${naming(target)} needs. Add a default.", provenance.of(x))
       }
 
       /** The value of the signal after `scope`. `v'` is its value so far, if `defined`. A register
@@ -405,9 +405,9 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
         def control(signal: Bool, active: Polarity, construct: String): Option[(String, Control)] = {
           use(construct)
           c.pulledDataCache.get(signal).collect { case pin: BaseType =>
-            val name = if (pin.component eq c) pin.getName() else pin.component.getName() + "." + pin.getName()
+            val name = if (pin.component eq c) naming(pin) else naming(pin.component) + "." + naming(pin)
             (if (active == HIGH) ref(pin, target) else s"(!${ref(pin, target)})", Control(name, active == HIGH))
-          }.orElse { reject("hierarchy violation", s"$construct of ${target.getName()} is not visible here", provenance.of(target)); None }
+          }.orElse { reject("hierarchy violation", s"$construct of ${naming(target)} is not visible here", provenance.of(target)); None }
         }
         val enable = if (cd.hasClockEnableSignal) control(cd.clockEnable, cd.config.clockEnableActiveLevel, "ClockEnable") else None
         val reset = if (cd.hasResetSignal && inits.nonEmpty) control(cd.reset, cd.config.resetActiveLevel, "SynchronousReset") else None
@@ -418,13 +418,13 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
         }
         val text = enable.fold(edge("  ")) { case (active, _) => s"  if $active then\n${edge("    ")}\n  else\n    ${ref(target, target)}" }
         (Node(target, targetName, tpe, text, reads.toList, locations.toList),
-          Register(target.getName(), targetName, tpe, reset.map(_._2), enable.map(_._2)))
+          Register(naming(target), targetName, tpe, reset.map(_._2), enable.map(_._2)))
       }
 
       def definition(): Node = {
         select(drivers(target))
         val text = if (mask(rootScope) == full) block(rootScope, defined = false, "  ") else {
-          reject("incomplete assignment", s"${target.getName()} keeps an old value on some path (latch)", provenance.of(target))
+          reject("incomplete assignment", s"${naming(target)} keeps an old value on some path (latch)", provenance.of(target))
           "  false"
         }
         Node(target, targetName, tpe, text, reads.toList, locations.toList)
@@ -471,7 +471,7 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
         val walk = ArrayBuffer(waiting.indices.find(waiting(_) > 0).get)
         while (walk.distinct.size == walk.size) walk += needs(walk.last).find(waiting(_) > 0).get
         val cycle = walk.drop(walk.indexOf(walk.last)).map(items(_))
-        val label = cycle.map { case Left(n) => n.target.getName(); case Right(x) => x.getName() }.mkString(" <- ")
+        val label = cycle.map { case Left(n) => naming(n.target); case Right(x) => naming(x) }.mkString(" <- ")
         val at = cycle.collectFirst { case Left(n) => drivers(n.target).head: ContextUser }.getOrElse(c)
         reject("combinational feedback", s"whole-signal dependency cycle $label", provenance.of(at))
       }
@@ -484,9 +484,9 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
       val nodes = driven.keys.toList.flatMap { bt =>
         if (bt.isReg) { val (n, r) = new Reader(bt).register(); registers += r; Some(n) }
         else if (drivers.contains(bt)) Some(new Reader(bt).definition())
-        else { reject("undriven signal", bt.getName(), provenance.of(bt)); None }
+        else { reject("undriven signal", naming(bt), provenance.of(bt)); None }
       }
-      for ((bt, ss) <- drivers if !driven.contains(bt)) reject("hierarchy violation", s"assigns ${bt.getName()}", provenance.of(ss.head))
+      for ((bt, ss) <- drivers if !driven.contains(bt)) reject("hierarchy violation", s"assigns ${naming(bt)}", provenance.of(ss.head))
       val order = if (nodes.size == driven.size) schedule(nodes.filterNot(_.target.isReg)) else Nil
       checkUnreadConditions()
 
@@ -503,13 +503,13 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
       if (sequential) {
         text ++= "/-- Register values between two clock edges. No value is assumed at power-on. -/\nstructure State where\n"
         for (n <- nodes if n.target.isReg)
-          text ++= s"--@  /-- `${n.target.getName()}` : ${n.tpe.spinal}(${n.tpe.width})${at(provenance.of(n.target))} -/\n  ${n.name} : ${n.tpe.lean}\n"
+          text ++= s"--@  /-- `${naming(n.target)}` : ${n.tpe.spinal}(${n.tpe.width})${at(provenance.of(n.target))} -/\n  ${n.name} : ${n.tpe.lean}\n"
         for (i <- stateful) text ++= s"  ${i.lean} : ${i.module.namespace}.State\n"
         text ++= "\nstructure Step where\n  next : State\n  out : Outputs\n\n"
       }
       for (n <- nodes) {
         val params = n.reads.map(typeFor).map { case (p, t) => s" ($p : $t)" }.mkString
-        text ++= s"--@/-- `${n.target.getName()}` : ${n.tpe.spinal}(${n.tpe.width})${at(provenance.of(n.target))} -/\n"
+        text ++= s"--@/-- `${naming(n.target)}` : ${n.tpe.spinal}(${n.tpe.width})${at(provenance.of(n.target))} -/\n"
         text ++= s"def ${if (n.target.isReg) "Next" else "Node"}.${n.name}$params : ${n.tpe.lean} :=\n${n.body}\n\n"
       }
       text ++= (if (sequential) "/-- One rising clock edge. `out` is the settled output just before the edge. -/\ndef step (s' : State) (i' : Inputs) : Step :=\n"
@@ -535,23 +535,23 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
       }
 
       // Freeze local metadata before interning. Only code and its namespace may come from a sibling.
-      val definition = c.definitionName
+      val definition = naming.definition(c)
       val className = c.getClass.getName
       val source = provenance.of(c)
       val ports = io.map { case (bt, p) => NativeSnapshot.Pin(bt, p) }
       // A child can receive one top clock on several pins. Keep every pin for
       // the printer join, while v1 and the sharing key keep their single clock.
       val clocks = c.getOrdredNodeIo.filter(clocking.isClock).toList.map { bt =>
-        NativeSnapshot.Clock(bt, bt.getName(), provenance.of(bt))
+        NativeSnapshot.Clock(bt, naming(bt), provenance.of(bt))
       }
       val regs = registers.toList
       val bindings = c.children.map(instances).toList
-      val signals = nodes.map(n => Signal(n.target.getName(), n.name, n.tpe, provenance.of(n.target),
+      val signals = nodes.map(n => Signal(naming(n.target), n.name, n.tpe, provenance.of(n.target),
         drivers.getOrElse(n.target, ArrayBuffer()).map(provenance.of(_)).toList,
         n.locations, instances.get(n.target.component).map(_.rtl), n.target.isReg))
 
       val lines = text.result().linesIterator.toList
-      val key = Translator.Key(ports.map(_.port.copy(source = Nil)), clocking.clockOf(c).map(_.getName()), regs,
+      val key = Translator.Key(ports.map(_.port.copy(source = Nil)), clocking.clockOf(c).map(naming(_)), regs,
         stateful.map(_.rtl), lines.filterNot(_.startsWith("--@")))
       val module = byBody.getOrElseUpdate(key, {
         val m = new LeanModule(s"$root.${namespaces(definition)}", lines.map(_.stripPrefix("--@")).mkString("", "\n", "\n"),

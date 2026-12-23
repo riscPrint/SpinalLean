@@ -25,6 +25,7 @@ import org.apache.commons.io.FileUtils
 
 import java.io.{BufferedWriter, File, FileWriter}
 import spinal.core.internals._
+import spinal.core.internals.lean.{LeanOnlyReport, LeanOptions}
 
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -231,6 +232,11 @@ case class SpinalConfig(mode                           : SpinalMode = null,
   def generateVhdl   [T <: Component](gen: => T): SpinalReport[T] = Spinal(this.copy(mode = VHDL))(gen)
   def generateVerilog[T <: Component](gen: => T): SpinalReport[T] = Spinal(this.copy(mode = Verilog))(gen)
   def generateSystemVerilog[T <: Component](gen: => T): SpinalReport[T] = Spinal(this.copy(mode = SystemVerilog))(gen)
+
+  /** Elaborate `gen` once and write only `<top>.lean` and `<top>.spinallean.json` (schema v2) in `targetDirectory`.
+    * Leave `mode` and `netlistFileName` unset. No RTL file is written or required. */
+  def generateLean[T <: Component](gen: => T): LeanOnlyReport[T] = generateLean(LeanOptions())(gen)
+  def generateLean[T <: Component](options: LeanOptions)(gen: => T): LeanOnlyReport[T] = SpinalLeanBoot.standalone(this, options)(gen)
 
   def apply[T <: Component](gen : => T): SpinalReport[T] = {
     Spinal(this)(gen)

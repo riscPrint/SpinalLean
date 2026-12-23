@@ -9,7 +9,7 @@ import scala.collection.mutable.ArrayBuffer
 /** Finds the registers and checks that one rising top-level clock drives all of them.
   *
   * The model has no clock value. A clock that logic drives or reads therefore has no meaning. */
-private[lean] final class Clocking(top: Component, provenance: Provenance) {
+private[lean] final class Clocking(top: Component, provenance: Provenance, naming: Naming = Naming.Final) {
   private val found = ArrayBuffer[Unsupported]()
   private val nets = mutable.HashSet[BaseType]()
   private val stateful = mutable.HashSet[Component]()
@@ -36,7 +36,7 @@ private[lean] final class Clocking(top: Component, provenance: Provenance) {
     stateful += c
     val cd = bt.clockDomain
     def reject(construct: String, detail: String): Unit =
-      found += Unsupported(construct, Clocking.pathOf(c), s"register ${bt.getName()}: $detail", provenance.of(bt))
+      found += Unsupported(construct, Clocking.pathOf(c, naming), s"register ${naming(bt)}: $detail", provenance.of(bt))
 
     if (bt.isInput) reject("registered input", "an input cannot hold state")
     if (cd.config.clockEdge != RISING) reject("falling clock edge", "only the rising edge is supported")
@@ -55,7 +55,7 @@ private[lean] final class Clocking(top: Component, provenance: Provenance) {
       case None => reject("derived clock", "the clock must be a top-level input that reaches the register through ports only")
       case Some(ports) =>
         if (root == null) root = ports.last
-        if (root ne ports.last) reject("second clock", s"${ports.last.getName()} differs from ${root.getName()}")
+        if (root ne ports.last) reject("second clock", s"${naming(ports.last)} differs from ${naming(root)}")
         else for (p <- ports) { nets += p; pins(p.component) = p }
     }
   }
@@ -75,5 +75,6 @@ private[lean] final class Clocking(top: Component, provenance: Provenance) {
 }
 
 private[lean] object Clocking {
-  def pathOf(c: Component): String = if (c.parent == null) c.definitionName else pathOf(c.parent) + "/" + c.getName()
+  def pathOf(c: Component, naming: Naming = Naming.Final): String =
+    if (c.parent == null) naming.definition(c) else pathOf(c.parent, naming) + "/" + naming(c)
 }

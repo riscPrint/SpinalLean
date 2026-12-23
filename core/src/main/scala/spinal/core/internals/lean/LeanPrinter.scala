@@ -18,7 +18,8 @@ private[lean] final class LeanTranslation(options: LeanOptions) {
     phases.insert(0, provenance.Install)
   }
 
-  def snapshot(top: Component): NativeSnapshot = new Translator(options.namespace, provenance).snapshot(top)
+  def snapshot(top: Component, naming: Naming = Naming.Final): NativeSnapshot =
+    new Translator(options.namespace, provenance, naming).snapshot(top)
 
   def apply(top: Component): LeanDesign = snapshot(top).design
 }

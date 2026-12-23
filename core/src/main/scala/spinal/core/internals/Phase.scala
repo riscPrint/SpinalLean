@@ -3502,6 +3502,16 @@ object SpinalVhdlBoot{
 }
 
 
+/** Native Lean generation. One checked elaboration, no retry and no RTL printer. */
+object SpinalLeanBoot{
+  private[core] def standalone[T <: Component](config: SpinalConfig, options: lean.LeanOptions)(gen: => T): lean.LeanOnlyReport[T] = {
+    val native = lean.NativeStandalone(config, options) // Checks every option before gen is evaluated.
+    val report = SpinalVerilogBoot.runChecked(native.config)(gen)(native.configure)
+    native.finish(report)
+  }
+}
+
+
 
 object SpinalVerilogBoot{
 
