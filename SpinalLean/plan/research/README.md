@@ -1,0 +1,63 @@
+# Research from the literature
+
+This folder connects published processor verification results to SpinalLean tasks. The tasks are rows in the [verification graph](../verification.md#research-experiments-from-the-literature). The [experiment cards](cards.md) give the owner role, question, evidence, scale limit, fault, exit criterion and decision for each row. No experiment is implemented yet.
+
+## Three kinds of row
+
+- A **tool row** (LB0, LF1, LP1) builds a measurement, replay or discovery tool. It gives no proof credit. Its records, and the Lean checks on its own fixtures, close no obligation of another row and change no status. A tool row needs only closed tasks and other tool rows. It never needs a research row.
+- A **research row** (LG1, LC1, LW1, LI1, LT1, LS1, LP2, LM1) answers one question. It ends with a decision record. It makes no build commitment. Most research rows use the spec suite.
+- A **gated build row** (LG2, LC2, LO1, LT2, LW2, LI2, LX1) implements a research result. Its Needs name the research rows that must close first.
+
+## Closure and decisions
+
+1. Record every decision in `plan/results/ID/review.md`, whether it is success, failure or UNKNOWN.
+2. Only a reviewed row whose exit criterion passed enters [completed.json](../completed.json). For a research row, that is a positive decision.
+3. A failure or UNKNOWN decision leaves the row open. Do not add it to `completed.json`. The rows that need it stay blocked. For example, if LI1 fails or ends in UNKNOWN, LI2 and LM1 stay blocked.
+4. A decision can propose a change, such as a new row, a split row, or the removal or rewrite of a blocked row. Only a separate maintainer change to the graph makes that change. A card or a decision record cannot unblock a row.
+
+## Start here
+
+All prerequisites of these rows are closed. They have disjoint write paths and can run in parallel.
+
+1. LB0 records search and replay baselines for closed proofs. Later rows compare against it.
+2. LG1 checks the soundness of assume-guarantee proof graphs with circular dependencies in Lean.
+3. LC1 defines a kernel-checked counterexample for a DISPROVED verdict.
+4. LW1 selects the progress statement for a reordering core.
+
+LF1, LI1, LT1 and LS1 are also ready. Start them when an owner is free. The other rows wait for these results or for the ADD fixtures.
+
+## Rules for every row
+
+1. **Status.** Only a Lean kernel replay of the complete statement with audited axioms gives PROVED. Simulation, differential runs, tool output and an unchecked solver verdict give no proof credit. A timeout gives UNKNOWN, as in [T4](../results/T4/review.md). A proof graph with an open leaf gives CONDITIONAL and names the leaf. DISPROVED needs a concrete trace that the kernel replays on the unabstracted model of the request (LC1). A trace from a subsystem with free module outputs is only a candidate.
+2. **Circular assumptions.** A cycle of assumptions may close only through a cross-cycle edge. A cross-cycle edge assumes the child lemma at earlier cycles only. At the reset cycle a cross-cycle edge gives no assumption, because no earlier cycle exists. Same-cycle edges must form an acyclic graph. Monitors only read the design.
+3. **Generic engine and adapter.** Generic rows write under `automation/`. They must not import `riscv/`, `rvfi/`, `profiles/` or Sail sources. They run on a fixture that is not a processor, or on the signals of an emitted model only. LG2 reads only the emitted model signals of V5c. It never reads the V5c binding, RVFI fields or the RVFI adapter. A tool row may run the pinned command of a closed task as a subprocess, also for an adapter task such as V3a or S1b. It reads only the exit status, the output files and the resource use. It does not import adapter modules or read adapter sources. The Sail and RVFI adapter rows write under `rvfi/` or `profiles/`. A generic row fails if its fixture needs the adapter.
+4. **Preserved boundaries.** No row gates plain Lean emission or edits the emitter. No row changes the registry, checker, trusted profiles, pins, approved axioms or the Rocket v1 request. New rows depend on the ADD path (V4, V4a, RV3, V5, V5a to V5e). Those rows never depend on new rows. Every processor result names [RVFI fidelity and translation fidelity](../../contracts/processor.md#trusted-inputs-and-assumptions).
+5. **Baselines.** Record these fields for each run: search wall time, replay wall time, CPU time, peak resident memory, lock queue wait, the names of all assumptions, manual inputs (lemmas, hints, mappings and their line counts), cache state, tool versions and pins, and the status. A search run finds the proof from the request. A replay run checks the stored proof or result from clean inputs with empty caches and no search. A run with a warm cache is neither. Record it with its cache state and do not count it. A transfer run follows the preregistration in LX1.
+6. **Progress.** A progress claim needs a witness: a reachable run in which the fairness rule holds, the environment presents actual demand and instructions retire. Use the LO1 fixture when it is available. A fairness rule that assumes the oldest entry completes or retires assumes the conclusion. Reject it.
+7. **Scale.** Use public sources only: the [BO1 pin](../results/BO1/review.md) of Spinal BOOM and upstream [riscv-boom](https://github.com/riscv-boom/riscv-boom). Keep backlogs for unpublished configurations outside this fork. Pin the versions of all tools. Run heavy jobs through `scripts/with-lock.sh boom`.
+
+## Sources
+
+All sources were read at the URL given on 2026-12-23. Each line records what we use and what the source does not show. Claims that the source text did not confirm were removed.
+
+| Source | Finding used | Limit | Rows |
+|---|---|---|---|
+| [Dovetail](https://arxiv.org/abs/2612.25480), Abdullah, Ulitzsch, Song and Yan, 2026 (v1, sections 5 and 6.1 to 6.6) | Assume-guarantee proof graph checked by a trusted base of 1.1k lines. A cross-cycle edge assumes the child lemma at earlier cycles only and assumes nothing at the reset cycle. This allows circular dependencies. A static check accepts a monitor only if it is read-only and has no assume statements. On MegaBOOM (1.3 million state bits) it selected 25 non-local designer assertions. It proved and certified 10 and refuted 1. The other 14 are unresolved: 11 have a conditional proof and 3 are undetermined. The writeback destination-type assertion closes with an 8-node chain that follows the pipeline stage by stage. Active search took 23.5 h of a 24 h budget. Total wall time with final certification was 23.7 h (258 h summed over concurrent calls). Recertification of the 10 proofs took 17 min. Monolithic rIC3 peaked at 66 GB per query. | Safety properties only. The refuted assertion is a debug check that bounds a counter of failed store-conditionals. Its counterexample is a program that triggers it at cycle 2,048 in a full-design Verilator simulation. The authors report no hardware bug and no ISA violation, because the RISC-V specification permits a standalone SC. The simulation is not a kernel replay. Yosys and rIC3 are in the trusted base. Open leaves stalled on monitors with 400 to 2,500 ghost bits that quantify over all 20 branch tags. | LG1, LG2, LC1, LC2, LB0, LT1, LS1, LW1 |
+| [TheoremV](https://arxiv.org/abs/2611.36857), Cao et al., 2026 (v3) | Executable intermediate models between RTL and reference, filtered by differential runs, then proved in Lean. On RIDECORE (dual-issue, out-of-order) it found ten bugs and proved the repaired core for all 31 implemented RV32I instructions. The theorem combines a committed-trace prefix (PCs, non-x0 writes, word stores) with a bound: n valid instructions commit within 4,751n cycles. | The precondition excludes exceptions, unaligned accesses and branches, and self-modifying code. Byte and halfword accesses, FENCE and system instructions are not implemented. The proof also relies on native LRAT checking. The PicoRV32 proof assumes FENCE has rd = 0. Synchronous single-clock RTL only. For the falling-edge branch predictor of RIDECORE, the compiler steps the rising and the falling edge of the one clock in sequence. No multiple or gated clocks, no tri-state and no x or z values. Its RTL to Lean compiler is Yosys-based, not a Spinal emitter. | LI1, LI2, LW1, LP2 |
+| [Lee and Kang](https://arxiv.org/abs/2607.18727), 2026 | Out-of-order multiprocessor proved against an in-order weak-memory ISA in Rocq. The proof splits into a core refinement to an in-order one-instruction core and a system refinement to the ISA. | Trace inclusion gives safety only. Eventual retirement is out of scope. No instruction fences and no mixed-size accesses. Caches are outside the scope, because memory is abstract. Register renaming, scoreboarding and superscalar execution are omitted. | LM1, LI1, LW1 |
+| [CHERIoT-Ibex](https://arxiv.org/abs/2502.04738), Ploix et al., 2025 | The memory interaction stream equals the Sail stream from the same initial state. A pipeline follower aligns the core with Sail. Liveness holds under bounded memory response and bounded interrupt arrival. Invariants come from counterexamples to k-induction. | In-order three-stage core. Invariants were found by hand and are specific to the microarchitecture. The liveness bounds are environment assumptions. | LT1, LW1, LP1 |
+| [ISA-Formal](https://alastairreid.github.io/papers/CAV_16/), Reid et al., CAV 2016 | Per-instruction end-to-end checks against a mechanically translated architecture specification. Applied to eight Arm processors, including out-of-order ones. | The paper presents a bug-finding method. It does not claim complete correctness or progress. | LT1 |
+| [Andes, DVCon Taiwan 2024](https://dvcontaiwan.org/wp-content/uploads/2024/09/DVCon-Taiwan-2024_1.8_Andes_Adopts-ISA-Formal-On-High-End-Out-Of-Order-Execute-RISC-V-Cores.pdf) | Slides apply ISA-Formal to an out-of-order RISC-V core. The pipeline follower holds a formal reorder buffer that records rename, completion, trap and commit for each instruction. Sail supplies a golden instruction model through a translation to Verilog. | Slides only. No completeness, progress or run time claim was found. | LT1 |
+| [Lahiri and Bryant](https://www.cs.cmu.edu/~bryant/pubdir/cav03a.pdf), CAV 2003 | Deductive verification of out-of-order models with superscalar issue, branch prediction, exceptions and load-store buffering in a decidable logic (CLU), with the UCLID verifier. Unbounded resources such as an arbitrarily large reorder buffer. | Abstract models, not RTL. Invariants and refinement maps are supplied by the user. | LT1, LT2 |
+| [Manolios and Srinivasan](https://www.khoury.northeastern.edu/home/pete/research/todaes-safety-liveness-refinement.html), TODAES 2008 | WEB refinement shows that a pipelined machine model has the same safety and liveness properties as its ISA model. The obligations reduce to CLU and UCLID checks them. Liveness added about 17 percent to the cost of safety. | Pipelined machine models, not RTL. The user selects the refinement map (commitment or flushing). | LW1, LW2 |
+| [PDR](https://www.cs.utexas.edu/~hunt/FMCAD/FMCAD11/papers/7.pdf), Een, Mishchenko and Brayton, FMCAD 2011 | Property directed reachability (IC3) produces inductive invariants as clause sets. | The solver is not a checker. Its verdict needs a certificate or a separate proof. | LP1 |
+| [Certifaiger](https://fmv.jku.at/papers/YuBiereHeljanko-CAV21.pdf), Yu, Biere and Heljanko, CAV 2021 ([tool](https://github.com/Froleyks/certifaiger)) | k-witness circuits certify k-induction model checking results. An independent checker reduces each certificate to SAT checks and one simple QBF check. | The certificate checker, the SAT and QBF solvers and the AIGER translation stay trusted. | LP2 |
+| [mcy](https://github.com/YosysHQ/mcy) | Mutation cover with Yosys. It changes single signals in a post-synthesis netlist. Formal checks keep only mutations that can change the design output. Each kept mutation runs against a self-checking test bench, which must detect it and fail. | It measures test bench coverage, not proof faults. Mutations are on the netlist, not on Lean terms. | LF1 |
+
+## Deferred topics
+
+These need a trigger before any row is filed. The cards name the trigger.
+
+- LS2: a stage-by-stage proof graph on a public BOOM target. File it when LS1 finds a target subsystem that the emitter accepts and LG2 closes.
+- LM2: multi-hart memory ordering. File it when a multi-hart fixture with explicit memory-event observations exists and a weak-memory reference is pinned.
+- A certificate import check. File it only if LP2 selects the certificate route and a maintainer reviews the new trust profile.
