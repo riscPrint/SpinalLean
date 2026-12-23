@@ -269,3 +269,59 @@ with the local `spinallean` branch at `349a71134` (tree `5af345d03`).
 
 The probes do not change the limits above. The audit still cannot verify
 the origin of the JSON, and the `netlist.py` pin decision is still open.
+
+## Integration
+
+The reviewed commit `c53e161db` (base `c4689bdb9`) was merged with `--no-ff`
+as `daed80f167024336ad341c1e4ac9c38733d94710` on `d9b4daef1`. The diff from
+`d9b4daef1` to the merge is byte-identical to the reviewed diff from
+`c4689bdb9` to `c53e161db`. Between the review tree (`349a71134`) and
+`d9b4daef1`, no file changed under `rtl/`, `checker/`, `rocket/`,
+`integration/`, `proposals/sub-v2/`, the backend main sources and build,
+`scripts/` or root `core/`. Before the merge, a fetch showed that
+`origin/spinallean` was `d9b4daef1` and contained `8f95b549c`, so the merge is
+a fast-forward of `origin`. SL-A4 is an audit ID: no planner task closes, and
+`completed.json` does not change.
+
+An independent review accepted `5e34076c1`. Before the merge, the integrator
+compared the final wording of `e43994519` and `c53e161db` with the review
+evidence, that is the probe script, its log and the replay script. The
+[reviewer probes](#reviewer-probes) section agrees with them. Only the three
+accepted designs went through `cli.lower` and `cli.check`. The seven edit
+cases called `read_netlist` and `lean.audit` directly. The duplicate key case
+called only the audit. The README text that `cli.check` does not compare
+`netlist.json` with the manifest digest agrees with `cli.py`. The
+same-bytes claim assumes that no other process writes to the output
+directory.
+
+The integrator ran the replay script of the review, with only the base, the
+tree and the directories changed, on a `git archive` of the merge (tree
+`88137592`), in one `scripts/with-lock.sh boom` job with
+`spinal-boom/env.sh`:
+
+| Step | Result |
+|---|---|
+| Frontend pins | The nine Python digests in `RtlView.frontendPins` match. The merge does not change the frontend Python, `Semantics.lean`, `Attr.lean`, `Lemmas.lean`, the checker sources, `rocket/` or `integration/` |
+| Red: new tests against the `Audit.lean` of `65193bc12` | 5 failed, 7 passed, as in the review |
+| Red: new tests against the `Audit.lean` of `c4689bdb9` | 8 failed, 4 passed, as in the review |
+| Green: the same tests | 12 passed |
+| RTL suite | 114 passed |
+| Reviewer probes on the merge | 11 passed. The output is the same as the review log, apart from the time |
+| Rocket replay, both pinned RTL files | 2 passed. `correct` and `mutant`: 328 cells, 14,816 vectors each |
+| Checker build and tests | 58 tests OK |
+| Rocket emit from the pinned `spinal-boom` `24c1ddd6` | `RocketALU.lean` has the pinned `modelSha` `1799df1a…` |
+| S1b: `rtl.py` and its 12 tests | Same output as the S1b merge and the review. The map digest tests pass |
+| S1f: `faults.py` and its 9 tests | Same output as the S1b merge and the review |
+| SUB-v2 examples | Same output as the S1b merge and the review |
+| Records | `correspondence.json`, the lost-borrow record and RTL, and the Rocket evidence files in the replay tree are byte-identical to the merge. `correspondence.json` is also byte-identical to `d9b4daef1` |
+
+Smoke on Python 3.15.2 and 3.11.18, the planner check (190 tasks, 73 closed)
+and `git diff --check` passed on the merge. Logs are in the workspace
+directory `.spinallean-paused-20261216/evidence/sla4-merged/`. They are not in
+this fork.
+
+This merge changes what the checker accepts, as stated above, but it changes
+no pin, no trust table entry and no evidence. The `netlist.py` pin decision
+stays open. The future S1p obligation stays open: bind the audit identity of
+both the checker and the RTL CLI, and refuse a mismatch. The current pins do
+not cover `Audit.lean`, so until S1p this replay is a process check.
