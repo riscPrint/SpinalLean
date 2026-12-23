@@ -1,0 +1,312 @@
+# P5tDecode: `encdec_backwards` on every P0 word on both Lean versions
+
+Base `c4689bdb94d8bced4f44c31e8754bc49ac9adf7a`. The change adds
+[the Decode case](../../../profiles/add/transportCases/Decode/) and this
+result directory. The [P5t ledger](../P5t/review.md) records
+`LeanRV64D.Functions.encdec_backwards` as `OPEN NO_PROOF`. This task does not
+change the ledger, the [result table](../../../profiles/add/transport/results.tsv)
+or the [work table](../../../profiles/add/transport/work.tsv). An integrator
+can change the ledger after review.
+
+**Result.** On every P0 word, the Lean 4.29.0 term of `encdec_backwards`
+equals the Lean 4.36.0 term. The equality keeps every field and the four NTL
+hints. It is local: the rebuilt base term uses the target constants for every
+other name. The unrestricted comparison, for every 32-bit word, stays OPEN.
+Full transport stays OPEN.
+
+## Goal and fault
+
+The goal from `show P5tDecode`: relate both `encdec_backwards` functions on
+every P0 word. Preserve every field and all hint cases. Report the
+unrestricted comparison separately. The fault: ignore a changed operand index
+in a decoder branch.
+
+A P0 word is a 32-bit word `w` with `w &&& 0xfe00707f = 0x33`, as in the
+[P0 slice](../../../profiles/add/README.md). Its fields are `d = w[11:7]`,
+`i = w[19:15]` and `j = w[24:20]`. The reviewed P5b function
+`encode 0 d i j` builds the word from the fields, and P5b `reconstruct` shows
+that every P0 word has this form.
+
+## The pinned source
+
+Both versions compile the same generated `encdec_backwards`, from
+`LeanRV64D/InstsEnd.lean` of the pinned model. It is one non-recursive chain
+of branches, about 64,000 source lines. Each branch is `cond >>= k`. A branch
+that does not match gives `pure none`, and `k none` continues with the next
+branch. For a P0 word the chain passes Zicbop, the NTL hints, PAUSE, LPAD,
+U-type, JAL, JALR, branch, immediate and three shift-immediate branches, and
+it takes the RTYPE ADD branch. The NTL branch comes before ADD. So
+`add x0, x0, xN` for N from 2 to 5 decodes as an NTL hint.
+
+The two compiled terms differ in their form, not in the generated source.
+
+* Lean 4.36.0 makes the continuation `k` a join point (a `let` of a local
+  function) and moves `k` into both arms of the condition. Lean 4.29.0 binds
+  `k` after the `if`.
+* From the PAUSE branch on, Lean 4.36.0 reads the PAUSE enable before the join
+  point of the LPAD and U-type conditions.
+* The four proof helpers `encdec_backwards._proof_1` to `_proof_4` have
+  reversed numbers. P5t found the same pairs (1 and 4, 2 and 3).
+
+Of the declarations named `encdec_backwards` or `encdec_backwards.*`, the P5a
+dumps differ only in `encdec_backwards` and the four helpers. The 112
+matchers `encdec_backwards.match_*` in the dumps have identical dumps on both
+sides.
+
+## What the kernel checked
+
+### Both Lean versions, each with its own compiled constants
+
+[DecodeNative.lean](../../../profiles/add/transportCases/Decode/DecodeNative.lean)
+runs unchanged in the P5a base project (Lean 4.29.0) and the P5a target
+project (Lean 4.36.0). It imports the reviewed
+[P5b lemmas](../../../profiles/add/decode/P5b.lean), which the runner compiles
+for each version in its temporary directory. Each run proves these
+statements about the constants that its Lean version compiled.
+
+```lean
+def decodeTerm (d i j : BitVec 5) : SailM instruction :=
+  if d = 0 ∧ i = 0 ∧ j = 2 then pure (.NTL .NTL_P1)
+  else if d = 0 ∧ i = 0 ∧ j = 3 then pure (.NTL .NTL_PALL)
+  else if d = 0 ∧ i = 0 ∧ j = 4 then pure (.NTL .NTL_S1)
+  else if d = 0 ∧ i = 0 ∧ j = 5 then pure (.NTL .NTL_ALL)
+  else currentlyEnabled .Ext_Zicfilp >>= fun _ =>
+    pure (.RTYPE (.Regidx j, .Regidx i, .Regidx d, .ADD))
+```
+
+| Theorem | Statement |
+|---|---|
+| `decode_term` | For all `d`, `i` and `j`: `encdec_backwards (encode 0 d i j) = decodeTerm d i j`. This is an equality of free-monad terms with no state premise. |
+| `decode_word_term` | For every `w` with `w &&& 0xfe00707f = 0x33`: `encdec_backwards w = decodeTerm w[11:7] w[19:15] w[24:20]`. |
+| `decodeTerm_run` | With the P5b premises (privilege Machine, `mseccfg` present), the interpreter gives `.ok (addResult d i j) s`. `addResult` is the P5b result. |
+| `decode_word_run` | The same interpreter result for `encdec_backwards w` on every P0 word. |
+
+`decodeTerm` keeps each field: `rd`, `rs1` and `rs2` of the ADD are the
+indices `d`, `i` and `j` of the word, and each hint field triple gives its own
+NTL hint. It also keeps the effect of the decoder: outside the hints, the LPAD
+condition reads the Zicfilp enable (the privilege and `mseccfg`) and ignores
+the value. The hints read no register.
+
+The proof is one tactic, `decode_walk`. It steps through the chain. Each step
+applies a lemma (`miss`, `hit`, `read`, `iteFalse`, `pauseStep`, or the
+Lean 4.36.0 forms `missIf` and `hitIf`) and proves the branch condition with
+the P5b `fields` lemmas. A step fails unless the condition has the expected
+value. The whole file takes less than 10 seconds on each version.
+
+### The Lean 4.29.0 term against the Lean 4.36.0 term
+
+[Decode.lean](../../../profiles/add/transportCases/Decode/Decode.lean) runs in
+the target project. It does these steps.
+
+1. It pairs each base proof helper with the one target helper whose statement
+   equals the rebuilt base statement. The result is 1 and 4, 2 and 3. Without
+   these pairs, the kernel rejects the rebuilt base term: it expects a function
+   at `encdec_backwards._proof_1`.
+2. It checks that the target dump of `encdec_backwards` equals the target
+   environment constant under the dump rules. It rebuilds the base term from
+   the base dump with the unpatched reader in `compat/lean/Transport.lean` and
+   the helper pairs. The base header and type equal the target header and
+   type. The values differ.
+3. It proves `base_decode_term` for the rebuilt base term with the same
+   `decode_walk`. So `transport_word`: for every P0 word `w`,
+   `Base.encdec_backwards w = encdec_backwards w`. The base term also
+   satisfies `decode_word_run`.
+4. It follows the base dump from `encdec_backwards`. It does not follow proof
+   terms.
+
+| Closure | Count |
+|---|---|
+| Model declarations in the base dump | 2330 |
+| Identical model dumps | 2223 |
+| Renamed proof helpers, paired by statement | 4 |
+| Changed model dependencies, equal by `rfl` in the target kernel | 99 |
+| Changed model dependencies, OPEN here | `architecture`, `check_stateen_bit._mutual`, `read_senvcfg` |
+| Target-only model dependencies | `Sail.ArchSem.FreeM.bind._f`, `Sail.ArchSem.PreSail.instMonadExceptOfErrorPreSailM.tryCatch._f` |
+| Toolchain, base side | 58 of 548 entries differ or are absent in the target dump |
+| Toolchain, target side | 184 of 708 entries differ or are absent in the base dump |
+
+The three OPEN dependencies are the subjects of the separate P5tConfig
+(`architecture`, `read_senvcfg`) and P5tEnable (`check_stateen_bit._mutual`)
+results. This task does not import those proofs.
+
+### The unrestricted comparison
+
+This is a separate result. It is not part of the P0 claim.
+
+| Check | Outcome |
+|---|---|
+| Bare reflexivity proof with the P5t kernel budget | Declaration type mismatch, as in P5t |
+| First difference of the two terms | 1 place: a `bind` against a `let` (the first join point) |
+| After every `let` is inlined and 392 binds of an `if` are moved into its arms | 2 places: a matcher application of `encdec_backwards.match_223` against a lambda, and the `BEq` instance of one `BitVec` comparison (`instBEqOfDecidableEq` against `Std.PreorderPackage.toBEq`) |
+| Proof for every 32-bit word | None. OPEN |
+
+The second row and the third row are a diagnostic. They count places by
+structural hash and do not prove anything. They show that the differences
+are of the kinds above. The `BEq` instance comes from the Lean 4.36.0 library.
+No theorem here says that the two instances agree, and no theorem says that
+the unrestricted terms are equal.
+
+A note for later work, not evidence: in scratch trials outside the runner,
+`rfl` showed the two `BEq` instances equal. A `simp` step with a
+bind-of-`if` lemma, applied once at each place, left only the two places
+above, but the kernel rejected the final reflexivity step. So the matcher
+place is the open question. These trials are not in the runner and are not
+part of this result.
+
+### Faults
+
+The listed fault changes an operand index in a decoder branch.
+`swapAddSources` changes the actual compiled term. It finds the one
+`RTYPE (rs2, rs1, rd, ADD)` in the term and exchanges the two source fields.
+The runner requires exactly one site. The same change is made to each native
+term (`Fault.swapped`) and to the rebuilt base term (`Base.swapped`). ADD is
+commutative. So the faulty instruction reads the same two registers and gives
+the same sum. A comparison of results alone can miss this fault. The term
+relation does not.
+
+| Check | Statement | Versions |
+|---|---|---|
+| `fault_term`, `base_fault_term` | The faulty term gives `swappedTerm`, with `RTYPE (i, j, d, ADD)` outside the hints. | Both native terms, base term |
+| `fault_rejected`, `base_fault_rejected` | For every P0 word outside the hints with `i ≠ j`, the faulty term differs from the target `encdec_backwards`. The interpreter shows the exchanged fields. | Both, base |
+| `fault_rejected_add`, `base_fault_rejected_add` | The same for `add x1, x2, x3`. | Both, base |
+| `fault_control`, `base_fault_control` | On the hint words and on every word with `i = j`, the faulty term equals the model. So the rejection comes only from the exchanged sources. | Both, base |
+
+The runner also mutates the statement. It changes one line of `decodeTerm` in
+a copy of `DecodeNative.lean`. On each version, the first error must be inside
+`decode_term`, the theorem about the actual compiled decoder, and the error
+must not be a resource limit.
+
+| Mutant of `decodeTerm` | Rejection |
+|---|---|
+| Exchanged `rs1` and `rs2` in the ADD | `decode_walk` fails at the ADD branch |
+| `rd` in place of `rs1` | `decode_walk` fails at the ADD branch |
+| `NTL.PALL` for the field triple of `NTL.P1` | `decode_walk` fails at the NTL branch |
+| No Zicfilp read before the ADD | `decode_walk` fails at the LPAD branch |
+
+The runner rejects a report without each `REJECTED` line, and a rebuild that
+takes the target dump as the base.
+
+### Axioms and support
+
+The model constant `encdec_backwards` depends on the external operation
+`sys_enable_experimental_extensions` through `hartSupports`. P5a records the
+same axiom for `ext_decode`. Every theorem here mentions `encdec_backwards`,
+so `#print axioms` lists `propext`, `Classical.choice`, `Quot.sound` and
+`sys_enable_experimental_extensions`. The audit rejects any other axiom,
+including `sorryAx`. For each theorem it also lists the axioms that the proof
+adds to those of the constants in its statement. That list is empty for every
+theorem. The changed model dependencies that close by `rfl` use no axiom other
+than these. Each report lists the support declarations from `SpinalLean.Riscv`
+that a proof uses: `freeM_bind_assoc` and the `LawfulMonad` instance for
+`FreeM`, and for the interpreter statements `State`, `run`, `run_bind`,
+`run_bind_ok` and `liftM_bind`. The
+[support library](../../../riscv/SpinalLeanRiscv/Execution.lean) proves them.
+P5a builds it with the reviewed support patch on both versions.
+
+`#print axioms` in Decode.lean gives:
+
+```text
+'SpinalLean.Add.Decode.transport_word' depends on axioms: [propext,
+ sys_enable_experimental_extensions,
+ Classical.choice,
+ Quot.sound]
+'SpinalLean.Add.Decode.base_fault_rejected' depends on axioms: [propext,
+ sys_enable_experimental_extensions,
+ Classical.choice,
+ Quot.sound]
+```
+
+## Reproduction
+
+Use Bash at the fork root with the [P5a prerequisites](../P5a/review.md#reproduce)
+and Python 3.11 or later. There is no random seed.
+
+```sh
+set -e
+base=c4689bdb94d8bced4f44c31e8754bc49ac9adf7a
+d=SpinalLean/profiles/add
+python3 -B scripts/spinallean_tasks.py show P5tDecode
+scripts/with-lock.sh boom "$d/import/run.sh"
+scripts/with-lock.sh boom "$d/transportCases/Decode/check.sh"
+python3 -B scripts/spinallean-smoke.py
+python3 -B scripts/spinallean_tasks.py scope P5tDecode --base "$base"
+git diff --check "$base"
+```
+
+The [runner](../../../profiles/add/transportCases/Decode/check.sh) runs the P5a
+import check and hashes both model dumps again. It compiles P5b for each
+version, runs `DecodeNative.lean` with Lean 4.29.0, compiles it with
+Lean 4.36.0 and runs `Decode.lean`. Each of the three reports must equal its
+expected file line by line:
+[expected-base.txt](../../../profiles/add/transportCases/Decode/expected-base.txt),
+[expected-target.txt](../../../profiles/add/transportCases/Decode/expected-target.txt)
+and [expected.txt](../../../profiles/add/transportCases/Decode/expected.txt).
+The two native reports must agree on every line except the `AXIOMS` lines. In
+this run they agree on every line. The runner writes only to a temporary
+directory, which it removes on exit. It does not change the P5a projects. The
+private `SpinalLean/profiles/add/import/.build` holds the P5a projects. Remove
+it after all dependent jobs stop.
+
+The runner ends with:
+
+```text
+REJECTED target mutant without the Zicfilp read: decode_term fails at line 151
+PASS P5tDecode local transport of encdec_backwards on every P0 word, controls rejected
+OPEN P5tDecode unrestricted transport of encdec_backwards and full transport: see the UNRESTRICTED lines and the toolchain constants
+```
+
+## Local evidence
+
+These facts come from one local run on 2026-12-23. They are not portable
+evidence.
+
+- Platform: macOS on arm64 (`Darwin arm64`).
+- Base Lean 4.29.0, commit `98dc76e3c0a9b856c9b98726b713fb04fab16740`.
+  Target Lean 4.36.0, commit `611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9`.
+- SHA-256 of the P5a dumps that the runner read. The runner checks the
+  `model.txt` values against the P5a summary.
+
+  | Dump | SHA-256 |
+  |------|---------|
+  | base `model.txt` | `2e6a2bf46631e52718703354416c353342ae20736386ca9539904353a0926864` |
+  | base `core.txt` | `a0b1a179411b7c5a8fb0835bfe11c382162d3f1e98a4b55faa858049bbb4c9b5` |
+  | target `model.txt` | `11f2577c5e2c761851d4663f40251e9b3627114ff0d7e6c213e78a8a205f685e` |
+  | target `core.txt` | `bedaacc29776d7a237a3e4ef0e30009bfd709826178ff915f27f3c9f08a0cf84` |
+
+- `import/run.sh` took 24 min 1 s (real) under the `boom` lock and exited 0.
+- The final locked `transportCases/Decode/check.sh` took 1 min 34 s (real)
+  after about 1 h 50 min in the lock queue, and exited 0.
+- The first locked run failed in the target-dump-as-base control. The
+  plain-name kernel trial ran before the value check and threw first. The
+  shell also had no `die`, because the runner did not source
+  `compat/checks.sh`. The fix moved the plain-name trial after the value check
+  and sourced `compat/checks.sh`. The report lines did not change. Only their
+  order changed, so `expected.txt` was written again. A second locked run
+  stopped in the queue at a 2 h harness limit and did not run.
+- Each mutant fails inside `decode_term` on both versions. The runner rejects
+  a mutant failure that reports heartbeats, maximum recursion depth, a
+  deterministic timeout or a stack overflow.
+- The P5a projects in `SpinalLean/profiles/add/import/.build` used 7.1 GB.
+  They were removed after the runs.
+
+## Limits
+
+- The transport is local. Model names in the rebuilt base term refer to the
+  target constants, and the target kernel and library check the proofs. The
+  three OPEN model dependencies and the changed toolchain declarations are not
+  compared here, so full transport stays OPEN.
+- The relation covers P0 words only. The unrestricted comparison is OPEN. Its
+  diagnostic counts places by structural hash and proves nothing.
+- `DecodeNative.lean` gives the same statement text on both versions. Each
+  version elaborates it with its own library. No theorem connects the two
+  elaborated statements. The transport theorem connects the terms only in the
+  target kernel.
+- `decodeTerm` keeps the Zicfilp read as the term
+  `currentlyEnabled .Ext_Zicfilp`. The interpreter statements need the P5b
+  premises. A missing privilege or `mseccfg` register is not described here.
+- The fault is one mutation, at the ADD branch. Other branches are not
+  mutated. The statement mutants change `decodeTerm`, not the model.
+- P5b `encode`, `fields`, `reconstruct`, `reg` and `addResult` are reused
+  unchanged. This task does not review them again.
+- The result covers only `encdec_backwards`. The other P5t entries stay open.
+  This result does not expand the processor claim and approves no export.
