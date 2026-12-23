@@ -6,7 +6,7 @@ task graph, and this record does not change the graph, the tracker or
 
 The change edits [Audit.lean](../../../rtl/SpinalLeanRtl/Audit.lean),
 [test_rejections.py](../../../rtl/tests/test_rejections.py), the
-[RTL README](../../../rtl/README.md) and adds
+[RTL README](../../../rtl/README.md), the [checker README](../../../checker/README.md) and adds
 [AuditPolicy.lean](../../../rtl/tests/lean/AuditPolicy.lean) and this record.
 It does not change `netlist.py` or any other file under
 `rtl/spinallean_rtl/`, so the checker pins in `RtlView.frontendPins` and the
@@ -32,7 +32,9 @@ attributes, parameter defaults, duplicate JSON keys and zero widths.
 | Port with `"signed": 0` | Accepts | Accepts | Accepts | Same |
 | Cell attribute other than `src`, `full_case` | Rejects, `cell.attribute` | Accepts | Rejects, `the cell has attribute K` | Gap in the audit. Fixed |
 | Net attribute other than `src`, `single_bit_vector`, `hdlname`, `unused_bits` | Rejects, `net.attribute` | Accepts | Rejects, `the net has attribute K` | Gap in the audit. Fixed |
-| Module attribute other than `top`, `src` | Accepts | Accepts | Rejects, `module has attribute K` | Gap in both readers. Audit fixed. `netlist.py` needs a pin decision |
+| Module attribute other than `top`, `src`, `dynports` | Accepts | Accepts | Rejects, `module has attribute K` | Gap in both readers. Audit fixed. `netlist.py` needs a pin decision |
+| Module attribute `dynports` with the value 1 (Yosys adds it, see below) | Accepts | Accepts | Accepts | Same. The first version of this change rejected it; corrected after review |
+| Module attribute `dynports` with another value | Accepts | Accepts | Rejects, `module attribute dynports is V` | Yosys writes only 1. Audit stricter |
 | Non-empty `parameter_default_values` | Accepts | Accepts | Rejects, `module has parameters` | Gap in both readers. Audit fixed. `netlist.py` needs a pin decision |
 | Empty `parameter_default_values` | Accepts | Accepts | Accepts | Same |
 | Duplicate key in any object, also spelled with an escape | Rejects, `json.duplicate` | Rejects in `Lean.Json.parse` | Same | No gap. Regression tests added |
@@ -40,7 +42,9 @@ attributes, parameter defaults, duplicate JSON keys and zero widths.
 | Port, operand or result width above 128 | Rejects, `width.range` | Accepts | Rejects | Gap in the audit. Fixed with the same range |
 | `$pmux` with no select | Rejects, `cell.width` | Accepts | Rejects, `port S has width 0` | Gap in the audit. Fixed |
 
-Yosys writes the module attributes `top` and `src` and never writes
+Yosys writes the module attributes `top` and `src`, and `dynports` when a
+`localparam` gives the range of a port, a wire or a reg (see
+[the correction](#correction-after-review-dynports)). It never writes
 `"signed": 0`. For a top module with `parameter K`, Yosys writes
 `parameter_default_values`. The source scan rejects `parameter`
 (`source.keyword`) and `(*` (`source.attribute`), so today no real input
@@ -57,7 +61,7 @@ Python truth and accepts it. Yosys writes neither form.
 To close the two gaps in `netlist.py`, add these checks to `read_netlist`:
 
 - reject a non-empty `parameter_default_values` (for example, code `module.parameters`)
-- reject a module attribute other than `top` and `src` (for example, code `module.attribute`)
+- reject a module attribute other than `top`, `src` and `dynports` with the value 1 (for example, code `module.attribute`)
 
 This changes the bytes of `netlist.py`. Then the digest in
 `checker/SpinalLeanChecker/RtlView.lean` (`frontendPins`) and
@@ -67,10 +71,19 @@ maintainer pin decision, so this change does not do it. The source scan and
 the audit already reject both inputs, so the risk is limited to a future
 caller that skips the source scan.
 
+`read_netlist` alone is therefore not an acceptance check. A Python caller
+that calls it directly accepts a netlist with any module attributes and with
+parameter defaults. Make no trusted claim from it without the source scan
+before Yosys and the audit after it, as `cli.check` runs them.
+
 The checker calls `Json.parse text >>= Audit.check nl`
 ([Check.lean](../../../checker/SpinalLeanChecker/Check.lean)), so it gets the
-duplicate-key rejection and the new rules after a rebuild. Its source does
-not change.
+duplicate-key rejection and the new rules after a rebuild. Its source, its
+`frontendPins` and its semantics hash do not change, because none of them
+covers `Audit.lean`. The frontend that the checker runs in `../rtl` also runs
+the new audit. So this change changes what the checker accepts. The
+[checker README](../../../checker/README.md#limits) now says that a change to
+`Audit.lean` is a checker change.
 
 ## Trusted preprocessing
 
@@ -128,6 +141,13 @@ New tests in `tests/test_rejections.py`:
 - `test_audit_rejects_duplicate_keys`: a duplicate module key and a duplicate cell parameter, written as text. Both readers must reject.
 - `test_audit_policy_on_hand_written_netlists`: compiles `AuditPolicy.lean`. Its `#guard` lines are the cases.
 
+Added after review (see [the correction](#correction-after-review-dynports)):
+
+- `test_audit_applies_reader_policy[dynports value]`: `dynports` with a value other than 1 on the real MiniAlu netlist. `netlist.py` accepts it. The audit rejects it.
+- `test_audit_accepts_yosys_dynports` (3 cases): a `localparam` gives the range of the ports (non-ANSI), of an internal wire (non-ANSI) and of an internal wire (ANSI). Yosys adds `dynports` with the value 1. `check` proves and audits each design, and Verilator gives the same results.
+- `test_source_scan_rejects_a_written_dynports`: `(* dynports = 1 *)` in the source is rejected with `source.attribute`.
+- Four new `#guard` lines in `AuditPolicy.lean` for `dynports`: the value 1 as Yosys writes it is accepted. The values `...10`, `"1"` and the number 1 are rejected.
+
 ## Commands
 
 From the fork root:
@@ -144,7 +164,9 @@ git diff --check c4689bdb9
 
 ## Results
 
-All runs used the tree of this change.
+These results are for the first version of this change, commit `65193bc12`.
+[The correction](#correction-after-review-dynports) has the results for the
+corrected tree.
 
 | Command | Result |
 |---|---|
@@ -167,3 +189,52 @@ passes on the new library.
 - Neither reader checks unknown keys inside a port, cell or net object, such as `hide_name` and `port_directions`. This task did not change that.
 - Duplicate-key rejection in the audit depends on `Lean.Json.parse` in the pinned toolchain. A caller that builds `Json` another way does not get it.
 - The test design for widths is hand-written. Yosys does not produce those widths from the accepted source subset.
+
+## Correction after review: `dynports`
+
+The review of `65193bc12` found an over-refusal. The first version accepted
+only `top` and `src` as module attributes. Yosys adds a third, `dynports`,
+when a `localparam` gives the range of a port, a wire or a reg. The source
+scan accepts `localparam`, so `cli.check` refused designs in the accepted
+subset with `audit failed: module has attribute dynports`. Before this
+change, the audit accepted any module attribute, so these designs were
+accepted on the base.
+
+Yosys 0.64+174 with the frontend script, module attributes of small `T`
+designs:
+
+| Design | `dynports` |
+|---|---|
+| Non-ANSI, `localparam` gives the port ranges | 1 |
+| Non-ANSI, `localparam` gives an internal wire range, before or after the port declarations | 1 |
+| Non-ANSI, `localparam` gives an internal reg range | 1 |
+| ANSI, `localparam` gives an internal wire range | 1 |
+| `localparam` not used, or used only in an expression (ANSI and non-ANSI) | absent |
+| Literal ranges only | absent |
+
+The fix is in `Audit.lean` only. `moduleAttributes` is now `top`, `src`
+and `dynports`. `checkModuleAttributes` accepts `dynports` only with the
+value that `write_json` writes for 1, the string
+`00000000000000000000000000000001`. The source scan rejects `parameter`,
+`defparam` and `#`, so nothing overrides a `localparam`, and the netlist is
+the same as with a literal range. These negatives are unchanged: an unknown
+module attribute (`blackbox`), a non-empty `parameter_default_values` and
+an attribute written in the source. `netlist.py`, the frontend Python, the
+semantics, the pins and the trust table do not change.
+
+### Reproduction and results
+
+The red run copied `SpinalLean/rtl` from the working tree to a scratch
+directory and replaced `Audit.lean` with the one at `65193bc12`. Then it
+ran the `dynports`, reader policy and hand-written tests. All other runs
+used the corrected tree. The heavy runs ran in one job under
+`with-lock.sh boom` from `risc-v-workstation`.
+
+| Command | Result |
+|---|---|
+| Red: new tests against the `Audit.lean` of `65193bc12` | 5 failed, 7 passed. The three `test_audit_accepts_yosys_dynports` cases fail in `check` with `audit failed: module has attribute dynports`. `AuditPolicy.lean` fails on the four `dynports` guards. The `dynports value` case gets `module has attribute dynports`. The `blackbox` and parameter cases pass |
+| RTL suite | 114 passed in 138 s (109 earlier and 5 new) |
+| Rocket replay, both pinned RTL files | 2 passed in 54 s. `correct` and `mutant`: 328 cells, 14,816 vectors each |
+| Checker build and tests | Build completed (27 jobs). 58 tests OK in 240 s |
+| Smoke | 11 tests OK. Repository checks passed |
+| `git diff --check` | No output |

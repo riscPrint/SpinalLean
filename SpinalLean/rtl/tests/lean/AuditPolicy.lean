@@ -114,6 +114,13 @@ def wide : Netlist :=
 #guard (audit notNl ((notJson).replace "\"direction\": \"input\"" "\"direction\": \"input\", \"signed\": 0")).isOk
 #guard rejects notNl ((notJson).replace "\"src\": \"rtl.v" "\"keep\": \"1\", \"src\": \"rtl.v") "cell c: the cell has attribute keep"
 #guard rejects notNl ((notJson).replace "\"top\":" "\"blackbox\": \"1\", \"top\":") "module has attribute blackbox"
+-- Yosys adds `dynports` when a `localparam` gives a range. Only its value 1, as `write_json` writes
+-- it, is accepted.
+def withDynports (v : String) : String := (notJson).replace "\"top\":" s!"\"dynports\": {v}, \"top\":"
+#guard (audit notNl (withDynports "\"00000000000000000000000000000001\"")).isOk
+#guard rejects notNl (withDynports "\"00000000000000000000000000000010\"") "module attribute dynports is"
+#guard rejects notNl (withDynports "\"1\"") "module attribute dynports is"
+#guard rejects notNl (withDynports "1") "module attribute dynports is 1"
 #guard rejects notNl ((notJson).replace "\"netnames\": {}"
   "\"netnames\": {\"a\": {\"hide_name\": 0, \"bits\": [2], \"attributes\": {\"init\": \"0\"}}}")
   "net a: the net has attribute init"

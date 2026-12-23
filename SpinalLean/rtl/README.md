@@ -44,7 +44,7 @@ The binding file gives each module port a contract name and width. List every ou
    ```
 
    `netlist.Runs ins outs` means that some valuation satisfies every cell equation and shows these port values. So the function `out` is the only behaviour that the netlist permits, for every input. Here, "correspondence" is between the netlist and its functions. It is not the contract's `rtl-correspondence` obligation.
-5. A second reader in Lean (`Audit.lean`) compares the Lean netlist with `netlist.json` bit by bit. It shares no code with the Python reader. It also applies the reader rules that the Lean netlist cannot show: unsigned ports, widths from 1 to 128, no module parameters and only the attributes that Yosys adds itself.
+5. A second reader in Lean (`Audit.lean`) compares the Lean netlist with `netlist.json` bit by bit. It shares no code with the Python reader. It also applies the reader rules that the Lean netlist cannot show: unsigned ports, widths from 1 to 128, no module parameters and only the attributes that Yosys adds itself. For a module, these are `top`, `src` and `dynports` with the value 1. Yosys adds `dynports` when a `localparam` gives the range of a port, a wire or a reg, with ANSI or non-ANSI ports. The netlist is then the same as with a literal range.
 
 6. A separate Lean type check reconstructs the expected correspondence theorem from the approved binding and Yosys output order. This catches an emitter that proves a different statement or swaps the observed port with an auxiliary signal.
 
@@ -78,7 +78,8 @@ A wrong result is possible only if one of these parts is wrong:
 
 Trusted preprocessing. These steps run before the two readers compare anything:
 
-- The source scan is the only check that rejects `parameter` and user attributes before Yosys runs. `netlist.py` does not reject a non-empty `parameter_default_values` or an unknown module attribute. The audit rejects both.
+- The source scan is the only check that rejects `parameter` and user attributes before Yosys runs. `netlist.py` does not reject a non-empty `parameter_default_values` or an unknown module attribute. The audit rejects both. It accepts the module attribute `dynports` only with the value 1.
+- `read_netlist` alone is not an acceptance check. Called directly from Python, it accepts a netlist with any module attributes and with parameter defaults. Make a trusted claim only from `cli.check`, which runs the source scan before Yosys and the audit after it.
 - Both readers reject a duplicate JSON key in any object before they use the netlist. `netlist.py` uses `object_pairs_hook`. `Lean.Json.parse` in the pinned Lean refuses a repeated key, also when an escape spells it. `Audit.check` itself receives parsed JSON, so a caller must parse with `Lean.Json`.
 - `cli.check` reads the output order again with plain `json.loads`. It reads the bytes that `read_netlist` accepted in the same run.
 
@@ -124,4 +125,5 @@ The tests run the real Yosys, Lean and Verilator. A missing tool is a failure, n
 - Ten hardware mutants, including ADDW with zero extension. Verilator and the Lean kernel both reproduce each wrong result. The ADD or ADDW proof fails where it applies.
 - Nine generator faults that the audit must find, and one that the kernel must find.
 - Reader rules that the audit repeats: signed ports, attributes, parameters and duplicate keys on the real MiniAlu netlist, and zero and too large widths on hand-written netlists in `tests/lean/AuditPolicy.lean`.
+- Three modules in which a `localparam` gives the range of the ports or of a wire, two with non-ANSI ports and one with ANSI ports. Yosys adds `dynports`. `check` proves and audits them, and Verilator gives the same results. Other `dynports` values, an unknown module attribute and a `dynports` attribute written in the source are rejected.
 - Rejections for the source, netlist, binding, contract, axioms and tool version.

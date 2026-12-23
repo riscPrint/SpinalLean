@@ -44,14 +44,26 @@ def maxWidth : Nat := 128
 def checkWidth (what : String) (w : Nat) : M Unit :=
   ensure (0 < w && w ≤ maxWidth) s!"{what} has width {w}; accepted: 1 to {maxWidth}"
 
-/-- Yosys adds these attributes itself. The source scan rejects attributes written by the user. -/
-def moduleAttributes : List String := ["top", "src"]
+/-- Yosys adds these attributes itself. The source scan rejects attributes written by the user.
+The Yosys Verilog front end adds `dynports` to a module in which a `localparam` gives the range of
+a port, a wire or a reg, with ANSI or non-ANSI ports. It tells `hierarchy` that port widths can depend on parameters. The source scan
+rejects `parameter`, `defparam` and `#`, so nothing overrides the value, and the netlist is the same
+as with a literal range. `checkModuleAttributes` accepts `dynports` only with the value 1. -/
+def moduleAttributes : List String := ["top", "src", "dynports"]
 def cellAttributes : List String := ["src", "full_case"]
 def netAttributes : List String := ["src", "single_bit_vector", "hdlname", "unused_bits"]
 
 def checkAttributes (what : String) (attrs : Json) (allowed : List String) : M Unit := do
   for (k, _) in ← fields attrs do
     ensure (allowed.contains k) s!"{what} has attribute {k}"
+
+/-- The value that `write_json` writes for an attribute with the integer value 1. -/
+def yosysOne : String := "00000000000000000000000000000001"
+
+def checkModuleAttributes (attrs : Json) : M Unit := do
+  checkAttributes "module" attrs moduleAttributes
+  if let .ok v := attrs.getObjVal? "dynports" then
+    ensure (v.getStr?.toOption == some yosysOne) s!"module attribute dynports is {v.compress}"
 
 /-- A bound port is unsigned and has an accepted width. -/
 def checkPort (ports : Json) (name : String) : M Unit := do
@@ -162,7 +174,7 @@ def check (nl : Netlist) (design : Json) : M Unit := do
       -- The source scan rejects `parameter`. A top module with parameters is outside the subset.
       ensure ((← fields v).isEmpty) "module has parameters"
     else if k == "attributes" then
-      checkAttributes "module" v moduleAttributes
+      checkModuleAttributes v
     else
       ensure (["attributes", "ports", "cells", "netnames", "parameter_default_values"].contains k)
         s!"unknown module section {k}"
