@@ -339,3 +339,51 @@ Other checks on the same tree:
   model dumps.
 - This result approves no export, axiom, reference pin or checker change. It
   does not expand the processor claim.
+
+## Integration
+
+The reviewed commit `610db5c52` (base `c4689bdb9`) was merged with
+`--no-ff` as `b68b68cffe95f3d96413ce4a7e0df420cdadbb42` on `aad7b0235`.
+The diff from `aad7b0235` to the merge is byte-identical to the reviewed
+diff from `c4689bdb9` to `610db5c52`. No file under `import/`, `compat/`,
+`transport/` or the P5a, P5u, P5b, P5d and P5j inputs changed between
+`c4689bdb9` and `aad7b0235`; the only new profile files are under
+`transportCases/Decode/`, which this case does not use. Before the merge, a
+fetch showed that `origin/spinallean` was `aad7b0235` and contained
+`8f95b549c`, so the merge is a fast-forward of `origin`.
+
+An independent adversarial review accepted the change after a clean replay
+of both kernels, and a final recheck of the wording of this record. The
+scope check of the reviewed checkout against `c4689bdb9` passed with the
+base copy of the planner tool.
+
+The integrator ran a clean replay on a `git archive` of the merge (tree
+`3f8bcb221`), in a directory that is not below a Git checkout, under
+`scripts/with-lock.sh boom` with `spinal-boom/env.sh`:
+
+- `import/run.sh` exited 0 in 11 min. The P5a dump hashes equal those of
+  the P5tDecode merged replay.
+- `transportCases/roots/check.sh` exited 0 in 1 min 16 s, after the clean
+  import. Both kernels gave `observable_transport` with only `propext`,
+  `Classical.choice` and `Quot.sound`. The report gives 17 SELECTED PROVED,
+  710 BYPASSED NOT_RELIED and 97 LIBRARY ASSUMED, and 28 `REJECTED` lines.
+  It ends with the `PASS` line in [Reproduction](#reproduction). The new
+  table has SHA-256
+  `f4c908a695ba4918aab95fc17458491424fc0de708b758c6139b635165758c4f`, the
+  hash of the tracked `classification.tsv`.
+- In that table all 88 OPEN entries of P5t are BYPASSED. Seven of the 17
+  SELECTED entries have the narrower evidence of
+  [The SELECTED evidence](#the-selected-evidence).
+
+Smoke on Python 3.15.2 and 3.11.18, the planner check and `git diff --check`
+passed on the records tree, which contains the merge. Logs are in the
+workspace directory `.spinallean-paused-20261216/evidence/p5roots-merged/`.
+They are not in this fork.
+
+The registration records accepted work, not a proof of P5. BYPASSED means
+only that the P0 result on the two pins needs no paired equality of the
+entry. The 97 LIBRARY rows are assumptions and are not approved. P5 must
+refuse a claim that this result does not support. V2 must require machine
+privilege, a defined `mseccfg` and `Retire_Success`. The integrator did not
+change the [P5t ledger](../P5t/review.md), `results.tsv`, `work.tsv`, a pin
+or the trust base. The [limits](#limits) still apply.
