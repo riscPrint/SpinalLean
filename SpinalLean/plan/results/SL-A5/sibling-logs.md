@@ -65,3 +65,48 @@ For the before case, replace the three body lines of `ProcessCapture.apply` with
 - The regression test drives the shared helper with `sh`, not with Lean or the RTL front ends. The call-site check is a source text check. It ensures the four specs use the helper; it does not run them under concurrent output.
 - The log is still one merged text, as before. A caller cannot tell stdout from stderr.
 - This base does not contain the `Equivalence.run` fix. The two changes touch different files and should merge without conflict.
+
+## Integration
+
+The reviewed commit `84e6f1684` (base `8f95b549c`) was merged with `--no-ff`
+as `cdfe88b662c35fcdfd78ee878268c7cc7bc004dd` on `19dc5c337`. That parent
+holds the merge `e7eefc2df` of the `Equivalence.run` fix `2d77be684` and its
+records. The diff from `19dc5c337` to the merge is byte-identical to the
+reviewed diff from `8f95b549c` to `84e6f1684`. Between `8f95b549c` and
+`19dc5c337` only `Equivalence.scala` and `ProcessLogSpec.scala` changed under
+`SpinalLean/backend/`, so the two fixes share no file. Before the merge, a
+fetch showed that `origin/spinallean` was `19dc5c337` and contained
+`8f95b549c`. The last limit above is historical: the merged tree has both
+fixes. In it, only `Equivalence.run` and `ProcessCapture` give a process
+logger to `scala.sys.process`, and both use a `StringBuffer`. SL-A5 is an
+audit ID: no planner task closes, and `completed.json` does not change.
+
+An independent review accepted the change. Its mutants were the old code, a
+line and its newline in two appends, a dropped stderr stream and a lost exit
+code. The test detected each mutant.
+
+The integrator ran these checks on a `git archive` of the merge (tree
+`f391201d7`), in one `scripts/with-lock.sh boom` job with
+`spinal-boom/env.sh`. The nine specs are `ProcessLogSpec`,
+`ProcessCaptureSpec`, `LiteralSpec`, `NamesSpec`, `SwitchSpec`, `ShiftSpec`,
+`ProofSpec`, `SequentialProofSpec` and `MEM1Spec`.
+
+| Run | Result |
+|---|---|
+| Red: the merge tree with the base body in `ProcessCapture.apply` (as in [Replay](#replay)), release, Scala 2.13.14, `ProcessCaptureSpec` | 2 passed, 3 failed: the concurrent stress test, the one stream and failing exit test, and also the positive control. The positive control lost lines and got NUL bytes when it wrote five lines to each stream at once. 6 logger threads stopped with `ArrayIndexOutOfBoundsException` |
+| Nine specs, release 1.15.0, Scala 2.13.14 | 44 of 44 passed |
+| Nine specs, release 1.15.0, Scala 2.12.18 | 44 of 44 passed |
+| Nine specs, source axis (SpinalHDL built from the merge tree), Scala 2.13.14 | 44 of 44 passed |
+| Nine specs, source axis, Scala 2.12.18 | 44 of 44 passed |
+
+The red result differs from the 3 passed and 2 failed in [Evidence](#evidence)
+only in the positive control. That test also writes both streams at once, so
+the race can break it too, but not in every run. No green log has an
+exception in a logger thread. In these runs the three front ends of ShiftSpec
+report the syntax error at line 12, not 13: the archive has no Git, so
+SpinalHDL writes no `Git hash` header line (see the
+[IR8 integration](../IR8/review.md)). The test finds the line in the file.
+Smoke on Python 3.15.2 and 3.11.18, the planner check (190 tasks, 72 closed)
+and `git diff --check` passed on the merge. Logs and test reports are in the
+workspace directory `.spinallean-paused-20261216/evidence/sla5-sibling-merged/`.
+They are not in this fork.

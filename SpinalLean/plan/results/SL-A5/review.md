@@ -129,4 +129,9 @@ passed on the merge. Logs are in the workspace directory
 fork.
 
 The four sibling specs in [Limits](#limits) do not change in this merge.
-Their fix is a separate SL-A5 change.
+The Limits bullet about them is historical. The
+[sibling change](sibling-logs.md) `84e6f1684` fixed them, and it was merged
+as `cdfe88b662c35fcdfd78ee878268c7cc7bc004dd` on `19dc5c337`, the records of
+this merge. After that merge, no backend test file gives one
+`StringBuilder` to a process logger. See
+[its integration](sibling-logs.md#integration).
