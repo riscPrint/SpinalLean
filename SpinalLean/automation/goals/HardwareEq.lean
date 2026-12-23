@@ -108,8 +108,10 @@ check assumes trusted imports. It does not load or replay proof packages.
 It refuses a model and a reference where one uses the other, directly or
 transitively. It cannot show that two definitions are independent: a shared
 helper, or a copy of the same body, passes. The offline checker loads the
-model and the reference as separate exports and refuses any model that uses
-a reference declaration. -/
+model and the reference as separate exports. It refuses a model that uses,
+at any depth, a requirement reference or a pinned semantics name. For the
+approved profiles these names cover all the pinned reference's own new
+declarations. -/
 def check (binding : Binding) (request : Request) (claim : Name) : CoreM Unit := do
   let expected ← reconstruct binding request
   let some (.thmInfo t) := (← getEnv).checked.get.find? claim

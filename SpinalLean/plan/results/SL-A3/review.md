@@ -24,10 +24,13 @@ accepts a model that wraps the reference and a theorem closed by `rfl`.
   "a reflexive proof must not certify a reference against itself" state the
   aim of that rule. A wrapper defeats that aim with a new name.
 - **Offline** (`checker/SpinalLeanChecker/Check.lean`). It loads the
-  reference and the model as separate exports. `addProtected` refuses any
-  model declaration that uses a declaration of the reference export.
-  `dependenciesMatching` refuses a model that transitively uses a named
-  reference or semantics function. This is the claim of independence.
+  reference and the model as separate exports. `addProtected` refuses a
+  model declaration that directly uses a declaration of the reference
+  export, but only when the model export does not carry its own identical
+  declaration (`!ds.contains u`). `dependenciesMatching` refuses a model
+  that uses a requirement reference or a pinned semantics name at any
+  depth. For the approved profiles these names cover all the pinned
+  reference's own new declarations. This is the claim of independence.
 
 T2 also uses the local check to certify a bridge from the model to a slice
 of the model's own body. So the local check cannot require that the two
@@ -128,7 +131,8 @@ ACCEPTED sharedOk
 Offline control, not committed. A scratch test module reused the
 `test_checker.py` fixtures. It gave a model export with
 `aluOut → outer → inner → refAdd`, and a model export that calls `specAdd`.
-`specAdd` is a reference export declaration but not a requirement name.
+`specAdd` is not a requirement reference, but it is a pinned semantics
+name, so `dependenciesMatching` refuses it by name.
 Both gave `MODEL_INVALID` / `INVALID_MODEL` with the reference
 declarations kept in the model export and with them removed. The existing
 `test_model_must_not_read_the_reference` and the honest acceptance test
