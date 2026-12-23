@@ -172,9 +172,9 @@ relation does not.
 | `fault_control`, `base_fault_control` | On the hint words and on every word with `i = j`, the faulty term equals the model. So the rejection comes only from the exchanged sources. | Both, base |
 
 The runner also mutates the statement. It changes one line of `decodeTerm` in
-a copy of `DecodeNative.lean`. On each version, the first error must be inside
-`decode_term`, the theorem about the actual compiled decoder, and the error
-must not be a resource limit.
+a copy of `DecodeNative.lean`. On each version, the first error must be a proof
+failure inside `decode_term`, the theorem about the actual compiled decoder.
+The [runner follow-up](#runner-follow-up) gives the full rule.
 
 | Mutant of `decodeTerm` | Rejection |
 |---|---|
@@ -346,3 +346,167 @@ The result is LOCAL. Full transport and the unrestricted comparison stay
 OPEN. The integrator did not change the [P5t ledger](../P5t/review.md),
 `results.tsv`, `work.tsv`, a pin or the trust base. The [limits](#limits)
 still apply.
+
+## Runner follow-up
+
+This change is not a new proof. It changes only the shell logic of the
+mutant control in [check.sh](../../../profiles/add/transportCases/Decode/check.sh)
+and in the [Enable runner](../P5tEnable/review.md#shared-mutant-check). The
+Lean sources, the expected reports, the pins, the
+[completion registry](../../completed.json), the [P5t ledger](../P5t/review.md)
+and the trust base are unchanged. No planner row covers it, so
+`spinallean_tasks.py scope P5tDecode` reports `mutant.sh`, `Enable/check.sh`
+and `test_runners.py` outside the P5tDecode paths.
+
+### The gap
+
+The [P5tEnable runner follow-up](../P5tEnable/review.md#runner-follow-up)
+found it. The merged runner accepted a failed mutant if its first error was
+inside `decode_term` and the output did not match the case-sensitive pattern
+`heartbeats|maximum recursion depth|deterministic timeout|stack overflow`.
+So five of the eight resource-limit messages of the pinned Lean 4.29.0 and
+4.36.0 binaries counted as a rejection: `(kernel) deep recursion detected`,
+`Stack overflow detected. Aborting.`, `(kernel) excessive memory consumption
+detected`, `out of memory` and the `simp` step limit. The runner also did not
+check the exit status, a crash, the kind of the first error, or the errors
+after it.
+
+These are synthetic results. The fake Lean of
+[test_runners.py](../../../profiles/add/transportCases/test_runners.py)
+prints each message. No real run is known to have hit one of them. See
+[Merged runs](#merged-runs).
+
+### The rule
+
+The Decode and Enable runners now use the same check, `check_mutant` in
+[mutant.sh](../../../profiles/add/transportCases/mutant.sh). A failed mutant
+is a rejection only if all of these hold:
+
+1. Lean exits with status 1. Any other status stops the run, for example 134
+   (abort) or 137 (kill).
+2. The output has none of the eight resource-limit messages. The match is not
+   case sensitive.
+3. The output has no crash sign (`PANIC`, `uncaught exception`, a signal
+   message) and no line that starts with `error` without a position.
+4. Every error is in the mutant file.
+5. The first error is inside the theorem. Its message starts with
+   ``Tactic `rfl` failed``, ``Tactic `rewrite` failed``, `Type mismatch` or
+   `unsolved goals`.
+6. The last error is the audit of the file: `<theorem> uses the axioms
+   [sorryAx]`, with the name of the mutated theorem and no other axiom. Lean
+   closes a theorem with `sorryAx` after its proof fails, so this line
+   confirms that the proof of this theorem failed. No other error names
+   axioms.
+7. Each other error is one of the proof failures above or the linter
+   message `This simp argument is unused:`, which `warningAsError` makes an
+   error.
+
+The REJECTED lines keep their text, and the line is that of the first error.
+
+### Real mutant outputs
+
+The kinds above come from real runs, not from the fake Lean. Under
+`scripts/with-lock.sh boom` with `spinal-boom/env.sh`, on a `git archive` of
+`a3e9546b7` that is not below a Git checkout, a clean `import/run.sh` exited 0
+in 721 s. A probe then ran the six statement mutants of the two runners (four
+of Decode, two of Enable) with each pinned Lean, 12 runs, and kept the full
+output. The Decode and Enable sources and
+runners of `a3e9546b7` are those of the merges `56e3daa81` and `86c050a62`
+(`git diff` shows no change in the Lean files, the expected reports, `import/`,
+`decode/` or `compat/`).
+
+| Mutant | Lean | Exit | First error | Other errors |
+|---|---|---|---|---|
+| Decode, 4 mutants | 4.29.0, 4.36.0 | 1 | line 151 in `decode_term` (149 to 152): ``Tactic `rfl` failed``; on 4.29.0 the Zicfilp mutant gives `Type mismatch` | ``Tactic `rfl`/`rewrite` failed`` or `unsolved goals` in later theorems, then `SpinalLean.Add.Decode.decode_term uses the axioms [sorryAx]` |
+| Enable stateenMask | both | 1 | line 51 in `check_stateen_bit_reads`: ``Tactic `rfl` failed`` | ``Tactic `rewrite` failed`` at line 408, then the audit of `check_stateen_bit_reads` |
+| Enable maskValue | both | 1 | line 410 in `check_stateen_bit_run`: ``Tactic `rfl` failed`` | ``Tactic `rfl` failed`` and six `This simp argument is unused:`, then the audit of `check_stateen_bit_run` |
+
+No output has a resource-limit message, a crash sign or an error without a
+position. `check_mutant` accepts all 12 outputs, at the lines that the merged
+logs record.
+
+### Merged runs
+
+The merged Decode replay
+(`.spinallean-paused-20261216/evidence/p5tdecode-merged/decode-check.log`)
+records eight `REJECTED` lines, all at line 151. The runner did not keep the
+error text. So that log alone cannot show that the errors were proof
+failures and not one of the five accepted limit messages. The probe ran the
+same sources on the same pinned binaries and found proof failures at line 151
+and no limit message. This agrees with genuine rejections in the merged run.
+It is a new run, not a record of the old one.
+
+### Red and green
+
+`test_runners.py` runs the unchanged runners with a fake Lean. Each failure
+kind runs on both runners.
+
+| Test | Old runners (`a3e9546b7`) | New runners |
+|---|---|---|
+| Three real forms of a rejection pass, with the REJECTED controls | Enable fails: no control for its `expected.txt` | pass |
+| A wrong P5a dump hash names its reason | pass | pass |
+| A mutant that passes | pass | pass |
+| First error outside the theorem, or an error in another file | both accept an error in another file after the first | pass |
+| Eight limit messages, and a stack overflow with exit 134 | Decode accepts six | pass |
+| Exit 2, 127, 134, 137 or 139; a crash sign; an error without a position | both accept all ten | pass |
+| An error in the theorem, or a later error, that is not a proof failure | both accept all nine | pass |
+| No audit line, an audit line of another theorem or with another axiom, an error after the audit | both accept all eleven | pass |
+| A comparison that accepts any report for `expected.txt` | Enable accepts | pass |
+
+The old runners fail 72 subtests in 7 of the 9 tests. The new runners pass
+all 9 tests on Python 3.15.2 and 3.11.18.
+
+### Locked replay
+
+The runner commit is `6fc8b47e0`. The replay used a `git archive` of it in a
+directory that is not below a Git checkout, under `scripts/with-lock.sh boom`,
+after `source spinal-boom/env.sh`. On macOS arm64 on 2026-12-23, with Lean
+4.29.0 (commit `98dc76e3c0a9b856c9b98726b713fb04fab16740`) and Lean 4.36.0
+(commit `611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9`):
+
+- A clean `import/run.sh` exited 0 in 613 s and printed
+  `PASS P5a import inventory and negative controls only`. The model dumps are
+  the P5a values in [Local evidence](#local-evidence).
+- `transportCases/Decode/check.sh` exited 0 in 79 s. It printed the `PASS`
+  and `OPEN` lines of [Reproduction](#reproduction) and 31 `REJECTED` lines,
+  as in the merged replay. The eight genuine mutants fail at line 151.
+- `transportCases/Enable/check.sh` exited 0 in 37 s. It printed 31
+  `REJECTED` lines, one more than the replay of `2c3b68280`: the new
+  transport-report control. The four genuine mutants fail at lines 51
+  and 410.
+- `transportCases/Config/check.sh` exited 0 in 17 s and printed its `PASS`
+  and `OPEN` lines.
+- A real resource limit through each changed runner, on each version. A copy
+  of the runner has one mutant: `set_option maxHeartbeats 1 in` before the
+  true theorem (before its doc comment for Decode). All four runs exit 1 with
+  `FAIL: the heartbeats mutant hit a resource limit on base` or `on target`.
+  The first error is inside the theorem:
+
+  ```text
+  DecodeNative.lean:150:29: error: (deterministic) timeout at `isDefEq`, maximum number of heartbeats (1) has been reached
+  EnableNative.lean:49:53: error: (deterministic) timeout at `elaborator`, maximum number of heartbeats (1) has been reached
+  ```
+
+  The theorem is then missing, so the later errors include
+  `Unknown identifier` and, in Decode, a `run_cmd` that stops on the `sorry`
+  axiom. These are not proof failures, and no audit line names the theorem
+  with `[sorryAx]`. So the other checks would also stop these runs. A first Decode attempt put the option after the doc comment. It
+  also stopped with the resource-limit message, but it had a parse error too,
+  so it is not used here.
+
+The heartbeat limit is the only real resource limit that this replay
+produced. The other seven limit messages and the abnormal exits are tested
+only with the fake Lean.
+
+### Checks and evidence
+
+`python3 -B scripts/spinallean-smoke.py` passed on Python 3.15.2 and 3.11.18.
+`git diff --check` from `49772d25b` passed. Logs, the probe and replay
+scripts, the 12 probe outputs and the red and green test output are in the
+workspace directory `.spinallean-paused-20261216/evidence/p5t-mutant-check/`.
+They are not in this fork. The archives and their P5a imports were removed
+after the jobs stopped.
+
+The result stays LOCAL. Full transport and the unrestricted comparison stay
+OPEN. An integrator who merges this change must replay the Decode and Enable
+runners on the merged tree.

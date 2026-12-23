@@ -146,11 +146,12 @@ mask, not from a missing register.
 
 The runner also mutates the statements. It removes the `hstateen` factor of
 VirtualUser from `stateenMask` and, in a second copy, from `maskValue`. On each
-Lean version, the first error must be inside `check_stateen_bit_reads` or
-`check_stateen_bit_run`. So the theorems about the actual model reject the
-faulty specification. The runner also rejects a report without each
-`REJECTED` line, on each version, and a rebuild that takes the target dump as
-the base.
+Lean version, the first error must be a proof failure inside
+`check_stateen_bit_reads` or `check_stateen_bit_run`. So the theorems about
+the actual model reject the faulty specification. The
+[shared mutant check](#shared-mutant-check) gives the full rule. The runner
+also rejects a report without each `REJECTED` line, on each version and in
+the transport report, and a rebuild that takes the target dump as the base.
 
 ### Axioms and support
 
@@ -437,3 +438,40 @@ P5tEnable and P5tConfig, the [completion registry](../../completed.json), the
 P5t ledger, the pins or the trust base. An integrator who merges this change must replay
 both runners again on the merged tree. The Decode runner keeps its narrower
 pattern; a fix there needs its own review and Decode replay.
+
+### Shared mutant check
+
+A second runner change closes the two items that the first follow-up left
+open. The Decode runner now refuses all eight resource-limit messages. The
+Enable runner now checks that the comparison notices the removed `REJECTED`
+line of its `expected.txt`:
+
+```text
+REJECTED transport report without: REJECTED base: omit the hstateen mask for VirtualUser
+```
+
+The runner prints this line before `REJECTED target dump as base`. The other
+lines in [Reproduction](#reproduction) do not change.
+
+Both runners now use `check_mutant` in
+[mutant.sh](../../../profiles/add/transportCases/mutant.sh). Besides the eight
+limit messages, it requires exit status 1, no crash sign, every error in the
+mutant file, a proof failure as the first error inside the theorem, and the
+audit line `<theorem> uses the axioms [sorryAx]` of the mutated theorem as the
+last error. The Enable pattern for resource limits is unchanged. The other
+checks are new for both runners.
+The [P5tDecode runner follow-up](../P5tDecode/review.md#runner-follow-up)
+records the rule, the 12 real mutant outputs on which it rests, the red and
+green tests and the locked replay of both runners.
+
+The runner logs of the merged P5tEnable state are those of the review and of
+the locked replay of `2c3b68280` above. That replay used the eight limit
+messages, but not the other checks. The Scala logs in
+`.spinallean-paused-20261216/evidence/ir8-ir9-p5tenable-merged/` do not run
+this runner. In the probe of the follow-up, the two Enable mutants fail with
+``Tactic `rfl` failed`` at lines 51 and 410 on both versions, with no limit
+message.
+
+This change does not change the Lean sources or expected reports of
+P5tEnable, the [completion registry](../../completed.json), the P5t ledger,
+the pins or the trust base.
