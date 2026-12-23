@@ -2,10 +2,32 @@
 
 SL-A6 is an audit item, not a row in the task graph. It has two parts.
 
-- Audit. Base `68520d5ba0c47ffca50bc002c6b24eb38822118d`. Commit `c6aa32f37` added the test and `fd88b47c6` the first record. The audit changed no production code.
-- Fix. Base `fd88b47c61767440efe80b672060215618f37395`. The fix changes [`SpinalLean.scala`](../../../../core/src/main/scala/spinal/core/internals/lean/SpinalLean.scala), [`Translator.scala`](../../../../core/src/main/scala/spinal/core/internals/lean/Translator.scala), the [backend README](../../../backend/README.md), the test [`SLA6Spec`](../../../backend/src/test/scala/spinallean/SLA6Spec.scala) and this record. It does not change the task graph, the completion registry, the v1 or v2 formats, any pin, or the upstream Verilog printer.
+- Audit. Base `68520d5ba0c47ffca50bc002c6b24eb38822118d`. The audit changed no production code.
+- Fix. The fix changes [`SpinalLean.scala`](../../../../core/src/main/scala/spinal/core/internals/lean/SpinalLean.scala), [`Translator.scala`](../../../../core/src/main/scala/spinal/core/internals/lean/Translator.scala), the [backend README](../../../backend/README.md), the test [`SLA6Spec`](../../../backend/src/test/scala/spinallean/SLA6Spec.scala) and this record. It does not change the task graph, the completion registry, the v1 or v2 formats, any pin, or the upstream Verilog printer.
 
 The five gap tests of the audit were `pendingUntilFixed`. The fix converts each of them to a plain positive or negative assertion. `SLA6Spec` has no pending test now.
+
+## Commits
+
+| Commit | Role | Needed for replay |
+|---|---|---|
+| `6f1329267827bac55478889d7b9d2bda31784fef` | Publication commit. It holds the net SL-A6 diff of the five files. | yes |
+| `e7eefc2df6c0a5fe9aca5298892940365a71b0ed` | Parent of the publication commit. It gives the fault base. | yes, or `68520d5ba` |
+| `68520d5ba0c47ffca50bc002c6b24eb38822118d` | Audit base. Public, on the `spinallean` branch of the fork. An ancestor of the publication commit. | only as an alternative fault base |
+| `c6aa32f37`, `fd88b47c6`, `68a978bdc` | Private work commits: audit test, first record, fix. The [original runs](#original-historical-runs) used `68a978bdc`. | no |
+
+The replay needs no private commit. These blob identities were checked with `git rev-parse <commit>:<path>` on 23 December 2026:
+
+| File | `68520d5ba` and `e7eefc2df` | `6f1329267` |
+|---|---|---|
+| `core/src/main/scala/spinal/core/internals/lean/Translator.scala` | `f14bb265f1019e9a6b0b8dd3c9aac64b64c767f7` | `156a6b1ce7ca7a0b4dd78b15383b3e1b9b740411` |
+| `core/src/main/scala/spinal/core/internals/lean/SpinalLean.scala` | `c035480c3f49a212c14b70f7aa2217b6b84b0b4b` | `4688ba147f22eee2cfdbc4ee826ca4b482fb1537` |
+| `SpinalLean/backend/README.md` | `ee7d271b96235dcd796412aefbebc7a114aff94d` | `231b7e3f03490e2577629ddebf151308c2022be4` |
+| `SpinalLean/backend/src/test/scala/spinallean/SLA6Spec.scala` | absent | `7dc1525ccc06a6ca7ba66401ec1569e35c538c94` |
+
+- The private fault base `fd88b47c6` has the same `Translator.scala` and `SpinalLean.scala` blobs as `68520d5ba` and `e7eefc2df`.
+- The private fix commit `68a978bdc` has the same blobs as `6f1329267` for the four files of the table. At both commits, `SLA6Spec.scala` has SHA-256 `f5ba7651683685340a1b808d90921493431bce41647281589d8f1b40440121f1`.
+- The other files of the tree are not the same. `6f1329267` also contains the SL-A3, SL-A5, P5roots and P5tDecode work and upstream merges that `68a978bdc` does not contain. For example, SL-A5 changed the backend test harness `Equivalence.scala`. Thus the original runs are not runs of the publication tree.
 
 ## Summary
 
@@ -137,16 +159,34 @@ A design with a surviving, unread `when` condition or `switch` subject that shif
 
 ## Interaction with N5
 
-The native entry point N5 is not on this branch. Read-only inspection of the N5 branch head `e9331f812` (`t3/implement-spinallean-n5`) against this fix found these points for the combined review.
+The native entry point N5 is not on this branch. The merge base of N5 and this branch is `f7d3d5414`, an ancestor of `68520d5ba`.
+
+### Original observations at `e9331f812`
+
+These points are from read-only inspection of the N5 branch head `e9331f812` (`t3/implement-spinallean-n5`) against the fix. They are true for `e9331f812` only. The [follow-up](#follow-up-on-23-december-2026-n5-at-32c7c996b) changes point 4.
 
 1. Text conflict. N5 adds `require(!config.noAssert, ...)` to `SpinalLean.checkConfig` on the line after the `oneFilePerComponent` check. This fix adds the `dumpWave` check at the same place. Keep both checks.
 2. Native Lean-only output (`SpinalConfig.generateLean`, `NativeStandalone`) has its own option checks. It does not call `checkConfig`, and it does not check `dumpWave`. It refuses any RTL printer in the phase list, so `dumpWave` cannot add a wave block to its output, and its v2 manifest does not record it. The combined review must decide whether to refuse `dumpWave` there too for consistency. No unsound output is known.
 3. Native paired output (N6) does not exist yet. It prints RTL, so it must refuse `dumpWave`, for example by calling `checkConfig`, or record and escape the setting.
-4. N5 does not change `Translator.scala`, so the unread condition check applies to native output as well. A search of the Scala files that N5 changes found no shift of a signed literal and no use of `dumpWave`.
+4. At `e9331f812`, N5 does not change `Translator.scala`, so the unread condition check applies to native output as well. A search of the Scala files that N5 changes at `e9331f812` found no shift of a signed literal and no use of `dumpWave`.
 
-## Evidence
+### Follow-up on 23 December 2026: N5 at `32c7c996b`
 
-The host was macOS on arm64. The runs used OpenJDK 21.0.13, sbt from the backend build, Verilator 5.049 devel (v5.048-26-g25d4827bd, modified), Yosys 0.64+174 (git sha1 18b832247-dirty) and Python 3.15.2. The release axis was SpinalHDL 1.15.0 with the emitter of this checkout. The source axis was this checkout. All runs were on commit `68a978bdc` (the fix commit), in one slot of the workspace `boom` lock (`risc-v-workstation/scripts/with-lock.sh`), from 17:58 to 18:12 London time on 23 December 2026. `SLA6Spec` had SHA-256 `f5ba7651683685340a1b808d90921493431bce41647281589d8f1b40440121f1`.
+The N5 branch head moved to `32c7c996b06873a1335d8c093664895347b55c75` ("fix(N5): compare the full translation before and after late phases (audit A1)"). It is one commit after `e9331f812`. This follow-up used read-only inspection and a trial merge with `git merge-tree --write-tree 6f1329267 32c7c996b` in a scratch clone. The trial merge changed no branch and no checkout.
+
+1. Naming change in `Translator.scala`. N5 now changes this file, so point 4 above no longer holds. The constructor gets a parameter `naming: Naming = Naming.Final`. Reads of `getName()` and `definitionName` become `naming(...)` and `naming.definition(...)`. The new file `Naming.scala` has `Naming.Final` (the SpinalHDL names) and `IdentityNaming` (a fixed label for each object). `Clocking.scala` and `LeanPrinter.scala` change for the same reason.
+2. Translator merge. The trial merge merges `Translator.scala` with no conflict. The merged file has the shared predicate `Translator.illegalVerilog`, its call in `Reader`, its call in `checkUnreadConditions`, and no old inline shift refusal. The two detail texts of `checkUnreadConditions` contain no signal name, so the naming change does not change them. The path of each problem comes from the component path, which follows N5 naming like every other problem.
+3. Config overlap. `SpinalLean.checkConfig` still has the one text conflict of point 1: N5 adds the `noAssert` check and SL-A6 adds the `dumpWave` check at the same line. A combined tree must keep both checks. If a configuration sets both options, the first check gives the diagnostic. No test of either branch sets both: `SLA6Spec` does not set `noAssert`, and `N5Spec` does not set `dumpWave`.
+4. Native Lean-only output. At `32c7c996b`, `NativeStandalone` checks `noAssert` itself and still refuses an added RTL printer. It still does not check `dumpWave`. Points 2 and 3 above are unchanged.
+5. Search. In the Scala files that N5 changes at `32c7c996b`, the only `dumpWave` lines are the upstream `SpinalConfig` definitions in `Spinal.scala`, which the N5 diff does not touch. The only signed literal shift refusal is the old inline case in `Translator.scala`, which the trial merge replaces with the shared predicate.
+
+No combined tree was built or tested. This record makes no claim that the combined tree is accepted. The [combined replay](#combined-replay-with-n5) gives the steps for the combined review.
+
+## Original historical runs
+
+These runs are history. They were made on the private fix commit `68a978bdc` before publication. The [Commits](#commits) section shows which files of that tree are the same as in `6f1329267`. This record has no measured result on the publication tree.
+
+The host was macOS on arm64. The runs used OpenJDK 21.0.13, sbt from the backend build, Verilator 5.049 devel (v5.048-26-g25d4827bd, modified), Yosys 0.64+174 (git sha1 18b832247-dirty) and Python 3.15.2. The release axis was SpinalHDL 1.15.0 with the emitter of that checkout. The source axis was that checkout. All runs were in one slot of the workspace `boom` lock (`risc-v-workstation/scripts/with-lock.sh`), from 17:58 to 18:12 London time on 23 December 2026. `SLA6Spec` had SHA-256 `f5ba7651683685340a1b808d90921493431bce41647281589d8f1b40440121f1`.
 
 | Run | Axis | Scala | Suites | Result |
 |---|---|---|---|---|
@@ -164,41 +204,84 @@ The fault run gave these four failures, each for the intended reason:
 - `the paired and attach entry points refuse dumpWave before elaboration` and `an attached configuration refuses a later dumpWave and leaves no GENERATED output`: no `IllegalArgumentException` was thrown.
 - `inline unread local-shift is refused like the read path` and `inline unread switch-shift is refused like the read path`: the refusals were empty, not `illegal Verilog`.
 
-The script restored the two files after the fault run, and `git diff --stat` was empty before the other runs. The compile of the core emitter gives one deprecation warning with the base files and with the fix, so the fix does not add it.
+The fault run used the two base files in that checkout, and a script restored them before the other runs. `git diff --stat` was empty before the other runs. The [fault replay](#fault-replay) below does not change the active checkout. The compile of the core emitter gave one deprecation warning with the base files and with the fix, so the fix does not add it.
 
-`git diff --check` reports no whitespace error.
+`git diff --check` reported no whitespace error.
 
-## Replay
+## Reproducible final tests
 
-Use Bash at the fork root with the [backend tools](../../../backend/README.md). Expect 12 passed and 0 pending for `SLA6Spec` on each combination.
+Run these steps to test the publication tree. They need only `6f1329267` and its parent `e7eefc2df`, or the public `68520d5ba` in place of the parent. Each run uses a disposable worktree. The active checkout does not change. Use Bash in any checkout of this repository, with the [backend tools](../../../backend/README.md).
+
+### Verify the commits and files
 
 ```sh
-root="$PWD"
+repo="$PWD"
+pub=6f1329267827bac55478889d7b9d2bda31784fef
+parent=e7eefc2df6c0a5fe9aca5298892940365a71b0ed
+base=68520d5ba0c47ffca50bc002c6b24eb38822118d
+L=core/src/main/scala/spinal/core/internals/lean
+test "$(git -C "$repo" rev-parse "$pub^")" = "$parent"
+git -C "$repo" merge-base --is-ancestor "$base" "$pub"
+for f in "$L/Translator.scala" "$L/SpinalLean.scala"; do
+  test "$(git -C "$repo" rev-parse "$parent:$f")" = "$(git -C "$repo" rev-parse "$base:$f")"
+done
+git -C "$repo" rev-parse "$pub:$L/Translator.scala" "$pub:$L/SpinalLean.scala" \
+  "$parent:$L/Translator.scala" "$parent:$L/SpinalLean.scala"
+git -C "$repo" show "$pub:SpinalLean/backend/src/test/scala/spinallean/SLA6Spec.scala" | shasum -a 256
+```
+
+Compare the printed blob identities with the [Commits](#commits) table. The `SLA6Spec` digest must be `f5ba7651683685340a1b808d90921493431bce41647281589d8f1b40440121f1`. A clone that has `6f1329267` also has its parent. In a shallow clone without the parent, set `parent` to `$base` and skip the first test.
+
+### Fix replay
+
+```sh
+work="$(mktemp -d)"
+git -C "$repo" worktree add --detach "$work/fix" "$pub"
 (
-  cd SpinalLean/backend
+  cd "$work/fix/SpinalLean/backend"
   for axis in release source; do
     unset RVW_SPINAL_SOURCE
-    if [ "$axis" = source ]; then export RVW_SPINAL_SOURCE="$root"; fi
-    "$root/scripts/with-lock.sh" boom \
+    if [ "$axis" = source ]; then export RVW_SPINAL_SOURCE="$work/fix"; fi
+    "$work/fix/scripts/with-lock.sh" boom \
       sbt -batch '++2.13.14!' 'testOnly spinallean.SLA6Spec' '++2.12.18!' 'testOnly spinallean.SLA6Spec'
   done
 )
 ```
 
-Lines that start with `SL-A6 ` give the measured values: the pin lists, the frontend JSON, each `dumpWave` diagnostic, and the plain RTL and tool logs of each unread-condition case.
+Expect 12 passed, 0 failed and 0 pending for `SLA6Spec` on each axis and Scala version. Lines that start with `SL-A6 ` give the measured values: the pin lists, the frontend JSON, each `dumpWave` diagnostic, and the plain RTL and tool logs of each unread-condition case. For the wider check, run the six focused suites and the full backend `test` of the [original runs](#original-historical-runs) in the same worktree.
 
-To reproduce the fault, check out the two production files of the base and run the source axis:
+### Fault replay
 
 ```sh
-git checkout fd88b47c6 -- core/src/main/scala/spinal/core/internals/lean/Translator.scala \
-  core/src/main/scala/spinal/core/internals/lean/SpinalLean.scala
-(cd SpinalLean/backend && RVW_SPINAL_SOURCE="$PWD/../.." ../../scripts/with-lock.sh boom \
-  sbt -batch '++2.13.14!' 'testOnly spinallean.SLA6Spec')
-git checkout HEAD -- core/src/main/scala/spinal/core/internals/lean/Translator.scala \
-  core/src/main/scala/spinal/core/internals/lean/SpinalLean.scala
+git -C "$repo" worktree add --detach "$work/fault" "$pub"
+git -C "$work/fault" checkout "$parent" -- "$L/Translator.scala" "$L/SpinalLean.scala"
+git -C "$work/fault" diff --stat "$pub"
+(
+  cd "$work/fault/SpinalLean/backend"
+  RVW_SPINAL_SOURCE="$work/fault" "$work/fault/scripts/with-lock.sh" boom \
+    sbt -batch '++2.13.14!' 'testOnly spinallean.SLA6Spec'
+)
 ```
 
-Expect exactly four failures: the two `dumpWave` refusal tests and the two inline unread shift tests.
+The `diff --stat` must name only `Translator.scala` and `SpinalLean.scala`. Expect 8 passed and exactly four failures: the two `dumpWave` refusal tests and the two inline unread shift tests, for the reasons of the original fault run.
+
+### Clean up
+
+```sh
+git -C "$repo" worktree remove --force "$work/fault"
+git -C "$repo" worktree remove --force "$work/fix"
+rm -rf "$work"
+```
+
+### Combined replay with N5
+
+Use this for the combined review of SL-A6 and N5. It is not done here.
+
+1. Create a disposable worktree at `6f1329267`. Merge the N5 head that is under review, for example `32c7c996b`.
+2. In `SpinalLean.checkConfig`, keep both the `noAssert` check of N5 and the `dumpWave` check of SL-A6. Then `grep -c 'config.noAssert\|config.dumpWave' core/src/main/scala/spinal/core/internals/lean/SpinalLean.scala` must give 2. The trial merge left a conflict here.
+3. Check that `Translator.scala` has the `naming` parameter, `Translator.illegalVerilog` and its two calls. The text `ShiftLeftByUInt if o.left.isInstanceOf[Literal]` must occur once, in `illegalVerilog`. The trial merge gave this result.
+4. On the source axis, run `SLA6Spec` and `N5Spec` for both Scala versions, then the full backend `test`. `N5Spec` runs on the source axis only.
+5. Remove the worktree.
 
 ## Limits
 
