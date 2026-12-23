@@ -250,3 +250,54 @@ run_cmd liftCoreM do
   catch e => logInfo m!"REFUSED sharedOk: {e.toMessageData}"
 end SLA3.Repro
 ```
+
+## Integration
+
+SL-A3 is an audit ID. It has no planner row and no entry in
+[completed.json](../../completed.json). The integration closes no planner
+task.
+
+The reviewed commit `76b61064d` (base `c4689bdb9`) was merged with
+`--no-ff` as `349a71134856756e8a0fea48762cc96b02a713c2` on `49772d25b`.
+The diff from `49772d25b` to the merge is byte-identical to the reviewed
+diff from `c4689bdb9` to `76b61064d`. The merge changes only
+`automation/goals/HardwareEq.lean`, `automation/goals/Tests.lean` and this
+record. Before the merge, a fetch showed that `origin/spinallean` was
+`49772d25b` and contained `8f95b549c`, so the merge is a fast-forward of
+`origin`.
+
+An independent review accepted the change, including a recheck of the
+Rocket wording at `76b61064d`. That commit changes only the comment of
+`check` and the matching sentence in [Two different claims](#two-different-claims):
+the names that the offline checker refuses cover all the pinned reference's
+own new declarations for the two fixture profiles only. The Rocket profile
+also pins the model export digest (`modelSha`).
+
+The integrator ran the [replay](#replay) on a `git archive` of the merge
+(tree `0f499028e`), in a directory that is not below a Git checkout, in one
+`scripts/with-lock.sh boom` job with `spinal-boom/env.sh`. Lean 4.36.0,
+Python 3.15.2 and OpenJDK 21.0.13 were used.
+
+| Step | Result |
+|---|---|
+| T0 goals: `lake build`, `HardwareEq.lean`, `Tests.lean` | exit 0; the five `#print axioms` lines equal the [T0 record](../T0/review.md) |
+| T1 arithmetic: `lake build`, `Arithmetic.lean`, `--run Examples.lean` | exit 0; each axiom line lists only `propext` |
+| T2 slice: `lake build`, `MuxSlice.lean`, `Tests.lean` | exit 0; the output equals `T2/checks.txt` |
+| Fault: the new `Tests.lean` against the base `HardwareEq.lean` | the build exits 0 and the check exits 1 with exactly four errors, at lines 64, 72, 82 and 90: the four new refusals |
+| Rocket: emit from the pinned `spinal-boom` `24c1ddd6` with the merged backend | exit 0; 11 `ok:` checks; `RocketALU.v` `3e7ebffd…` |
+| Rocket model digest | `RocketALU.lean` `1799df1a…`, the pinned `modelSha` |
+| T2 `rocket.sh` | `PASS Rocket v1 ADD and ADDW hardware slice equalities` |
+
+The pinned Rocket sources were prepared with the steps of
+`scripts/prepare-rocket.sh`, but fetched from the local `spinal-boom` clone.
+The emitted digests equal those of the earlier combined replay on
+`8f95b549c`. Smoke on Python 3.15.2 and 3.11.18, the planner check
+(190 tasks, 71 closed, unchanged) and `git diff --check` passed on the merge.
+Logs are in the workspace directory
+`.spinallean-paused-20261216/evidence/sla3-merged/`. They are not in this fork.
+
+The [limits](#limits) still apply. The local check does not establish
+independence: a shared helper or a copy of the same body passes. Only the
+offline checker separates the two sides, and for Rocket that rests on the
+`modelSha` pin, not on the refused names. The offline checker, the Rocket
+pins, the approved axioms and the trust base are unchanged.
