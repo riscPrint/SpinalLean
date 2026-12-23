@@ -3,8 +3,9 @@
 Base `f7d3d5414c8330f3be2320737c3d2f9810335cba` on `t3/implement-spinallean-n5`.
 Implementation commit `31f3ebaf8ef2e626fa5e87e3db7c223cd8c35a56`. The first
 record is `c87c5c21c`. Review tests and faults are in `b6c954540`. See
-[Review follow-up](#review-follow-up). Keep the checkout unmerged until
-independent review.
+[Review follow-up](#review-follow-up). Audit fixes A1 and A2 are in
+`fd3ff9c0e`. See [Audit A1 and A2](#audit-a1-and-a2). Keep the checkout
+unmerged until independent review.
 
 ## Claim
 
@@ -257,3 +258,199 @@ Limits of this follow-up:
 - The new faults do not cover `debugComponents`, `phasesInserters`,
   `memBlackBoxers` or `transformationPhases` sharing separately. The test
   checks them. The existing memory policy fault covers one of them.
+
+## Audit A1 and A2
+
+Base `75ba688a5`. Fix commit `fd3ff9c0e56a0eba46e442aa48115b291d5f292c`.
+Owner: the N5 implementer, Claude Opus 5.5. An independent review and a
+combined replay still follow. Keep the checkout unmerged.
+
+### Findings at the base
+
+A temporary probe spec ran N5 at `75ba688a5` on the source axis with Scala
+2.13.14 under the build lock. It is not committed.
+
+| ID | Probe | Result at the base |
+|---|---|---|
+| A1 | `Top` (`y := !x`). An inserter adds a phase before `PhaseGetInfoRTL`, after `PhaseCheckCrossClock`. The phase sets the source of `y` to `x`. Once as `PhaseNetlist`, once as `PhaseMisc`. | Both calls published `GENERATED`. The Lean model had `y := x`. No check saw the edit. `checkEdits` refused only phases after `PhaseGetInfoRTL`. |
+| A1 | `t := !x; y := t`. The same late phase sets the source of `t` to `y`, a combinational loop. | The translator refused it ("combinational feedback"), because the translator also checks loops. The same edit before the checks fails in `PhaseCheckCombinationalLoops` with `SpinalExit`. Thus the translator caught this edit, but the checks did not see it. |
+| A2 | A design with `assert(x, ...)`, native `generateLean`. | `noAssert = false`: `UNSUPPORTED`, construct `AssertStatement`. `noAssert = true`: `GENERATED`. `AssertStatementHelper` in `Statement.scala` does not append the statement, so the translator never sees the assertion. The manifest only records `"noAssert": true` in `config`. |
+| A2 | The same design, legacy paired `SpinalLean.generate`. | `noAssert = false`: refused. `noAssert = true`: v1 `GENERATED` with `Asserting.v`. |
+
+Both findings are confirmed. Each contradicts the
+[compiler contract](../../../contracts/compiler.md). A1 translates a graph that
+the checks did not see. A2 ignores an assertion and publishes a successful
+manifest.
+
+### Policy
+
+A1, native path only:
+
+1. Refuse an inserted phase anywhere from `PhaseCheckIoBundle` through
+   `PhaseCheckCrossClock`. Diagnostic: "SpinalLean: phasesInserters added a
+   phase between PhaseCheckIoBundle and the end of the checks".
+2. Refuse an inserted phase with `hasNetlistImpact` anywhere after
+   `PhaseCheckIoBundle`. Diagnostic: "SpinalLean: phasesInserters added a
+   netlist phase after PhaseCheckIoBundle". Rules 1 and 2 apply before
+   elaboration, so the generator does not run.
+3. Record the graph in a native phase directly after `PhaseCheckCrossClock`.
+   At translation, compare it with the graph again. If they differ, throw
+   `IllegalStateException` "SpinalLean: a phase changed the graph after
+   PhaseCheckCrossClock. ...". The prior result is already invalid, and the
+   call publishes nothing. This catches phases that do not declare a netlist
+   impact. SpinalHDL's own `PhaseInferWidth` is a `PhaseMisc` that edits the
+   graph, so the flag alone is not trusted.
+
+The record holds, in walk order: each component with its parent and children;
+each statement with its parent scope; for a signal, its direction, register
+and analog flags, clock domain and width; each expression with its width,
+arity and, for a literal, its value and poison flag. Nodes compare by
+identity. Names and tags are not recorded, because `PhasePropagateNames`,
+`PhaseObfuscate`, `PhaseAllocateNames` and `PhaseDevice` change them after the
+checks.
+
+Still allowed: any phase before `PhaseCheckIoBundle`, netlist or not, and
+transformation phases. Every check sees those edits. Also allowed: a
+`PhaseMisc` or `PhaseCheck` after the checks that does not change the graph,
+such as progress output, statistics or a user lint.
+
+A2, both paths: refuse `noAssert = true` before elaboration.
+`NativeStandalone.apply` throws "SpinalLean: noAssert must be false for
+generateLean". The legacy `SpinalLean.checkConfig`, which `attach`, `generate`
+and the facade's `generateLeanWithVerilog` call, throws "SpinalLean: noAssert
+must be false. It drops assertions before translation." No assertion is ever
+modeled. A design with an assertion stays `UNSUPPORTED` with construct
+`AssertStatement`, as before. `noAssertAtTimeZero` affects only printed
+Verilog. It is unchanged.
+
+The contract now states both rules. It also replaces the stale sentence that
+called `generateLean` "an imported extension that also generates Verilog".
+
+### Tests and faults
+
+[N5Spec](../../../backend/src/test/scala/spinallean/N5Spec.scala) has 19
+tests, 4 of them new. Two existing tests were extended.
+
+| Test | Positive | Negative |
+|---|---|---|
+| Inserter edits (extended) | | A `PhaseDummy` after `PhaseInferWidth`, after `PhaseCheckIoBundle` and directly after `PhaseCheckCrossClock`. A no-op `PhaseNetlist` before `PhaseGetInfoRTL` and before `PhaseCheckCrossClock`. Each is refused before the generator runs, with its own diagnostic. |
+| Phase list (extended) | The list holds the native record phase directly after `PhaseCheckCrossClock`. A `PhaseDummy` before `PhaseGetInfoRTL` still publishes. | |
+| A phase after the checks that edits the graph without declaring it | | An undeclared `PhaseMisc` before `PhaseGetInfoRTL` changes a source (`Top`), makes a loop (`Ring`), removes a statement, makes a register combinational or changes a clock domain (`Acc`). Each call throws the graph diagnostic, runs the generator once and leaves the directory empty, after a prior good result. The loop edit before the checks fails with `SpinalExit`. |
+| Instrumentation after the checks and edits before them | A reading `PhaseMisc`, a user `PhaseCheck` and a progress `PhaseDummy` after the checks: same Lean bytes as without them. A `PhaseNetlist` before `PhaseCheckIoBundle` that sets `y := x` in `Top`: the Lean equals that of a `Top` written as `y := x`. `obfuscateNames = true`: `GENERATED`. | |
+| The graph record accepts unchanged designs | `Conditional`, `Muxes`, `Slices`, `Literals`, `Hierarchy`, `Sharing`, `AluShapes`, `Domains`, `StatefulHierarchy` and a switch fixture: `GENERATED`, Lean bytes equal the paired v1 bytes. | A memory and an enumeration are refused by the translation (`UnsupportedDesignException`), not by the record. |
+| Assertions and `noAssert` | Without an assertion, `noAssert = false` publishes. | Native: an assertion is `UNSUPPORTED` with construct `AssertStatement` and a strict diagnostic manifest. `noAssert = true` is refused before the generator runs, and no directory is made. Legacy: the assertion is refused. `noAssert` is refused by `generate`, `attach` and `generateLeanWithVerilog` before elaboration. The preflight table also has `noAssert = true` and `withoutAssert`. |
+
+[faults.py](faults.py) has 6 new faults, 18 in total. The legacy file is a new
+fault target.
+
+### Replay
+
+On 2026-12-23 under `scripts/with-lock.sh boom`. JDK 21.0.13 from
+`spinal-boom/env.sh`, sbt 1.10.7 (backend) and 1.10.0 (root). The backend
+runs used the working tree that became `fd3ff9c0e`. Faults and root builds
+used exports of `fd3ff9c0e`.
+
+```sh
+python3 -B scripts/spinallean-smoke.py
+python3 -B scripts/spinallean_tasks.py scope N5 --base 75ba688a5
+git diff --check 75ba688a5 fd3ff9c0e
+cd SpinalLean/backend
+RVW_SPINAL_SOURCE="$ROOT" sbt -batch '++2.13.14!' 'testOnly spinallean.N5Spec'
+RVW_SPINAL_SOURCE="$ROOT" sbt -batch '++2.13.14!' test
+RVW_SPINAL_SOURCE="$ROOT" sbt -batch '++2.12.18!' "$FOCUSED"   # the focused list in native.sh
+sbt -batch '++2.13.14!' test                                    # release axis
+sbt -batch '++2.12.18!' "$FOCUSED"                              # release axis
+cd ../..
+python3 -B SpinalLean/plan/results/N5/faults.py fd3ff9c0e
+# In an export of fd3ff9c0e:
+sbt -batch '++2.12.18!' core/compile lib/compile
+sbt -batch '++2.13.12!' core/compile lib/compile
+```
+
+N5Spec also ran with a PATH of only `/usr/bin`, `/bin`, `/usr/sbin`, `/sbin` and
+the directories of `java` and `sbt`, as in step 2 of [native.sh](native.sh).
+
+| Check | Result |
+|---|---|
+| Smoke | "Repository checks passed." |
+| Scope | One path outside N5: `SpinalLean/contracts/compiler.md`. See [Scope and compatibility](#scope-and-compatibility). |
+| Whitespace | No output. |
+| N5Spec, source axis, 2.13.14 | 19 of 19 passed. |
+| N5Spec, bare PATH | 19 of 19 passed. None of `lean`, `lake`, `verilator`, `yosys` or `iverilog` was found. |
+| Backend, source axis, 2.13.14, full | 226 of 226 passed. |
+| Backend, source axis, 2.12.18, focused | 132 of 132 passed. |
+| Backend, release axis, 2.13.14, full | 207 of 207 passed. This axis compiles the legacy `checkConfig` and `NativeStandalone` against SpinalHDL 1.15.0. |
+| Backend, release axis, 2.12.18, focused | 113 of 113 passed. |
+| Root `core/compile lib/compile`, 2.12.18 and 2.13.12 | Both exit 0. |
+| `faults.py fd3ff9c0e` | Baseline 19 passed. All 18 faults detected, exit 0. |
+
+The first release 2.12.18 run was stopped by a job time limit during a
+Verilator build in N3aSpec ("Terminated: 15"). This was not a test result.
+The rerun above passed.
+
+| New fault | N5Spec | Failure text |
+|---|---|---|
+| Accept an inserted phase inside the checks | 1 failed | "inside the checks: Expected exception java.lang.IllegalArgumentException to be thrown, but no exception was thrown" |
+| Accept a declared netlist phase after the checks | 1 failed | "netlist phase after the checks: Expected exception java.lang.IllegalArgumentException to be thrown, but no exception was thrown" |
+| Translate a graph changed after the checks (no comparison) | 1 failed | "source: Expected exception java.lang.IllegalStateException to be thrown, but no exception was thrown" |
+| Record signals without kind, direction, clock domain or width | 1 failed | "register kind: Expected exception java.lang.IllegalStateException to be thrown, but spinal.core.internals.lean.UnsupportedDesignException was thrown" |
+| Accept `noAssert` on the native path | 2 failed | "noAssert was accepted on the native path" |
+| Accept `noAssert` on the legacy paired path | 1 failed | "noAssert was accepted on the legacy paired path by generate" |
+
+The 12 earlier faults are still detected, each for its earlier reason. The
+retry fault now also fails the late edit test, because the second elaboration
+counts the generator twice there. The printer and the global data faults fail
+more tests than before, because N5Spec has more tests that publish.
+
+### Limits
+
+- The record covers the attributes listed in [Policy](#policy). An in-place
+  edit of anything else after the checks is not detected. Examples are tags,
+  memory attributes such as word count or read-under-write policy, and
+  black box generics. The translator refuses memories and black boxes today.
+- In the fault "record signals without kind ...", the register kind edit made
+  `r := r + a` combinational. The translator refused that loop, so the test
+  failed with the wrong exception, not silently. The clock domain case comes
+  after it in the same loop. This replay does not show separately whether the
+  translator alone would refuse a falling edge.
+- Rules 1 and 2 use the declared phase list. A phase that a later phase
+  constructs and runs inside its own `impl` is seen only by rule 3.
+- The legacy paired v1 path keeps its inserter behavior. An inserter there can
+  still change the graph between the checks and `PhaseVerilog`. Lean and
+  Verilog then come from that same graph, because `Translate` runs directly
+  before the printer. Only `noAssert` is new there. N6 must apply A1 to the
+  native paired member.
+- The legacy `noAssert` refusal has a test only on the source axis. N5Spec is
+  not compiled on the release axis. The release axis compiles the change.
+- `NativeManifest.read` still accepts a `GENERATED` v2 manifest with
+  `"noAssert": true`. N5mSpec writes one on purpose to test the layout. No
+  writer path can now produce one. Changing the reader belongs to N5m.
+- The N1 text "change the graph after the checked boundary" is not changed.
+  This fix reads "the checks" as starting at `PhaseCheckIoBundle`. N1 is
+  closed, so this reading is recorded here and in the contract.
+- The printer comparison, the Mill jars and the N1 client were not run again.
+  `Phase.scala` and the printers did not change.
+
+### Scope and compatibility
+
+Flag these for the reviewer and integrator.
+
+- Scope extension: `SpinalLean/contracts/compiler.md` is outside the N5 write
+  paths. The task asked for the relevant contract edits. The edit replaces
+  the stale extension wording and adds the two rules. `scope N5` reports this
+  file.
+- Compatibility, legacy paired v1: `SpinalLean.generate`, `attach` and the
+  facade's `generateLeanWithVerilog` now refuse a configuration with
+  `noAssert = true`, including `withoutAssert`. Before this change, such a call
+  published v1 `GENERATED`. The v1 bytes for accepted configurations did not
+  change. The full backend suites on both axes pass.
+- Compatibility, native: an inserter that adds a phase inside the checks, or
+  a netlist phase after them, is now refused. A custom `devicePhaseHandler`
+  that edits the graph in `PhaseDevice` now fails at translation. Neither
+  case was released.
+
+### Temporary paths
+
+Logs and the probe spec were in this session's scratchpad, `n5audit/`. They
+were removed after this record. `faults.py` and the root build removed their
+exports. The checkout stays unmerged for the independent review.
