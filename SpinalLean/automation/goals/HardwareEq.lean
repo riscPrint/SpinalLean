@@ -44,6 +44,34 @@ private def requireAdapter (env : Kernel.Environment) (name : Name)
   unless d.safety == .safe && d.levelParams.isEmpty && matchesType d.type type do
     throwError "expected a safe definition {name} with the bound port types"
 
+/-- Whether `target` occurs in the types or values of `root` and of everything
+that `root` uses, transitively. Inductive types bring in their constructors. -/
+private partial def dependsOn (env : Kernel.Environment) (root target : Name) : Bool :=
+  go [root] {}
+where
+  go : List Name → NameSet → Bool
+    | [], _ => false
+    | n :: ns, seen =>
+      if seen.contains n then go ns seen else
+      match env.find? n with
+      | none => go ns (seen.insert n)
+      | some ci =>
+        let used := ci.getUsedConstantsAsSet
+        if used.contains target then true else
+        let extra := match ci with
+          | .inductInfo i => i.all ++ i.ctors
+          | .ctorInfo k => [k.induct]
+          | _ => []
+        go (used.toList ++ extra ++ ns) (seen.insert n)
+
+/-- Neither side may use the other, directly or through other definitions.
+A shared helper that both sides call is not detected. -/
+private def requireSeparate (env : Kernel.Environment) (model reference : Name) : CoreM Unit := do
+  if dependsOn env model reference then
+    throwError "the hardware model {model} depends on the reference {reference}"
+  if dependsOn env reference model then
+    throwError "the reference {reference} depends on the hardware model {model}"
+
 /-- Construct the goal without reading a candidate theorem. -/
 def reconstruct (binding : Binding) (request : Request) : CoreM Expr := do
   unless request.restrictions.isEmpty do
@@ -69,13 +97,22 @@ def reconstruct (binding : Binding) (request : Request) : CoreM Expr := do
   let env := (← getEnv).checked.get
   requireAdapter env binding.model inputs binding.output
   requireAdapter env request.reference operands binding.output
+  requireSeparate env binding.model request.reference
   let applyBoth (f : Expr) := mkApp2 f (.bvar 1) (.bvar 0)
   let eq := mkApp3 (mkConst ``Eq [1]) (bv binding.output.width)
     (applyBoth model) (applyBoth (mkConst request.reference))
   return .forallE `a (bv binding.left.width) (.forallE `b (bv binding.right.width) eq .default) .default
 
 /-- Compare a kernel-checked theorem against the recipient's goal. This local
-check assumes trusted imports. It does not load or replay proof packages. -/
+check assumes trusted imports. It does not load or replay proof packages.
+It refuses a model and a reference where one uses the other, directly or
+transitively. It cannot show that two definitions are independent: a shared
+helper, or a copy of the same body, passes. The offline checker loads the
+model and the reference as separate exports. It refuses a model that uses,
+at any depth, a requirement reference or a pinned semantics name. For the
+two fixture profiles these names cover all the pinned reference's own new
+declarations. For the Rocket profile they do not; that profile also pins the
+model export digest. -/
 def check (binding : Binding) (request : Request) (claim : Name) : CoreM Unit := do
   let expected ← reconstruct binding request
   let some (.thmInfo t) := (← getEnv).checked.get.find? claim
