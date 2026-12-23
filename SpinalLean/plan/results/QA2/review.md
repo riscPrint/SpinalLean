@@ -105,9 +105,11 @@ loaded state.
 
 ### Source mutation replay
 
-The fault was also put into the ordinary path. In a temporary edit,
-`run` called `execute(traces, 1)`. On SpinalHDL 1.15.0 and Scala 2.13.14,
-4 tests failed and 3 passed:
+The fault was also put into the ordinary path. This replay ran on the
+seven-test QA2Spec of `894702895`, before the SL-A5 fixes. It was not
+repeated on the current 11 tests. In a temporary edit, `run` called
+`execute(traces, 1)`. On SpinalHDL 1.15.0 and Scala 2.13.14, 4 of the 7
+tests failed and 3 passed:
 
 - Known trace: `Some(Difference(0, Some(0), "q", 10, 61))` (0x0a and 0x3d).
 - All small states: `Some(Difference(0, Some(4), "word 2", 0, 3))`, the
@@ -187,10 +189,11 @@ The test drives them and records what Verilator does. The words start as
 Cycle 4 is the positive control: an in-range write in the same cycle as an
 out-of-range read commits.
 
-This table is a Verilator observation, not a policy. Verilator 5.049, with
-the harness flags and no `--x-assign` option, lowered the Spinal read
-`words[readAddress]` and the write as follows (condensed from
-`obj-memory/VFixture_Fixture__0.cpp` of the Scala 2.12.18 release run):
+Observed behavior: Verilator 5.049, with the harness flags and no
+`--x-assign` option, lowered the Spinal read `words[readAddress]` and the
+write as follows (condensed from `obj-memory/VFixture_Fixture__0.cpp` of the
+Scala 2.12.18 release run). The table records only this version. Another
+Verilator version or other flags can lower these addresses differently:
 
 ```cpp
 vlSelfRef.words_spinal_port0 = ((4U >= (IData)(vlSelfRef.readAddress))
@@ -199,11 +202,11 @@ vlSelfRef.words_spinal_port0 = ((4U >= (IData)(vlSelfRef.readAddress))
 if (VL_LIKELY(((4U >= (IData)(vlSelfRef.writeAddress))))) { /* schedule the write */ }
 ```
 
-Other tools and hardware can differ:
+Policy: this table is not a policy. Other tools and hardware can differ:
 
 - Verilog (IEEE 1364-2005, 4-state) gives `x` for a read of an address
-  that does not exist, and ignores such a write. Two-state Verilator
-  cannot show `x`.
+  that does not exist. Two-state Verilator cannot show `x`. This review did
+  not confirm what IEEE 1364-2005 requires for such a write.
 - This review found no SpinalHDL rule for such an address.
 - Synthesized hardware can alias the address, return any value or write
   another word.
@@ -261,7 +264,8 @@ sbt -batch "++2.13.14!" "$tests" "++2.12.18!" "$tests"
 
 To replay the source mutation, change `execute(traces, 0)` to
 `execute(traces, 1)` in `Simulation.run`, run the release line for Scala
-2.13.14 only, and restore the file.
+2.13.14 only, and restore the file. The recorded 4 failed and 3 passed are
+for the seven tests of `894702895`.
 
 To replay an SL-A5 mutation, make one edit from the
 [mutation table](#mutations), run the matching line below from
@@ -297,10 +301,13 @@ The first looked up ports as `TOP.<pin>`, and every test failed with
 `port clk is missing`. The wrapper scope is not found by that name on this
 Verilator, so the driver now uses `TOP.<top>.<pin>`. The second listed
 writeData both as an input and as an output in the direction test, which
-`compile` refuses as duplicate ports. The full backend suite was not run. Run it on the combined tree at
+`compile` refuses as duplicate ports.
+
+The full backend suite was not run. Run it on the combined tree at
 integration.
 
-Two problems in drafts were found and fixed before these runs:
+Two problems in drafts of the first version, `894702895`, were found and
+fixed before its runs. They are not SL-A5 drafts:
 
 - On Scala 2.12 the name `Port` resolved to the package alias
   `spinallean.Port`, not to the wildcard import. The harness type is now
@@ -329,6 +336,11 @@ Two problems in drafts were found and fixed before these runs:
   The tests check this through the port reads, not in general.
 - Address a is the declared index a. Only `[0:depth-1]` is accepted, which
   is the range SpinalHDL emits.
+- Not every input of the top module must be listed. `compile` checks and
+  the driver sets only the listed pins. The driver never sets or records an
+  input that is not listed. This review has no evidence of the values such
+  inputs have during a run. Do not assume a value for them, such as 0. A
+  claim must list every input that can change its result.
 - The harness does not know which inputs are addresses. It passes any input
   that fits its port. For addresses at or above the depth, only the
   Verilator observation in [Addresses outside the depth](#addresses-outside-the-depth)
