@@ -246,9 +246,17 @@ used the corrected tree. The heavy runs ran in one job under
 ### Reviewer probes
 
 The independent review of `5e34076c1` ran these probes. They are not in
-the test suite. The review ran them on the merge of `5e34076c1` with the
-local `spinallean` branch. Each design went through `cli.lower` and then
-`cli.check`, as in the `check` subcommand.
+the test suite. The review ran them on the tree that merges `5e34076c1`
+with the local `spinallean` branch at `349a71134` (tree `5af345d03`).
+
+- Only the three accepted designs went through `cli.lower` and then
+  `cli.check`, as in the `check` subcommand.
+- For the rejection probes, the review lowered the chained design with
+  `cli.lower` and compiled its Lean file. Then the probe script edited a
+  copy of `netlist.json` for each case, outside Yosys.
+- The seven edit cases called `read_netlist` and `lean.audit` directly.
+- The duplicate key case used only the audit. It did not call the Python
+  reader.
 
 | Probe | Result |
 |---|---|
