@@ -94,3 +94,39 @@ Set `PROCESS_LOG_REPS=400` for a longer stress run.
 - The log is still one merged text. A caller cannot tell stdout from stderr. `runLean` and `runVerilator` still parse stderr lines as result rows if a tool writes any. This behavior is unchanged.
 - Four specs outside the assigned paths have the same pattern: `ShiftSpec.scala` (two functions, one `StringBuilder`), `ProofSpec.scala`, `SequentialProofSpec.scala` and `MEM1Spec.scala` (one function for both streams). They are not changed here. They should get the same fix in a separate change. Their Lean runs rarely write to both streams at once, but the hazard is the same.
 - The test uses `sh`, `awk` and a writable temporary directory.
+
+## Integration
+
+The reviewed commit `2d77be684` (base `c4689bdb9`) was merged with `--no-ff`
+as `e7eefc2df6c0a5fe9aca5298892940365a71b0ed` on `1a01ae579`. The diff from
+`1a01ae579` to the merge is byte-identical to the reviewed diff from
+`c4689bdb9` to `2d77be684`. No other file under `SpinalLean/backend/` changed
+between `c4689bdb9` and `1a01ae579`. Before the merge, a fetch showed that
+`origin/spinallean` was `1a01ae579` and contained `8f95b549c`, so the merge is
+a fast-forward of `origin`. SL-A5 is an audit ID: no planner task closes, and
+`completed.json` does not change.
+
+An independent review accepted the change. Its mutants were the old
+`Equivalence.run` code, a line and its newline in two appends, a dropped
+stderr stream and a lost exit code. The test detected each mutant.
+
+The integrator ran these checks on a `git archive` of the merge (tree
+`f94d7c532`), in one `scripts/with-lock.sh boom` job with
+`spinal-boom/env.sh`:
+
+| Run | Result |
+|---|---|
+| Red: the merge tree with the `Equivalence.scala` of `c4689bdb9`, release, Scala 2.13.14, `ProcessLogSpec` | 3 passed, 2 failed: the concurrent stress test and the failing exit test. 2 logger threads stopped with `ArrayIndexOutOfBoundsException` |
+| `ProcessLogSpec LiteralSpec NamesSpec SwitchSpec`, release 1.15.0, Scala 2.13.14 | 16 of 16 passed |
+| Same, release 1.15.0, Scala 2.12.18 | 16 of 16 passed |
+| Same, source axis (SpinalHDL built from the merge tree), Scala 2.13.14 | 16 of 16 passed |
+| Same, source axis, Scala 2.12.18 | 16 of 16 passed |
+
+No green log has an exception in a logger thread. Smoke on Python 3.15.2
+and 3.11.18, the planner check (190 tasks, 72 closed) and `git diff --check`
+passed on the merge. Logs are in the workspace directory
+`.spinallean-paused-20261216/evidence/sla5-merged/`. They are not in this
+fork.
+
+The four sibling specs in [Limits](#limits) do not change in this merge.
+Their fix is a separate SL-A5 change.
