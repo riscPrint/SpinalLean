@@ -384,3 +384,52 @@ Use this for the combined review of SL-A6 and N5. It is not done here.
 - The unread-condition fix covers the one illegal Verilog shape that the read path knows. Other printer shapes that tools refuse are not audited here.
 - The unread-condition checks cover division, dynamic index and signed literal shift. Other value-level checks of the read path are not audited here.
 - Verilator and Yosys are the oss-cad-suite builds named in the evidence. Other versions may parse differently.
+
+## Integration
+
+The clean publication branch `t3/publish-spinallean-final-delta` at
+`6eb7da3d8` (publication commit `6f1329267`, base `e7eefc2df`) was merged with
+`--no-ff` as `201faad16a53dfc4ef6e48f193902b7b8c19d9ca` on `7dbe593e7`. The
+diff from `7dbe593e7` to the merge is byte-identical to the reviewed diff from
+`e7eefc2df` to `6eb7da3d8`. The code, README and test diffs of that branch are
+byte-identical to the independently accepted net diff of the private branch
+at `2a07a0313`. The private commits `c6aa32f37`, `fd88b47c6`, `68a978bdc` and
+`2a07a0313` are not ancestors of the merge, and no remote branch contains
+them. Before the merge, a fetch showed that `origin/spinallean` was
+`7dbe593e7` and contained `8f95b549c`. SL-A6 is an audit ID: no planner task
+closes, and `completed.json` does not change. The outcome is accepted, per
+the independent reviews and the merged replay below.
+
+The integrator ran these checks on `git archive` trees of the merge (tree
+`ef126698d`), each with `SpinalLean/rtl`, in one `scripts/with-lock.sh boom`
+job with `spinal-boom/env.sh`:
+
+| Check | Result |
+|---|---|
+| Full backend `test`, release and source axes, Scala 2.13.14 and 2.12.18 | 250 of 250 passed on each of the four builds. `SLA6Spec` is included |
+| QA1 registry, the QA1 review command, both axes | 40 tests passed. SHA-256 `d009e289214b98053cfbf67e16de2104b9712af860ceca63130f8c3cadf5e481` on both axes, as in QA1 |
+| [Fault replay](#fault-replay), source axis, 2.13.14 | Fix control 12 of 12. With the two compiler files of `e7eefc2df`: 12 tests in one completed suite, 8 passed, 4 failed. The four failures and their first lines are exactly the expected block |
+| Mutation: remove the `illegalVerilog` check in `Reader` | 4 failed: `SL-A6-3 named conditions are signals and keep the read-path refusals` (no refusal for `local-shift-named`), the two inline shift tests (the inline refusal is no longer equal to the named result), and `ShiftSpec` `the backend refuses the literal shift and writes only the diagnostic manifest` |
+| Mutation: remove the `illegalVerilog` check in `checkUnreadConditions` | 2 failed: the two inline unread shift tests, with `List()` in place of `illegal Verilog` |
+| Mutation: remove `checkConfig` from the `Translate` phase | 7 failed: `SL-A6-2 an attached configuration refuses a later dumpWave and leaves no GENERATED output`, and the six N3a tests that refuse a changed copy of an attached configuration |
+| Standalone `compare.py 201faad16` from the fork root, outside any lock | Exit 0. Scala 2.13.14 and 2.12.18 each matched all 79 manifests (23 combinational, 25 sequential, 31 refusals) and checked 40 failed regenerations |
+
+The mutations ran `SLA6Spec`, `ShiftSpec`, `N3aSpec` and `OptionsSpec` on the
+source axis with Scala 2.13.14, one mutation per archive. Each fails only for
+its own reason. Smoke on Python 3.15.2 and 3.11.18, the planner check and
+`git diff --check` passed. The v1 evidence and pins do not change. Logs are
+in the workspace directory `.spinallean-paused-20261216/evidence/sla6-merged/`.
+They are not in this fork.
+
+### Correction of the index rule
+
+The independent review corrected one statement. The fix, the
+[Other value-level checks](#fix-1) list and the backend README said that an
+index that can exceed the vector is refused only where an output can
+observe it. That is not exact. The `Reader` check refuses the index where a
+translated signal reads it, also when no output reads that signal. In named
+mode (`nameWhenByFile = true`) a `when` condition is a printed signal, so the
+local `when(a(i))` and `switch(a(i))` cases are refused, as the
+[Result](#result-1) table shows. The index of an inline unread condition is
+not checked. The record commit corrects the backend README sentence. It
+changes no code and no test.

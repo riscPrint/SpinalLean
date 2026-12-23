@@ -183,7 +183,7 @@ Generation stops with `UnsupportedDesignException` for all other constructs. It 
 - Power-on values: `initial` assignments, `simInit` and `randBoot`. Also an initial value in a clock domain without a reset.
 - A `switch` without a default whose masked keys overlap, if an earlier arm does not assign the signal. SpinalHDL 1.15.0 omits the label of that arm in Verilog, so the RTL differs from the source.
 - Dependency cycles between whole signals or instances, even if each bit is acyclic. This includes a path from a registered output of a child back to an input of that child.
-- A signed literal shifted left by a `UInt`. SpinalHDL prints illegal Verilog for it, such as `8'hfb[7]`. This applies also to a `when` condition or `switch` subject that no signal reads, because SpinalHDL still prints it. A statement with an empty body is removed before translation, so it is not refused. An index that can exceed the vector is refused only where an output can observe it.
+- A signed literal shifted left by a `UInt`. SpinalHDL prints illegal Verilog for it, such as `8'hfb[7]`. This applies also to a `when` condition or `switch` subject that no signal reads, because SpinalHDL still prints it. A statement with an empty body is removed before translation, so it is not refused. An index that can exceed the vector is refused where a translated signal reads it, also when no output reads that signal. Thus a design can be refused for an index in a named signal, for example a `when` condition that `nameWhenByFile` names. The index of an inline unread condition is not checked.
 
 Use a single Verilog file. The backend rejects `oneFilePerComponent`,
 SystemVerilog and VHDL at attachment time. It also rejects `dumpWave`:
