@@ -4,8 +4,10 @@ Base `f7d3d5414c8330f3be2320737c3d2f9810335cba` on `t3/implement-spinallean-n5`.
 Implementation commit `31f3ebaf8ef2e626fa5e87e3db7c223cd8c35a56`. The first
 record is `c87c5c21c`. Review tests and faults are in `b6c954540`. See
 [Review follow-up](#review-follow-up). Audit fixes A1 and A2 are in
-`fd3ff9c0e`. See [Audit A1 and A2](#audit-a1-and-a2). Keep the checkout
-unmerged until independent review.
+`fd3ff9c0e`. See [Audit A1 and A2](#audit-a1-and-a2). The independent
+review accepted A2 and blocked A1. The A1 revision is in `32c7c996b`. See
+[Audit A1 revision](#audit-a1-revision). Keep the checkout unmerged until
+independent review.
 
 ## Claim
 
@@ -293,7 +295,9 @@ A1, native path only:
    `PhaseCheckIoBundle`. Diagnostic: "SpinalLean: phasesInserters added a
    netlist phase after PhaseCheckIoBundle". Rules 1 and 2 apply before
    elaboration, so the generator does not run.
-3. Record the graph in a native phase directly after `PhaseCheckCrossClock`.
+3. Superseded by the [A1 revision](#audit-a1-revision), which compares two
+   translations instead of a graph record. Original text: record the graph in
+   a native phase directly after `PhaseCheckCrossClock`.
    At translation, compare it with the graph again. If they differ, throw
    `IllegalStateException` "SpinalLean: a phase changed the graph after
    PhaseCheckCrossClock. ...". The prior result is already invalid, and the
@@ -314,7 +318,9 @@ transformation phases. Every check sees those edits. Also allowed: a
 `PhaseMisc` or `PhaseCheck` after the checks that does not change the graph,
 such as progress output, statistics or a user lint.
 
-A2, both paths: refuse `noAssert = true` before elaboration.
+A2, both paths: refuse `noAssert = true`. The timing below is corrected in
+the [A1 revision](#a2-timing-correction): a copy of an attached configuration
+is refused only after the generator has run.
 `NativeStandalone.apply` throws "SpinalLean: noAssert must be false for
 generateLean". The legacy `SpinalLean.checkConfig`, which `attach`, `generate`
 and the facade's `generateLeanWithVerilog` call, throws "SpinalLean: noAssert
@@ -454,3 +460,228 @@ Flag these for the reviewer and integrator.
 Logs and the probe spec were in this session's scratchpad, `n5audit/`. They
 were removed after this record. `faults.py` and the root build removed their
 exports. The checkout stays unmerged for the independent review.
+
+## Audit A1 revision
+
+Base `e9331f812`. Fix commit `32c7c996b`. Owner: the N5 implementer, Claude
+Opus 5.5. A2 is unchanged. A fresh independent review follows. Keep the
+checkout unmerged.
+
+### Findings at the base
+
+The independent review accepted A2 and blocked A1. Its probe ran on
+`e9331f812`. Each edit runs in an undeclared `PhaseMisc` directly before
+`PhaseGetInfoRTL`, after all checks.
+
+| Edit after the checks | Result at the base |
+|---|---|
+| `y := x(0)` on `Bits(4)`, `bitId` 0 to 3 | `GENERATED`, Lean `getLsbD 3` |
+| The same, `bitId` 0 to 9 | `GENERATED`, Lean `getLsbD 9`. The same edit before `PhaseCheckIoBundle` fails with `SpinalExit`. |
+| `x(3 downto 0)` to `x(7 downto 4)` (`hi`, `lo`) | `GENERATED` |
+| `BitAssignmentFixed` ids 0 and 1 swapped | `GENERATED` |
+| `SwitchStatementKeyBool.key` from `M"1-"` to `M"0-"` | `GENERATED` |
+| `randomBoot` tag removed from a register | `GENERATED`. Without the edit the design is refused ("power-on value"). |
+| `RangedAssignmentFixed` `hi`/`lo` moved | refused by the translator as a latch, not by the record |
+
+The record of `fd3ff9c0e` held widths, arities and literal values, but not
+these fields. The review's faults on the record also showed that N5Spec did
+not need four of its parts: literal values (R1), expression width and arity
+(R2), component hierarchy (R3) and statement scope (R5). Only R4 (identity
+only) was detected.
+
+This revision reproduced the finding first. The new N5Spec ran against the
+core of `e9331f812` (source axis, Scala 2.13.14): "an in-place edit after the
+checks ..." failed at its first case, "bit index: Expected exception
+java.lang.IllegalStateException to be thrown, but no exception was thrown".
+
+### Policy
+
+Rules 1 and 2 (inserted phases) are unchanged. Rule 3 is replaced.
+
+3. Directly after `PhaseCheckCrossClock`, the native phase `Checked`
+   translates the checked graph with an `IdentityNaming`: a fixed label for
+   each object (`n<k>`, `d<k>` for a definition) in place of its name. At the
+   checked boundary, `Translate` first runs the real translation, then
+   translates the final graph again with the same labels. If the two results
+   differ, it throws `IllegalStateException` "SpinalLean: a phase changed the
+   graph after PhaseCheckCrossClock. ..." and publishes nothing, also not a
+   refusal manifest. The prior result is already invalid.
+
+The comparison holds every field of the snapshot: for each module its
+namespace, Lean text, ports, registers, stateful children and clock; the
+coverage counts; for each component its label, path, definition, class,
+source frames, ports and clock pins with their labels, registers, stateful
+children, namespace, signals and instances. A refused translation compares
+by its full problem list. Another exception compares by class and message.
+
+The translator and `Clocking` read every name through a `Naming` parameter.
+`Naming.Final` (`getName()`, `definitionName`) is the default, so the
+published translation and all v1 output are unchanged. Both comparison
+translations use the same labels, so a name change after the checks cannot
+make them differ. A changed value, a different object, a moved statement or
+a changed hierarchy does.
+
+### Why the comparison is complete
+
+The published model and manifest come only from the snapshot of the real
+translation, the names and the run options. The real translation and the
+comparison translations run the same code and read the same fields. Only the
+`Naming` differs. Thus, if the two labelled results are equal, the checked
+graph and the final graph give the same model apart from names. There is no
+list of fields to keep in step with the translator.
+
+The fields that the translation reads, from an audit of `Translator.scala`,
+`Clocking.scala` and `Provenance.scala`:
+
+- Components: `children` and their order, `parent`, the statements of
+  `dslBody`, the ports in `getOrdredNodeIo`, `pulledDataCache`, the class.
+- Signals: direction, `isReg`, `isAnalog`, `isInOut`, type and width,
+  `hasInit`, the `randomBoot` and `SimInitTag` tags, the component, the
+  statement list (`hasOnlyOneStatement`, `head`) and the root scope.
+- Clock domains: `clock`, `reset`, `softReset`, `clockEnable`, and from the
+  configuration `clockEdge`, `resetKind`, `resetActiveLevel` and
+  `clockEnableActiveLevel`.
+- Statements: `target`, `source` and `finalTarget` of assignments, the scope
+  links (`parentScope`, `head`, `last`, next and previous), `when` conditions
+  and branches, switch `value`, `elements`, `keys`, `defaultScope`, and
+  `SwitchStatementKeyBool.key` and `cond`.
+- Expressions: literal `value`, `bitCount`, poison mask and `BoolLiteral`
+  value; operands; `Resize.size`; shift amounts; `Repeat.count`; multiplexer
+  `select` and `inputs`; `bitId`, `hi`, `lo`, `offset`, `size` and `bitCount`
+  of fixed and floating accesses and assignments; every width.
+- Provenance: the instance number and the traces and origins recorded at
+  elaboration.
+
+`MemoryDescriptor` also reads memory fields. It is not on the native
+translation path: the translator refuses memories.
+
+### Tests and faults
+
+[N5Spec](../../../backend/src/test/scala/spinallean/N5Spec.scala) has 21
+tests, 2 of them new. Two existing tests were extended.
+
+| Test | Positive | Negative |
+|---|---|---|
+| An in-place edit after the checks of any field that the translation reads (new) | | Each case runs after a prior result (or a prior refusal) and must throw the graph diagnostic, run the generator once and leave the directory empty. Cases: bit index 0 to 3 and 0 to 9; fixed range `hi`/`lo`; ranged assignment `hi`/`lo`; bit assignment ids swapped; masked switch key; literal value 3 to 5 and literal width 4 to 3; one multiplexer input removed (arity); an assignment moved out of its `when` (scope); a child's source, a child's bit index, the child order (hierarchy); reset level; `randomBoot` removed from a refused design; `randomBoot` removed from a design that stays refused for an assertion. The bit index 9 edit before the checks fails with `SpinalExit`. |
+| Changes after the checks that the translation does not read (new) | An equal clock domain copy; an attribute, `crossClockDomain` and a user tag: Lean bytes equal a run without the edit. `overrideLocalName("renamed")` on the register: `GENERATED`, and the Lean equals the plain Lean with `renamed` for `r`. A Xilinx device handler that adds an attribute in `PhaseDevice`: called once, same Lean bytes. | |
+| A phase after the checks that edits the graph (extended) | | The five earlier cases now use the shared helper. |
+| Assertions and `noAssert` (extended) | | A copy of an attached configuration with `noAssert = true`: `IllegalArgumentException` "SpinalLean: noAssert must be false", after the generator ran once, with no file. |
+
+The review's record faults R1 to R5 changed code that no longer exists. Each
+category has a regression and a fault on the comparison:
+
+| Review fault | Regressions | Fault on the comparison |
+|---|---|---|
+| R1 literal values | literal value | "compare the translations without their Lean text" |
+| R2 width and arity | literal width, range, multiplexer arity | "compare the translations without their Lean text" |
+| R3 hierarchy | child source, child bit index, child order | "compare only the top component" |
+| R4 identity only | source, loop, removed statement | "label objects by their names" (the inverse: names must not decide) |
+| R5 statement scope | scope | "compare the translations without their Lean text" |
+
+[faults.py](faults.py) now has 22 faults. The two record faults are
+replaced by five comparison faults, and one A2 fault is new:
+
+| New fault | Expected failure |
+|---|---|
+| Translate a graph changed after the checks (no comparison) | "source: Expected exception java.lang.IllegalStateException" |
+| Compare the translations without their Lean text | "bit index: Expected exception java.lang.IllegalStateException" |
+| Compare only the top component | "child bit index: Expected exception java.lang.IllegalStateException" |
+| Compare refusals without their problems | "refused design: Expected exception java.lang.IllegalStateException" |
+| Label objects by their names | a publishing test throws "java.lang.IllegalStateException: SpinalLean: a phase changed the graph after PhaseCheckCrossClock" |
+| Check `noAssert` only when attaching | "noAssert was accepted in a copy of an attached configuration" |
+
+### A2 timing correction
+
+A2 is unchanged. The earlier record and contract said that every Lean path
+refuses `noAssert` before elaboration. That is true for the native call,
+`generate`, `generateLeanWithVerilog` and `attach` itself. It is not true
+for a copy of an attached configuration. The review probe called
+`attach(config)`, then `attached.config.copy(noAssert = true).generateVerilog`.
+`attach` accepted the configuration. The attached `Translate` phase then
+refused the copy with `IllegalArgumentException`, after the generator had
+run and before `PhaseVerilog`. No file was written. The contract and N5Spec
+now state this timing.
+
+### Replay
+
+On 2026-12-23 under `scripts/with-lock.sh boom`. JDK 21.0.13 from
+`spinal-boom/env.sh`. The checkout was clean at `32c7c996b`.
+
+```sh
+python3 -B scripts/spinallean-smoke.py
+python3 -B scripts/spinallean_tasks.py scope N5 --base e9331f812
+git diff --check e9331f812 32c7c996b
+# Red: the new N5Spec on an export of e9331f812 (source axis, 2.13.14).
+bash SpinalLean/plan/results/N5/native.sh "$PWD" 32c7c996b "$EVIDENCE"
+```
+
+`native.sh` runs the backend suites on both axes, N5Spec with a bare PATH,
+root `core/compile lib/compile core/package` with the printer comparison and
+the N1 client in exports of `f7d3d5414` and `32c7c996b` on Scala 2.12.18 and
+2.13.12, the Mill jars, and `faults.py 32c7c996b`.
+
+| Check | Result |
+|---|---|
+| Smoke | "Repository checks passed." |
+| Scope | One path outside N5: `SpinalLean/contracts/compiler.md`. |
+| Whitespace | No output. |
+| Red: new N5Spec on `e9331f812` core | 19 passed, 2 failed: the in-place edit test ("bit index: Expected exception java.lang.IllegalStateException to be thrown, but no exception was thrown") and the unread-changes test (a control fixed after the red run; see below). |
+| N5Spec, source axis, 2.13.14 | 21 of 21 passed. |
+| N5Spec, bare PATH | 21 of 21 passed. None of `lean`, `lake`, `verilator`, `yosys` or `iverilog` was found. |
+| Backend, source axis, 2.13.14, full | 228 of 228 passed. |
+| Backend, source axis, 2.12.18, focused | 134 of 134 passed. |
+| Backend, release axis, 2.13.14, full | 207 of 207 passed. |
+| Backend, release axis, 2.12.18, focused | 113 of 113 passed. |
+| Root builds, base and revision, 2.12.18 and 2.13.12 | All four exit 0. The printer output of the base and the revision is identical (12 files, empty diff). |
+| Mill `core[2.12.18].jar` and `core[2.13.12].jar` | Exit 0. 1438 classes each, 121 in `spinal.core.internals.lean`. |
+| `faults.py 32c7c996b` | Baseline 21 passed. All 22 faults detected, exit 0. Each new fault failed with its expected text. |
+
+In the red run, the unread-changes test failed at its rename control: at
+the base and at the fix, `setName` after name allocation has no effect,
+because the reflection name has a higher priority. The control now uses
+`overrideLocalName`. A first green run also showed that a Xilinx device
+renames a top named `Tagged`, a SystemVerilog keyword, so the fixture is
+`Marked`. Neither was a defect of the fix.
+
+The 16 earlier faults are still detected for their earlier reasons. The
+review probe itself was not run again. Its cases are in N5Spec.
+
+### Limits
+
+- Cost: a native call now translates three times: once at `Checked` and
+  twice at the boundary. Each translation is linear in the graph.
+- Names, attributes, tags that the translation does not read, and other
+  unread state may still change after the checks. They do not reach the
+  standalone artifacts. N6 prints Verilog, which reads more of this state
+  (attributes, names, memories). N6 must extend the comparison to what the
+  printer reads, or apply the same idea to the printed RTL.
+- The comparison runs after the real translation. A user `getName` override
+  that edits the graph while the real translation runs and restores it
+  before the comparison is not detected. That is deliberate in-process
+  interference, outside the threat model of this audit.
+- The comparison is exact. A late edit that gives an equal model by another
+  route, such as a new but equal literal object, is refused, because the
+  labels differ. Such an edit must move before `PhaseCheckIoBundle`.
+- Name allocation runs after the checks, so no check sees the final names.
+  This was already so before N5.
+- Rules 1 and 2 are unchanged. The limits recorded for them above still
+  apply.
+
+### Scope and compatibility
+
+- Scope: the code changes are in `core/src/main/scala/spinal/core/internals/lean/`
+  (`NativeStandalone`, `Translator`, `Clocking`, `LeanPrinter`, new
+  `Naming`), N5Spec and `plan/results/N5/`. `SpinalLean/contracts/compiler.md`
+  is again the one path outside N5, as recorded above.
+- Compatibility: `Translator`, `Clocking` and `LeanTranslation.snapshot` take
+  an optional `Naming`. The default keeps every call and all bytes. A native
+  inserter phase or device handler that changes what the translation reads
+  after the checks is now refused, as the contract requires. Before this
+  revision some such edits published.
+
+### Temporary paths
+
+Logs, the red export and the evidence of this revision were in this
+session's scratchpad, `n5fix/`. They are removed after this record.
+`faults.py` and `native.sh` removed their own exports. The Mill `out/`
+directory in the checkout is ignored by Git.
