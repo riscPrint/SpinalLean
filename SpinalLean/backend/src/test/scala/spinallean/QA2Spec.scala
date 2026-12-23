@@ -27,22 +27,33 @@ private object QA2Fixtures {
     Seq(Pin("readAddress", address), Pin("writeEnable", 1), Pin("writeAddress", address), Pin("writeData", width))
   }
 
-  /** Reads before the edge, then commits an enabled write. Inputs are in the order of `ports`. */
+  /** Reads before the edge, then commits an enabled write. Inputs are in the order of `ports`.
+    *
+    * It defines only addresses below the depth. It refuses a read of another address, and an enabled
+    * write to one. A disabled write never uses its address. QA2 fixes no policy for other addresses.
+    */
   def model(words: Seq[BigInt], inputs: Seq[Seq[BigInt]]): Run = {
     var state = words.toVector
+    def index(kind: String, a: BigInt): Int = {
+      require(a >= 0 && a < state.size, s"$kind address $a is outside depth ${state.size}")
+      a.toInt
+    }
     Run(words, inputs.map { row =>
       val Seq(read, enable, address, data) = row
-      val q = state(read.toInt)
-      if (enable == 1) state = state.updated(address.toInt, data)
+      val q = state(index("read", read))
+      if (enable == 1) state = state.updated(index("write", address), data)
       Cycle(Seq(q), state)
     })
   }
 
-  def build(name: String, depth: Int, width: Int, memory: Memory): (Simulation, String) = {
+  def build(name: String, depth: Int, width: Int, memory: Memory): (Simulation, String) =
+    buildWith(name, depth, width, ports(depth, width), Seq(Pin("q", width)), memory)
+
+  def buildWith(name: String, depth: Int, width: Int, inputs: Seq[Pin], outputs: Seq[Pin], memory: Memory): (Simulation, String) = {
     val config = TestRun.config(name)
     val report = config.generateVerilog(new Fixture(depth, width))
     val rtl = new File(config.targetDirectory, s"${report.toplevelName}.v")
-    (compile(rtl, report.toplevelName, "clk", ports(depth, width), Seq(Pin("q", width)), memory), TestRun.text(rtl))
+    (compile(rtl, report.toplevelName, "clk", inputs, outputs, memory), TestRun.text(rtl))
   }
 
   /** A hand-written module, for the shapes that SpinalHDL never emits. */
@@ -179,5 +190,109 @@ class QA2Spec extends AnyFunSuite {
         |""".stripMargin, Memory("words", 4, 8), Seq(Pin("q", 8)))
     val observed = sim.run(Seq(Trace(initial, (0 until 4).map(a => b(a)))))
     assert(observed == Seq(Run(initial, initial.map(q => Cycle(Seq(q), initial)))))
+  }
+
+  test("a pin whose width or direction differs from the RTL port is refused") {
+    // Fixture(4, 2) has 2-bit addresses, 2-bit writeData and a 2-bit q.
+    def refused(sim: Simulation, message: String, row: Seq[BigInt] = b(0, 0, 0, 0)): Unit = {
+      val error = intercept[IllegalArgumentException](sim.run(Seq(Trace(Seq.fill(4)(BigInt(0)), Seq(row)))))
+      assert(error.getMessage.contains(message), error.getMessage)
+    }
+    // Before the fix this build ran and gave q = ff (255) for a 1-bit q and a word of 3.
+    val (wide, _) = buildWith("QA2-pin-wide", 4, 2,
+      Seq(Pin("readAddress", 8), Pin("writeEnable", 1), Pin("writeAddress", 8), Pin("writeData", 8)), Seq(Pin("q", 1)), Memory("words", 4, 2))
+    refused(wide, "port readAddress has 2 bits, expected 8")
+    val (narrow, _) = buildWith("QA2-pin-q", 4, 2, ports(4, 2), Seq(Pin("q", 1)), Memory("words", 4, 2))
+    refused(narrow, "port q has 2 bits, expected 1")
+    // The input writeData listed as an output, so the driver never sets it.
+    val (backwards, _) = buildWith("QA2-pin-direction", 4, 2, ports(4, 2).init, Seq(Pin("writeData", 2)), Memory("words", 4, 2))
+    refused(backwards, "port writeData is not an output (VPI direction 1)", b(0, 0, 0))
+    // A pin that needs other C++ storage than the port stops the build.
+    val error = intercept[IllegalArgumentException](buildWith("QA2-pin-storage", 4, 2,
+      ports(4, 2).init :+ Pin("writeData", 65), Seq(Pin("q", 2)), Memory("words", 4, 2)))
+    assert(error.getMessage.contains("port writeData: storage does not match 65 bits"), error.getMessage)
+  }
+
+  test("an output or word that does not fit its width is a harness error") {
+    val (sim, _) = small
+    val trace = Seq(Trace(b(0, 1, 2, 3), Seq(b(0, 0, 0, 0))))
+    // Positive control: values that fit decode.
+    assert(sim.decode(trace, "L 0 1 2 3\nC 3 0 1 2 3\n") == Seq(Run(b(0, 1, 2, 3), Seq(Cycle(b(3), b(0, 1, 2, 3))))))
+    def refused(text: String, message: String): Unit = {
+      val error = intercept[IllegalArgumentException](sim.decode(trace, text))
+      assert(error.getMessage.contains(message), error.getMessage)
+    }
+    refused("L 0 1 2 3\nC ff 0 1 2 3\n", "trace 0 cycle 0 output q does not fit in 2 bits: 255")
+    refused("L 0 1 2 3\nC 3 0 1 4 3\n", "trace 0 cycle 0 word 2 does not fit in 2 bits: 4")
+    refused("L 0 7 2 3\nC 3 0 1 2 3\n", "trace 0 loaded word 1 does not fit in 2 bits: 7")
+  }
+
+  test("a packed vector or a two-dimensional array is refused, and a 1-bit memory is accepted") {
+    def refused(sim: Simulation, depth: Int, message: String): Unit = {
+      val error = intercept[IllegalArgumentException](sim.run(Seq(Trace(Seq.fill(depth)(BigInt(0)), Nil))))
+      assert(error.getMessage.contains(message), error.getMessage)
+    }
+    // reg [0:3] has 4 elements, range [0:3] and 1-bit selects, but it is not a memory.
+    val packed = handWritten("QA2-packed", "Packed",
+      """module Packed(input clk, input [1:0] readAddress, output q);
+        |  reg [0:3] words;
+        |  assign q = words[readAddress];
+        |endmodule
+        |""".stripMargin, Memory("words", 4, 1), Seq(Pin("q", 1)))
+    refused(packed, 4, "memory words has VPI type 48, expected an unpacked array (vpiRegArray 116)")
+    // Verilator gives vpiSize 8 for [0:3][0:1], so the depth check refuses it. [0:3][0:0] has
+    // vpiSize 4 and range [0:3]; its word at index 0 is itself an unpacked array.
+    def twoD(name: String, top: String, inner: String): Simulation = handWritten(name, top,
+      s"""module $top(input clk, input [1:0] readAddress, output [7:0] q);
+         |  reg [7:0] words [0:3][$inner];
+         |  assign q = words[readAddress][0];
+         |endmodule
+         |""".stripMargin, Memory("words", 4, 8), Seq(Pin("q", 8)))
+    refused(twoD("QA2-two-d", "TwoD", "0:1"), 4, "memory words has 8 words, expected 4")
+    refused(twoD("QA2-two-d-one", "TwoDOne", "0:0"), 4, "memory words has a word of VPI type 116 at index 0, expected vpiReg or vpiBitVar")
+    // Positive control: an unpacked memory of 1-bit words.
+    val bits = handWritten("QA2-bits", "Bits",
+      """module Bits(input clk, input [1:0] readAddress, output q);
+        |  reg words [0:3];
+        |  assign q = words[readAddress];
+        |endmodule
+        |""".stripMargin, Memory("words", 4, 1), Seq(Pin("q", 1)))
+    val words = b(1, 0, 1, 1)
+    assert(bits.run(Seq(Trace(words, (0 until 4).map(a => b(a))))) == Seq(Run(words, words.map(q => Cycle(Seq(q), words)))))
+  }
+
+  test("depth 5: addresses 5 to 7 give what Verilator does, and the reference model refuses them") {
+    val (sim, rtl) = build("QA2-range", 5, 8, Memory("words", 5, 8))
+    assert("""reg\s+\[7:0\]\s+words\s+\[0:4\];""".r.findFirstIn(rtl).isDefined, rtl)
+    val words = hex("11 22 33 44 55")
+    val stimulus = Seq(
+      b(5, 1, 5, 0xa5), // read and write address 5
+      b(6, 1, 6, 0xa6), // read and write address 6
+      b(7, 1, 7, 0xa7), // read and write address 7
+      b(1, 1, 7, 0xee), // in-range read, write address 7
+      b(7, 1, 4, 0xa4)) ++ // read address 7, in-range write: the positive control
+      (0 until 5).map(a => b(a, 0, 0, 0)) // read every word through the port
+    // Observed on Verilator only (see review.md): a read of address 5 to 7 gives 0 and a write there
+    // changes no word. This is not a hardware, SpinalHDL or Verilog policy. IEEE 1364 gives x for such
+    // a read of a 4-state reg, and synthesized hardware may alias or do anything else.
+    val verilatorObserved = Run(words, Seq(
+      Cycle(hex("00"), hex("11 22 33 44 55")),
+      Cycle(hex("00"), hex("11 22 33 44 55")),
+      Cycle(hex("00"), hex("11 22 33 44 55")),
+      Cycle(hex("22"), hex("11 22 33 44 55")),
+      Cycle(hex("00"), hex("11 22 33 44 a4"))) ++
+      hex("11 22 33 44 a4").map(q => Cycle(Seq(q), hex("11 22 33 44 a4"))))
+    assert(sim.run(Seq(Trace(words, stimulus))) == Seq(verilatorObserved))
+
+    // The reference model defines only addresses 0 to 4.
+    def refused(row: Seq[BigInt], message: String): Unit = {
+      val error = intercept[IllegalArgumentException](model(words, Seq(row)))
+      assert(error.getMessage.contains(message), error.getMessage)
+    }
+    refused(b(5, 0, 0, 0), "read address 5 is outside depth 5")
+    refused(b(7, 0, 0, 0), "read address 7 is outside depth 5")
+    refused(b(1, 1, 6, 0xee), "write address 6 is outside depth 5")
+    assert(model(words, Seq(b(1, 0, 7, 0xee))) == Run(words, Seq(Cycle(hex("22"), words)))) // a disabled write
+    assert(model(words, Seq(b(4, 1, 4, 0xa4))) == Run(words, Seq(Cycle(hex("55"), hex("11 22 33 44 a4")))))
   }
 }

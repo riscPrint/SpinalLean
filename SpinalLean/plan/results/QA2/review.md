@@ -1,6 +1,7 @@
 # QA2 Verilator memory load and observation
 
-Base `5b5e5cf234b388ac70887d306e9c3e9671efed32`. The test sources are
+Base `5b5e5cf234b388ac70887d306e9c3e9671efed32`. The first version was commit
+`894702895`. The [SL-A5 fixes](#sl-a5-fixes) follow it. The test sources are
 [MemoryEquivalence.scala](../../../backend/src/test/scala/spinallean/MemoryEquivalence.scala)
 and [QA2Spec.scala](../../../backend/src/test/scala/spinallean/QA2Spec.scala).
 This is test harness work. No emitter file changes. The emitter still refuses
@@ -14,8 +15,13 @@ contents and reports every word. For each trace the driver does these steps:
 
 1. It makes a new model, sets the clock low and calls `eval()` once. Initial
    blocks run in this call.
-2. It finds the memory through VPI. It refuses the memory if it does not
-   have `depth` words, a declared range `[0:depth-1]` and `width`-bit words.
+2. It checks the ports and the memory through VPI. The clock must be a 1-bit
+   input. Each input pin must be an input of the top module, and each output
+   pin an output, with exactly the declared width. The memory must be an
+   unpacked array (`vpiRegArray`) with `depth` words and a declared range
+   `[0:depth-1]`. Each word must be a `vpiReg` or `vpiBitVar` of `width`
+   bits. A `static_assert` per pin also checks the size of the C++ member
+   that the driver writes or prints.
 3. It writes word a at VPI index a, calls `eval()` and reads all words back.
 4. For each cycle it sets the inputs, calls `eval()` and samples the outputs.
    It raises the clock, calls `eval()` and reads all words. Then it lowers
@@ -25,7 +31,8 @@ contents and reports every word. For each trace the driver does these steps:
 loaded words, then for each cycle the outputs and the words after the edge.
 It returns the trace, the cycle (empty for the loaded state), the signal
 (`q` or `word A`) and both values. Runs of different shape are a harness
-error, not a difference.
+error, not a difference. An observed output or word that does not fit its
+width is also a harness error.
 
 The fault knob `runShifted(traces, 1)` maps address a to index
 (a + 1) mod depth. It shifts the load and the observation together. It is
@@ -69,6 +76,10 @@ spec first checks that this model gives the hand table.
 | Shift, all small states | reuse | 256 | See Fault |
 | Shape refusals | 2 SpinalHDL, 1 hand-written | | `memory words has 4 words, expected 5`, `memory words has 8-bit words, expected 9` and `memory words has left bound 3, expected 0` for `reg [7:0] words [3:0]` |
 | Initial block | 1 hand-written | 1 | An initial block sets every word to `99`. The loaded words `0a 1b 2c 3d` replace them, both in the readback and through the read port |
+| Pin refusals | 3 runs, 1 failed build, all 4 by 2 | | `port readAddress has 2 bits, expected 8`, `port q has 2 bits, expected 1`, `port writeData is not an output (VPI direction 1)`, and a build that stops at `port writeData: storage does not match 65 bits` |
+| Value fit | reuse | | `decode` accepts a fitting row and refuses `output q does not fit in 2 bits: 255`, `word 2 ... 4` and `loaded word 1 ... 7` |
+| Array type | 3 hand-written | 1 | `reg [0:3] words` is refused with `has VPI type 48, expected an unpacked array (vpiRegArray 116)`. `[0:3][0:1]` is refused with `has 8 words, expected 4`. `[0:3][0:0]` is refused with `has a word of VPI type 116 at index 0`. Positive control: `reg words [0:3]` loads `1 0 1 1` and reads it through the port |
+| Depth 5, addresses 5 to 7 | 5 by 8 | 1 | Equal to the Verilator observation table below. The reference model refuses reads of 5 and 7 and an enabled write to 6 |
 
 ## Fault
 
@@ -110,6 +121,119 @@ rotated control still fails first at loaded word 0. The shape refusals
 passed because the driver checks the shape before it uses an address. The file was
 then restored from a copy and compared with `cmp`.
 
+## SL-A5 fixes
+
+The QA2 review accepted the claims above. The A5 probes of that review then
+found three gaps. Each gap now has a regression test in QA2Spec. The
+original tests are unchanged and are the positive controls.
+
+### Reproduction of the gaps on `894702895`
+
+The reviewer's probe spec `QA2A5Spec` ran on Scala 2.13.14 with SpinalHDL
+1.15.0. These are its recorded results:
+
+- Pin widths were not checked. `Fixture(4, 2)` has 2-bit addresses,
+  2-bit writeData and a 2-bit q. Pins of 8, 1, 8 and 8 bits and a 1-bit q
+  were accepted. The first read gave `q = 3` for the 1-bit q. A write of
+  0xff put the high bits into the C++ storage of word 0. The VPI readback
+  masked word 0 to 3, but q, printed from its whole C++ member, gave 255.
+  Address inputs 5 and 6, which do not fit 2 bits, also reached the model.
+- A packed vector passed the shape check. `reg [0:3] words` has
+  `vpiSize` 4, range `[0:3]` and 1-bit selects, so it passed as
+  `Memory("words", 4, 1)`. The driver did not check the VPI type. The
+  mutation table shows that only the new type check refuses it.
+- Addresses 5 to 7 of the depth 5 fixture were not exercised. Verilator
+  returned 0 for reads there and changed no word for writes there. The
+  QA2 reference model then failed with
+  `IndexOutOfBoundsException: 5 is out of bounds (min 0, max 4)`.
+
+### Changes
+
+- `MemoryEquivalence.compile` adds a `static_assert` for each pin. It
+  checks that the C++ member has the storage of the declared width (1, 2,
+  4 or 8 bytes, or 4 bytes per 32 bits above 64). A mismatch stops the
+  build.
+- For each new model the driver looks up `TOP.<top>.<pin>` through VPI. It
+  refuses a missing port, an unpacked array, a wrong direction and a width
+  other than the declared one. The clock must be a 1-bit input. The ports
+  of the wrapper scope `TOP` were not found by `vpi_handle_by_name` on this
+  Verilator. The top module scope holds the RTL declaration, with
+  `VLVD_IN` or `VLVD_OUT` and the declared range.
+- The memory must have VPI type `vpiRegArray`. Each word must have type
+  `vpiReg` or `vpiBitVar`. The old size and range checks stay.
+- `Simulation.decode` parses the driver output. It refuses an output or a
+  word that does not fit its declared width. Verilator keeps outputs
+  within their width, so this is a second line of defense.
+- The QA2 reference model checks each address before it indexes. It
+  refuses a read at or above the depth, and an enabled write there. A
+  disabled write does not use its address, so the model accepts any
+  address for it.
+
+### Addresses outside the depth
+
+`Fixture(5, 8)` has 3-bit addresses, so addresses 5, 6 and 7 can be driven.
+The test drives them and records what Verilator does. The words start as
+`11 22 33 44 55`. q is sampled before the edge.
+
+| Cycle | Inputs | q | Words after the edge |
+|---:|---|---|---|
+| 0 | 5 1 5 a5 | 00 | 11 22 33 44 55 |
+| 1 | 6 1 6 a6 | 00 | 11 22 33 44 55 |
+| 2 | 7 1 7 a7 | 00 | 11 22 33 44 55 |
+| 3 | 1 1 7 ee | 22 | 11 22 33 44 55 |
+| 4 | 7 1 4 a4 | 00 | 11 22 33 44 a4 |
+| 5 to 9 | a 0 0 00 for a = 0 to 4 | 11 22 33 44 a4 | 11 22 33 44 a4 |
+
+Cycle 4 is the positive control: an in-range write in the same cycle as an
+out-of-range read commits.
+
+This table is a Verilator observation, not a policy. Verilator 5.049, with
+the harness flags and no `--x-assign` option, lowered the Spinal read
+`words[readAddress]` and the write as follows (condensed from
+`obj-memory/VFixture_Fixture__0.cpp` of the Scala 2.12.18 release run):
+
+```cpp
+vlSelfRef.words_spinal_port0 = ((4U >= (IData)(vlSelfRef.readAddress))
+                                 ? vlSelfRef.words[vlSelfRef.readAddress] : 0U);
+...
+if (VL_LIKELY(((4U >= (IData)(vlSelfRef.writeAddress))))) { /* schedule the write */ }
+```
+
+Other tools and hardware can differ:
+
+- Verilog (IEEE 1364-2005, 4-state) gives `x` for a read of an address
+  that does not exist, and ignores such a write. Two-state Verilator
+  cannot show `x`.
+- This review found no SpinalHDL rule for such an address.
+- Synthesized hardware can alias the address, return any value or write
+  another word.
+
+Bounds for future claims (MEM2, MEM3, MEM4, MEM7 and later rows):
+
+- Claim results only for addresses below the depth, or state and test an
+  explicit policy for other addresses. Do not use this table as that
+  policy.
+- A reference model must check an address before it indexes, as the QA2
+  model does. An `IndexOutOfBoundsException` is a harness defect, not a
+  difference.
+- For a depth that is not a power of two, include out-of-range addresses
+  in the stimulus and require a specific refusal or the stated policy.
+
+### Mutations
+
+Each mutation changed one line of the fixed sources in place, ran only the
+named test on the release axis and Scala 2.13.14, and then restored the
+file from a copy. `cmp` confirmed each restore.
+
+| Mutation (old text, new text) | Test | Observed failure |
+|---|---|---|
+| `ports(); m = memory();` to `m = memory();` | Pin refusals | No exception at the first refusal: the 8-bit pins on 2-bit ports ran |
+| `if (vpi_get(vpiType, m) != vpiRegArray) fail(` to `if (false) fail(` | Array type | No exception for `reg [0:3] words`: it passes the size, range and word checks |
+| `out.zip(outputs).foreach` to `out.zip(outputs).take(0).foreach` | Value fit | No exception for `C ff 0 1 2 3` with a 2-bit q |
+| Delete the `require` line in the model's `index` | Depth 5 | `IndexOutOfBoundsException` instead of `IllegalArgumentException` for read address 5 |
+
+Each failure is in the test that the mutation targets. No other test ran.
+
 ## Reproduction
 
 Run from the fork root in Bash with JDK 21, sbt, Verilator 5, a C++
@@ -139,21 +263,41 @@ To replay the source mutation, change `execute(traces, 0)` to
 `execute(traces, 1)` in `Simulation.run`, run the release line for Scala
 2.13.14 only, and restore the file.
 
+To replay an SL-A5 mutation, make one edit from the
+[mutation table](#mutations), run the matching line below from
+`SpinalLean/backend` under the lock, and restore the file.
+
+```sh
+unset RVW_SPINAL_SOURCE
+sbt -batch "++2.13.14!" 'testOnly spinallean.QA2Spec -- -z "width or direction"'
+sbt -batch "++2.13.14!" 'testOnly spinallean.QA2Spec -- -z "packed vector"'
+sbt -batch "++2.13.14!" 'testOnly spinallean.QA2Spec -- -z "does not fit its width"'
+sbt -batch "++2.13.14!" 'testOnly spinallean.QA2Spec -- -z "depth 5"'
+```
+
 ## Observed results
 
 The host was macOS 27.2.1 on arm64. The tools were Temurin 21.0.13,
 sbt 1.10.7, Verilator 5.049 devel rev v5.048-26-g25d4827bd (mod), Apple
 clang 21.0.0 and Python 3.15.2.
 
-| SpinalHDL | Scala | QA2Spec |
-|---|---|---|
-| Release 1.15.0 | 2.13.14 | 7 passed, 0 failed |
-| Release 1.15.0 | 2.12.18 | 7 passed, 0 failed |
-| This fork (`RVW_SPINAL_SOURCE`) | 2.13.14 | 7 passed, 0 failed |
-| This fork (`RVW_SPINAL_SOURCE`) | 2.12.18 | 7 passed, 0 failed |
+| SpinalHDL | Scala | QA2Spec on `894702895` | QA2Spec with the SL-A5 fixes |
+|---|---|---|---|
+| Release 1.15.0 | 2.13.14 | 7 passed, 0 failed | 11 passed, 0 failed |
+| Release 1.15.0 | 2.12.18 | 7 passed, 0 failed | 11 passed, 0 failed |
+| This fork (`RVW_SPINAL_SOURCE`) | 2.13.14 | 7 passed, 0 failed | 11 passed, 0 failed |
+| This fork (`RVW_SPINAL_SOURCE`) | 2.12.18 | 7 passed, 0 failed | 11 passed, 0 failed |
 
-Smoke, scope and whitespace checks passed. No compiler warning named a QA2
-source. The full backend suite was not run. Run it on the combined tree at
+The SL-A5 source runs reported `SpinalHDL dev`, git head `894702895`, with
+the fixes as uncommitted test changes. Smoke, scope (base `5b5e5cf`) and
+whitespace checks passed. No compiler warning named a QA2 source.
+
+Two drafts of the SL-A5 fixes failed and were corrected before these runs.
+The first looked up ports as `TOP.<pin>`, and every test failed with
+`port clk is missing`. The wrapper scope is not found by that name on this
+Verilator, so the driver now uses `TOP.<top>.<pin>`. The second listed
+writeData both as an input and as an output in the direction test, which
+`compile` refuses as duplicate ports. The full backend suite was not run. Run it on the combined tree at
 integration.
 
 Two problems in drafts were found and fixed before these runs:
@@ -171,24 +315,40 @@ Two problems in drafts were found and fixed before these runs:
 ## Limits
 
 - Verilator only, two-state, one memory per build, one rising-edge clock
-  that starts low. Inputs and outputs must be top-level ports. Outputs are
-  sampled only before the edge.
+  that starts low. Inputs and outputs must be ports of the top module. The
+  driver checks their direction and width through VPI. Outputs are sampled
+  only before the edge.
+- Verilator checks input widths itself (`overWidthError`) only in a
+  `VL_DEBUG` build. The harness does not use one, so it relies on its own
+  checks: values that fit the pins, and pins that match the ports.
+- The VPI type checks name Verilator's types. Another simulator can report
+  `vpiMemory` and `vpiMemoryWord` for the same declaration. Such a port of
+  the harness must change these checks and test them again.
 - The harness relies on `--vpi --public-flat-rw`. A VPI write after the
   first `eval()` was seen by the next `eval()` on this Verilator version.
   The tests check this through the port reads, not in general.
 - Address a is the declared index a. Only `[0:depth-1]` is accepted, which
   is the range SpinalHDL emits.
-- The traces never read or write outside the depth. The 5-word fixture has
-  3 address bits, and addresses 5 to 7 were not driven.
+- The harness does not know which inputs are addresses. It passes any input
+  that fits its port. For addresses at or above the depth, only the
+  Verilator observation in [Addresses outside the depth](#addresses-outside-the-depth)
+  is recorded. It is not a policy. The QA2 reference model refuses such
+  addresses.
 - The harness does not compare with Lean. MEM2 to MEM4 must add the Lean
   side and their own memory semantics. The read-before-write row in cycle 3
   shows what Verilator did for this fixture. It does not fix a policy for
   `readUnderWrite`.
 - Masks, several ports, several clocks, technology attributes and
   power-on values other than a plain initial block were not tested.
+- The QA2 review measured that `Equivalence.run` can garble lines when a
+  command writes much text to both streams. The driver writes only to
+  stdout. The storage refusal test looks for its message in the build log,
+  which has both streams. A garbled log can make that test fail, but it
+  cannot make a refusal pass. `Equivalence.run` is not in the QA2 paths and
+  is unchanged here.
 
 ## Temporary outputs
 
 The builds are under `SpinalLean/backend/target/lean-tests/QA2-*`, which
-git ignores. Logs were in the session scratch directory and are not in the
-fork.
+git ignores. The SL-A5 run script removed them after the last mutation.
+Logs were in the session scratch directory and are not in the fork.
