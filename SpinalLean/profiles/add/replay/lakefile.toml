@@ -1,0 +1,10 @@
+name = "P5eReplay"
+defaultTargets = ["replay"]
+
+[[lean_lib]]
+name = "Walk"
+
+[[lean_exe]]
+name = "replay"
+root = "Replay"
+supportInterpreter = false
