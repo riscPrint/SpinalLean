@@ -42,6 +42,7 @@ The source replacement below applies at N2 revision `92f3cf2ba`.
 The code moved into core at N4. For later revisions, use
 `python3 -B SpinalLean/plan/results/N2/compare.py HEAD` instead.
 The [comparison script](compare.py) selects the source layout for each revision.
+Run it standalone, not under `scripts/with-lock.sh`.
 
 Use Bash, Temurin 21.0.13, sbt 1.10.7, Lean 4.36.0, Verilator 5.049
 devel and a C++ compiler. Python 3.15.2 ran the repository checks.
@@ -195,6 +196,14 @@ control characters in filenames.
 ```sh
 python3 -B SpinalLean/plan/results/N2/compare.py
 ```
+
+Run the script standalone, not under `scripts/with-lock.sh`. It takes the
+`boom` lock for each of its four sbt runs. Python closes inherited
+descriptors in its children, so inside an outer `boom` lock those runs
+would wait for the script itself (SL-A6). The script now stops with a
+diagnostic before any work in that case. [The lock test](test_compare_lock.py)
+checks both cases with isolated locks and a stub sbt:
+`python3 -B -m unittest discover -s SpinalLean/plan/results/N2 -p 'test_compare_lock.py'`.
 
 [The runner](compare.py) builds both committed source sets in temporary
 directories against SpinalHDL 1.15.0. It checks the manifest bytes and
