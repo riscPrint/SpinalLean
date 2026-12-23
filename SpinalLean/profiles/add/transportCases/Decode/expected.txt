@@ -1,0 +1,149 @@
+# The exact Lean report. check.sh ignores lines that start with #.
+# Every line must occur, in this order, and the report must have no other line.
+# Decode.lean on Lean 4.36.0 with the P5a base and target dumps.
+HELPER LeanRV64D.Functions.encdec_backwards._proof_1: the base statement is the statement of the target LeanRV64D.Functions.encdec_backwards._proof_4
+HELPER LeanRV64D.Functions.encdec_backwards._proof_2: the base statement is the statement of the target LeanRV64D.Functions.encdec_backwards._proof_3
+HELPER LeanRV64D.Functions.encdec_backwards._proof_3: the base statement is the statement of the target LeanRV64D.Functions.encdec_backwards._proof_2
+HELPER LeanRV64D.Functions.encdec_backwards._proof_4: the base statement is the statement of the target LeanRV64D.Functions.encdec_backwards._proof_1
+TARGET LeanRV64D.Functions.encdec_backwards: the target dump matches the target environment
+CHANGED LeanRV64D.Functions.encdec_backwards: same header and type, different value
+REJECTED base term with the base helper names: the kernel expects a function at LeanRV64D.Functions.encdec_backwards._proof_1
+UNRESTRICTED LeanRV64D.Functions.encdec_backwards: the bare reflexivity proof fails with a declaration type mismatch, as in P5t
+UNRESTRICTED LeanRV64D.Functions.encdec_backwards: the terms differ at [1 × Bind.bind against letE]
+UNRESTRICTED LeanRV64D.Functions.encdec_backwards: with each let inlined and 392 binds of an if moved into its arms, the terms differ at [1 × LeanRV64D.Functions.encdec_backwards.match_223 against lam, 1 × instBEqOfDecidableEq against Std.PreorderPackage.toBEq]
+OPEN LeanRV64D.Functions.encdec_backwards for every 32-bit word: no proof
+FAULT base encdec_backwards: one site, RTYPE (rs2, rs1, rd, ADD) becomes RTYPE (rs1, rs2, rd, ADD)
+'SpinalLean.Add.Decode.transport_word' depends on axioms: [propext,
+ sys_enable_experimental_extensions,
+ Classical.choice,
+ Quot.sound]
+'SpinalLean.Add.Decode.base_fault_rejected' depends on axioms: [propext,
+ sys_enable_experimental_extensions,
+ Classical.choice,
+ Quot.sound]
+TERM base encdec_backwards: every P0 field triple gives decodeTerm
+  AXIOMS base_decode_term: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+TERM base encdec_backwards: every word with w &&& 0xfe00707f = 0x33
+  AXIOMS base_decode_word_term: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+LOCAL encdec_backwards on every P0 word: the Lean 4.29.0 term equals the Lean 4.36.0 term
+  AXIOMS transport_word: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+RUN base encdec_backwards: every P0 word gives the P5b addResult
+  AXIOMS base_decode_word_run: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1, SpinalLean.Riscv.run_bind_ok]
+FAULT base, exchanged ADD sources: the faulty term gives swappedTerm on every P0 field triple
+  AXIOMS base_fault_term: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+REJECTED base, exchanged ADD sources: every P0 word outside the hints with rs1 /= rs2
+  AXIOMS base_fault_rejected: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1, SpinalLean.Riscv.run_bind_ok]
+REJECTED base, exchanged ADD sources: add x1, x2, x3
+  AXIOMS base_fault_rejected_add: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1, SpinalLean.Riscv.run_bind_ok]
+CONTROL base, exchanged ADD sources: equal on the hints and on rs1 = rs2
+  AXIOMS base_fault_control: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+CLOSURE LeanRV64D.Functions.encdec_backwards: 2330 model and 548 toolchain declarations in the base dump
+  HELPERS LeanRV64D.Functions.encdec_backwards: 4 renamed proof helpers, paired by statement above
+  MODEL LeanRV64D.Functions.encdec_backwards: 2223 identical dumps, changed [LeanRV64D.Functions.amo_encoding_valid, LeanRV64D.Functions.architecture, LeanRV64D.Functions.check_stateen_bit._mutual, LeanRV64D.Functions.encdec_amoop_backwards, LeanRV64D.Functions.encdec_biop_backwards, LeanRV64D.Functions.encdec_bop_backwards, LeanRV64D.Functions.encdec_cbop_backwards, LeanRV64D.Functions.encdec_cbop_zicbop_backwards, LeanRV64D.Functions.encdec_csrop_backwards, LeanRV64D.Functions.encdec_fvffunct6_backwards, LeanRV64D.Functions.encdec_fvfmafunct6_backwards, LeanRV64D.Functions.encdec_fvfmfunct6_backwards, LeanRV64D.Functions.encdec_fvvfunct6_backwards, LeanRV64D.Functions.encdec_fvvmafunct6_backwards, LeanRV64D.Functions.encdec_fvvmfunct6_backwards, LeanRV64D.Functions.encdec_fwffunct6_backwards, LeanRV64D.Functions.encdec_fwvffunct6_backwards, LeanRV64D.Functions.encdec_fwvfmafunct6_backwards, LeanRV64D.Functions.encdec_fwvfunct6_backwards, LeanRV64D.Functions.encdec_fwvvfunct6_backwards, LeanRV64D.Functions.encdec_fwvvmafunct6_backwards, LeanRV64D.Functions.encdec_indexed_mop_backwards, LeanRV64D.Functions.encdec_iop_backwards, LeanRV64D.Functions.encdec_lsop_backwards, LeanRV64D.Functions.encdec_mmfunct6_backwards, LeanRV64D.Functions.encdec_mul_op_backwards, LeanRV64D.Functions.encdec_mvvfunct6_backwards, LeanRV64D.Functions.encdec_mvvmafunct6_backwards, LeanRV64D.Functions.encdec_mvxfunct6_backwards, LeanRV64D.Functions.encdec_mvxmafunct6_backwards, LeanRV64D.Functions.encdec_nfields_pow2_forwards, LeanRV64D.Functions.encdec_nifunct6_backwards, LeanRV64D.Functions.encdec_nisfunct6_backwards, LeanRV64D.Functions.encdec_nreg_forwards, LeanRV64D.Functions.encdec_ntl_backwards, LeanRV64D.Functions.encdec_nvfunct6_backwards, LeanRV64D.Functions.encdec_nvsfunct6_backwards, LeanRV64D.Functions.encdec_nxfunct6_backwards, LeanRV64D.Functions.encdec_nxsfunct6_backwards, LeanRV64D.Functions.encdec_reg_backwards, LeanRV64D.Functions.encdec_reg_backwards_matches, LeanRV64D.Functions.encdec_rfvvfunct6_backwards, LeanRV64D.Functions.encdec_rfwvvfunct6_backwards, LeanRV64D.Functions.encdec_rivvfunct6_backwards, LeanRV64D.Functions.encdec_rmvvfunct6_backwards, LeanRV64D.Functions.encdec_rounding_mode_backwards, LeanRV64D.Functions.encdec_uop_backwards, LeanRV64D.Functions.encdec_vaesdf_backwards, LeanRV64D.Functions.encdec_vaesdm_backwards, LeanRV64D.Functions.encdec_vaesef_backwards, LeanRV64D.Functions.encdec_vaesem_backwards, LeanRV64D.Functions.encdec_vfnunary0_vs1_backwards, LeanRV64D.Functions.encdec_vfunary0_vs1_backwards, LeanRV64D.Functions.encdec_vfunary1_vs1_backwards, LeanRV64D.Functions.encdec_vfwunary0_vs1_backwards, LeanRV64D.Functions.encdec_vicmpfunct6_backwards, LeanRV64D.Functions.encdec_vifunct6_backwards, LeanRV64D.Functions.encdec_vimcfunct6_backwards, LeanRV64D.Functions.encdec_vimfunct6_backwards, LeanRV64D.Functions.encdec_vimsfunct6_backwards, LeanRV64D.Functions.encdec_visgfunct6_backwards, LeanRV64D.Functions.encdec_vlewidth_backwards, LeanRV64D.Functions.encdec_vsha2_backwards, LeanRV64D.Functions.encdec_vvcmpfunct6_backwards, LeanRV64D.Functions.encdec_vvfunct6_backwards, LeanRV64D.Functions.encdec_vvmcfunct6_backwards, LeanRV64D.Functions.encdec_vvmfunct6_backwards, LeanRV64D.Functions.encdec_vvmsfunct6_backwards, LeanRV64D.Functions.encdec_vxcmpfunct6_backwards, LeanRV64D.Functions.encdec_vxfunct6_backwards, LeanRV64D.Functions.encdec_vxmcfunct6_backwards, LeanRV64D.Functions.encdec_vxmfunct6_backwards, LeanRV64D.Functions.encdec_vxmsfunct6_backwards, LeanRV64D.Functions.encdec_vxsgfunct6_backwards, LeanRV64D.Functions.encdec_wmvvfunct6_backwards, LeanRV64D.Functions.encdec_wmvxfunct6_backwards, LeanRV64D.Functions.encdec_wrsop_backwards, LeanRV64D.Functions.encdec_wvfunct6_backwards, LeanRV64D.Functions.encdec_wvvfunct6_backwards, LeanRV64D.Functions.encdec_wvxfunct6_backwards, LeanRV64D.Functions.encdec_wxfunct6_backwards, LeanRV64D.Functions.encdec_zicondop_backwards, LeanRV64D.Functions.encdec_zilx_mode_backwards, LeanRV64D.Functions.encdec_zvabd_vabd_func6_backwards, LeanRV64D.Functions.encdec_zvabd_vwabda_func6_backwards, LeanRV64D.Functions.get_lmul_pow, LeanRV64D.Functions.get_sew_pow, LeanRV64D.Functions.read_senvcfg, LeanRV64D.Functions.valid_narrowing_fp_conversion, LeanRV64D.Functions.valid_wide_mvvtype, LeanRV64D.Functions.valid_wide_mvxtype, LeanRV64D.Functions.valid_wide_vvtype, LeanRV64D.Functions.valid_wide_vxtype, LeanRV64D.Functions.valid_widening_fp_conversion, LeanRV64D.Functions.vext_vs1_backwards, LeanRV64D.Functions.width_enc_wide_backwards, LeanRV64D.Functions.zicfiss_xSSE, LeanRV64D.Functions.zvk_check_encdec, LeanRV64D.Functions.zvknhab_check_encdec, LeanRV64D.instBEqRegidx.beq, Sail.ArchSem.FreeM.bind, Sail.ArchSem.PreSail.instMonadExceptOfErrorPreSailM.tryCatch]
+  LOCAL LeanRV64D.Functions.amo_encoding_valid: the base term equals the target constant by rfl
+  OPEN LeanRV64D.Functions.architecture: no rfl proof
+  OPEN LeanRV64D.Functions.check_stateen_bit._mutual: no rfl proof
+  LOCAL LeanRV64D.Functions.encdec_amoop_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_biop_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_bop_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_cbop_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_cbop_zicbop_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_csrop_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_fvffunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_fvfmafunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_fvfmfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_fvvfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_fvvmafunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_fvvmfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_fwffunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_fwvffunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_fwvfmafunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_fwvfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_fwvvfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_fwvvmafunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_indexed_mop_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_iop_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_lsop_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_mmfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_mul_op_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_mvvfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_mvvmafunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_mvxfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_mvxmafunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_nfields_pow2_forwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_nifunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_nisfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_nreg_forwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_ntl_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_nvfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_nvsfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_nxfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_nxsfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_reg_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_reg_backwards_matches: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_rfvvfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_rfwvvfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_rivvfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_rmvvfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_rounding_mode_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_uop_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vaesdf_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vaesdm_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vaesef_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vaesem_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vfnunary0_vs1_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vfunary0_vs1_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vfunary1_vs1_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vfwunary0_vs1_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vicmpfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vifunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vimcfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vimfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vimsfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_visgfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vlewidth_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vsha2_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vvcmpfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vvfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vvmcfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vvmfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vvmsfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vxcmpfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vxfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vxmcfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vxmfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vxmsfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_vxsgfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_wmvvfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_wmvxfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_wrsop_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_wvfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_wvvfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_wvxfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_wxfunct6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_zicondop_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_zilx_mode_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_zvabd_vabd_func6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.encdec_zvabd_vwabda_func6_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.get_lmul_pow: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.get_sew_pow: the base term equals the target constant by rfl
+  OPEN LeanRV64D.Functions.read_senvcfg: no rfl proof
+  LOCAL LeanRV64D.Functions.valid_narrowing_fp_conversion: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.valid_wide_mvvtype: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.valid_wide_mvxtype: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.valid_wide_vvtype: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.valid_wide_vxtype: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.valid_widening_fp_conversion: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.vext_vs1_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.width_enc_wide_backwards: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.zicfiss_xSSE: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.zvk_check_encdec: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.Functions.zvknhab_check_encdec: the base term equals the target constant by rfl
+  LOCAL LeanRV64D.instBEqRegidx.beq: the base term equals the target constant by rfl
+  LOCAL Sail.ArchSem.FreeM.bind: the base term equals the target constant by rfl
+  LOCAL Sail.ArchSem.PreSail.instMonadExceptOfErrorPreSailM.tryCatch: the base term equals the target constant by rfl
+  TARGET ONLY LeanRV64D.Functions.encdec_backwards: [Sail.ArchSem.FreeM.bind._f, Sail.ArchSem.PreSail.instMonadExceptOfErrorPreSailM.tryCatch._f]
+  TOOLCHAIN LeanRV64D.Functions.encdec_backwards: 58 of 548 differ or are absent in the target dump
+  TOOLCHAIN target side LeanRV64D.Functions.encdec_backwards: 184 of 708 differ or are absent in the base dump
+  OPEN full transport of LeanRV64D.Functions.encdec_backwards: the changed toolchain declarations are not compared
+P5TDECODE FINISHED

@@ -1,0 +1,22 @@
+# The exact Lean report. check.sh ignores lines that start with #.
+# Every line must occur, in this order, and the report must have no other line.
+# DecodeNative.lean on Lean 4.29.0 in the P5a base project.
+FAULT encdec_backwards: one site, RTYPE (rs2, rs1, rd, ADD) becomes RTYPE (rs1, rs2, rd, ADD)
+MODEL encdec_backwards: external operations [sys_enable_experimental_extensions]
+TERM encdec_backwards: every P0 field triple gives decodeTerm, the four NTL hints, otherwise the Zicfilp read and the ADD with rd, rs1 and rs2 of the word
+  AXIOMS decode_term: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+TERM encdec_backwards: every word with w &&& 0xfe00707f = 0x33
+  AXIOMS decode_word_term: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+RUN decodeTerm: Machine privilege and mseccfg present give the P5b addResult
+  AXIOMS decodeTerm_run: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1, SpinalLean.Riscv.run_bind_ok]
+RUN encdec_backwards: every P0 word gives the P5b addResult
+  AXIOMS decode_word_run: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1, SpinalLean.Riscv.run_bind_ok]
+FAULT exchanged ADD sources: the faulty term gives swappedTerm on every P0 field triple
+  AXIOMS fault_term: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+REJECTED exchanged ADD sources: every P0 word outside the hints with rs1 /= rs2
+  AXIOMS fault_rejected: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1, SpinalLean.Riscv.run_bind_ok]
+REJECTED exchanged ADD sources: add x1, x2, x3
+  AXIOMS fault_rejected_add: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.State, SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv, SpinalLean.Riscv.liftM_bind, SpinalLean.Riscv.run, SpinalLean.Riscv.run_bind, SpinalLean.Riscv.run_bind.match_1, SpinalLean.Riscv.run_bind_ok]
+CONTROL exchanged ADD sources: equal on the hints and on rs1 = rs2
+  AXIOMS fault_control: [Classical.choice, Quot.sound, propext, sys_enable_experimental_extensions], added by the proof: [], support lemmas: [SpinalLean.Riscv.freeM_bind_assoc, SpinalLean.Riscv.instLawfulMonadFreeM_spinalLeanRiscv]
+NATIVE FINISHED
