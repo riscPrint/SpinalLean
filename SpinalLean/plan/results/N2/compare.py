@@ -1,6 +1,16 @@
-"""Check the legacy manifest format against the last implementation with ujson."""
+"""Check the legacy manifest format against the last implementation with ujson.
+
+Run it standalone from the fork root, not under scripts/with-lock.sh:
+
+    python3 -B SpinalLean/plan/results/N2/compare.py [REV]
+
+It takes the boom lock itself for each of its four sbt runs. Python closes
+inherited descriptors in its children, so a run inside an outer boom lock
+would wait for itself. The script stops before any work in that case.
+"""
 from collections import Counter
 from hashlib import sha256
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -69,7 +79,34 @@ def records(folder):
     return results
 
 
+def outer_lock():
+    """Why this process is already inside a boom lock, or None.
+
+    The checks use the lock module's validated descriptor test and the owner
+    record of a busy lock. They can only stop the run. Every sbt call still
+    takes the lock through with-lock.sh."""
+    spec = importlib.util.spec_from_file_location("spinallean_lock", ROOT / "scripts/lock.py")
+    lock = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(lock)
+    env, _ = lock.child_env()
+    if any(t.split(":")[0] == "boom" for t in env.get(lock.ENV, "").split(",")):
+        return "it holds an inherited boom lock descriptor"
+    paths = lock._Paths("boom")
+    owner = lock._read_owner(paths) if lock._busy(paths) else None
+    pid = owner.get("pid") if isinstance(owner, dict) else None
+    if pid == os.getpid():
+        return "the boom lock owner record names this process"
+    if isinstance(pid, int) and pid in lock._ancestors():
+        return f"the boom lock is held by its ancestor pid {pid}"
+    return None
+
+
 def main():
+    why = outer_lock()
+    if why:
+        raise SystemExit(f"compare.py: stopped before any work because {why}. Its own with-lock.sh "
+                         "calls would wait for that lock. Run it standalone from the fork root: "
+                         "python3 -B SpinalLean/plan/results/N2/compare.py [REV]")
     requested = sys.argv[1] if len(sys.argv) > 1 else "HEAD"
     rev = subprocess.check_output(["git", "rev-parse", "--verify", "--end-of-options",
                                    requested + "^{commit}"], text=True).strip()
