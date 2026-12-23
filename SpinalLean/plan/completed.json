@@ -290,5 +290,9 @@
   "QA2": {
     "commit": "6e28c490b629d47ec2ef373285e65a47e8da7f5b",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "P5e": {
+    "commit": "7c74254b193094a545840fab0a6407370799a47c",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }

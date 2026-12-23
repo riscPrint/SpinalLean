@@ -180,3 +180,42 @@ The runner writes to `mktemp -d` and removes it on exit. The author's
 runs used scratch directories outside the fork and the private
 `import/.build`. All were removed after the jobs stopped. A clean replay
 needs none of them.
+
+## Integration
+
+The reviewed commit `94acf1066` (base `c4689bdb9`) was merged with `--no-ff`
+as `7c74254b193094a545840fab0a6407370799a47c` on `0ad164206`. The diff from
+`0ad164206` to the merge is byte-identical to the reviewed diff from
+`c4689bdb9` to `94acf1066`. Between `c4689bdb9` and `0ad164206`, only new
+files under `profiles/add/transportCases/` changed in `profiles/`. The P5a
+import, P5u, P5b, P5d, P5j, `compat/` and `scripts/` did not change. Before
+the merge, a fetch showed that `origin/spinallean` was `0ad164206` and
+contained `8f95b549c`. An independent review accepted `94acf1066`, the
+documentation included.
+
+The integrator ran a clean `import/run.sh` and then `replay/check.sh` on a
+`git archive` of the merge (tree `dec1d0986`), with no Lake cache, in one
+`scripts/with-lock.sh boom` job with `spinal-boom/env.sh` and Python 3.15.2.
+The import took 11 min, the replay 13 min.
+
+| Check | Result |
+|---|---|
+| Import | Both Lean trees equal their pinned archives: 13313 files for 4.29.0, 18224 for 4.36.0. P5a inventory and negative controls pass |
+| Externals | `execute` 73 reviewed external axioms, `ext_decode` 1. The 73 are distinct, and the decoder external is one of them |
+| Base toolchain | Lean 4.29.0 has no `leanexport` or `nanoda_bin`. No base export is written or replayed |
+| Export digests on 4.36.0 | Open `bfec4321…`, link `62a39209…`, required `824dc940…`, F1 `b3170ce3…`, F2 `79c85bf9…`. All five are the same as in the review |
+| Replay | `ACCEPTED open`, `ACCEPTED link`. The dependency lists equal the elaborated environment: open `41f97166…` (38278 lines), link `360951e1…` (46824 lines), as in the review |
+| `leanchecker --from-export` | Accepts both exports |
+| nanoda | Open: exit 0 after 8 s, with the one pretty-printer error. Link: **no verdict**, stopped at the limit of 600 s |
+| Controls | F1 `REJECTED open: [LINK_IN_OPEN_EXPORT, EXTERNAL_AXIOM]`, and nanoda refuses `riscv_f16Add`. F3 `REJECTED open: [EXTERNAL_AXIOM, EXTRA]`. F2 `REJECTED link: [STATEMENT]` |
+| Logs | `open`, `link`, `open-hidden`, `open-axiom`, `link-changed` and `nanoda-all` are byte-identical to the tracked [evidence](evidence/). `summary.txt` differs only in one time, one process number and the script path |
+
+Smoke on Python 3.15.2 and 3.11.18, the planner check and
+`scope P5e --base c4689bdb9` on the reviewed commit passed. Logs are in the
+workspace directory `.spinallean-paused-20261216/evidence/p5e-merged/`.
+They are not in this fork.
+
+The registration records accepted work only. The limits above stay. The
+4.29.0 export replay and the nanoda result on the link export stay
+UNKNOWN. P5e approves no trust root, assumption, pin or external axiom,
+and it does not approve P5.
