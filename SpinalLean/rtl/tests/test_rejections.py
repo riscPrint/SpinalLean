@@ -248,3 +248,108 @@ def test_exit_codes(tmp_path, capsys):
     assert report == {"status": "UNSUPPORTED", "code": "cell.type", "message": "cell $mul is not supported", "where": report["where"]}
     assert report["where"].startswith("rtl.v:2")
     assert cli.main([*args[:-1], str(tmp_path / "out"), "--contract", str(tmp_path / "missing.json")]) == 1
+
+
+# The audit repeats the reader rules that the Lean literal cannot show (SL-A4). Each change is made
+# to the real MiniAlu netlist after lowering, so only the audit sees it. `None` means that
+# `netlist.py` accepts the change. Only the source scan stops those inputs; see the README.
+POLICY = {
+    "signed input": (lambda m: m["ports"]["io_in1"].__setitem__("signed", 1), "port.signed", "port io_in1 is signed"),
+    "signed output": (lambda m: m["ports"]["io_out"].__setitem__("signed", 1), "port.signed", "port io_out is signed"),
+    "cell attribute": (edit("$xor", "attributes", "keep", "1"), "cell.attribute", "the cell has attribute keep"),
+    "net attribute": (
+        lambda m: m["netnames"]["slt"]["attributes"].__setitem__("init", "0"),
+        "net.attribute",
+        "net slt: the net has attribute init",
+    ),
+    "module attribute": (lambda m: m["attributes"].__setitem__("blackbox", "1"), None, "module has attribute blackbox"),
+    "dynports value": (
+        lambda m: m["attributes"].__setitem__("dynports", "00000000000000000000000000000010"),
+        None,
+        "module attribute dynports is",
+    ),
+    "parameter": (lambda m: m.__setitem__("parameter_default_values", {"K": "0011"}), None, "module has parameters"),
+}
+
+
+@pytest.fixture(scope="module")
+def mini_view(tmp_path_factory, lean):
+    design = support.lower(tmp_path_factory.mktemp("mini"), support.MINI, support.MINI_BINDING)
+    lean.compile(design.directory / "DUT.lean")
+    return design.directory
+
+
+def audit_text(lean, directory, name: str, text: str) -> str:
+    path = directory / f"{name.replace(' ', '-')}.json"
+    path.write_text(text)
+    with pytest.raises(Reject) as e:
+        lean.audit(directory, "DUT", path)
+    assert e.value.code == "audit.failed"
+    return e.value.message
+
+
+def test_audit_accepts_the_unchanged_netlist(lean, mini_view):
+    assert lean.audit(mini_view, "DUT", mini_view / "netlist.json").startswith("audit ok:")
+
+
+@pytest.mark.parametrize("name", POLICY)
+def test_audit_applies_reader_policy(name, lean, mini_view):
+    change, python, message = POLICY[name]
+    design = json.loads((mini_view / "netlist.json").read_text())
+    change(design["modules"]["MiniAlu"])
+    text = json.dumps(design)
+    if python is None:
+        read_netlist(text.encode(), "MiniAlu", ORDER)
+    else:
+        with pytest.raises(Reject) as e:
+            read_netlist(text.encode(), "MiniAlu", ORDER)
+        assert e.value.code == python
+    assert message in audit_text(lean, mini_view, name, text)
+
+
+def test_audit_rejects_duplicate_keys(lean, mini_view):
+    """Edit the text, because a JSON library would merge the two keys."""
+    raw = (mini_view / "netlist.json").read_text()
+    for old, new in (('"modules": {', '"modules": {"MiniAlu": {}, '), ('"A_SIGNED": ', '"A_SIGNED": "0", "A_SIGNED": ')):
+        text = raw.replace(old, new, 1)
+        with pytest.raises(Reject) as e:
+            read_netlist(text.encode(), "MiniAlu", ORDER)
+        assert e.value.code == "json.duplicate"
+        assert "duplicate object key" in audit_text(lean, mini_view, "duplicate", text)
+
+
+def test_audit_policy_on_hand_written_netlists(tmp_path, lean):
+    """Zero and too large widths cannot pass `netlist.py`. Hand-written pairs test the audit alone."""
+    source = support.FIXTURES.parent / "lean/AuditPolicy.lean"
+    (tmp_path / source.name).write_text(source.read_text())
+    lean.compile(tmp_path / source.name)
+
+
+# Yosys adds the module attribute `dynports` when a `localparam` gives the range of a port, a wire or a
+# reg, in either port style. The netlist is the same as with a literal range, so the audit accepts it.
+NON_ANSI = "module T (io_a, io_b, io_y);\n"
+LOCALPARAM = {
+    "non-ANSI ports": NON_ANSI + "  localparam W = 8;\n  input [W-1:0] io_a;\n  input [W-1:0] io_b;\n"
+    "  output [W-1:0] io_y;\n  assign io_y = io_a ^ io_b;\nendmodule\n",
+    "non-ANSI wire": NON_ANSI + "  localparam W = 8;\n  input [7:0] io_a;\n  input [7:0] io_b;\n  output [7:0] io_y;\n"
+    "  wire [W-1:0] t;\n  assign t = io_a ^ io_b;\n  assign io_y = t;\nendmodule\n",
+    "ANSI wire": "module T (input [7:0] io_a, input [7:0] io_b, output [7:0] io_y);\n  localparam W = 8;\n"
+    "  wire [W-1:0] t;\n  assign t = io_a ^ io_b;\n  assign io_y = t;\nendmodule\n",
+}
+
+
+@pytest.mark.parametrize("name", LOCALPARAM)
+def test_audit_accepts_yosys_dynports(name, tmp_path, lean):
+    text = LOCALPARAM[name]
+    design = support.lower(tmp_path, text, support.binding("T", {"a": 8, "b": 8}, {"y": 8}))
+    support.prove(design, lean)
+    attributes = json.loads(design.directory.joinpath("netlist.json").read_text())["modules"]["T"]["attributes"]
+    assert attributes["dynports"] == "00000000000000000000000000000001"
+    assert design.manifest["lowering"] == {"status": "LOWERED", "kernelChecked": True, "audited": True}
+    support.assert_same_as_verilator(design, lean, [(0, 0), (0xA5, 0x0F), (0xFF, 0x01), (0x80, 0x7F)])
+
+
+def test_source_scan_rejects_a_written_dynports():
+    with pytest.raises(Reject) as e:
+        check_source("(* dynports = 1 *)\nmodule T (input io_a, output io_y);\n  assign io_y = io_a;\nendmodule\n")
+    assert (e.value.code, e.value.where) == ("source.attribute", "rtl.v:1")
