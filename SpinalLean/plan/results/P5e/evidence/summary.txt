@@ -1,0 +1,40 @@
+target: Lean 4.36.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9
+inhabited domains for 73 external operations
+rebuilt 434 definitions
+LeanRV64D.Functions.execute: 73 parameters
+checked original: LeanRV64D.Functions.execute, retains 73 external dependencies
+LeanRV64D.Functions.ext_decode: 1 parameters
+checked original: LeanRV64D.Functions.ext_decode, retains 1 external dependencies
+inhabited domains for 73 external operations
+rebuilt 434 definitions
+LeanRV64D.Functions.execute: 73 parameters
+checked original: LeanRV64D.Functions.execute, retains 73 external dependencies
+LeanRV64D.Functions.ext_decode: 1 parameters
+checked original: LeanRV64D.Functions.ext_decode, retains 1 external dependencies
+bfec4321af8c52fa98296f01fe9d936a80638d316b892d174249aa657680c1e6  open.ndjson
+62a39209a5e4cca7e787a047df2213e0cedd8d4231b7aeaf319ea3230cccdacc  link.ndjson
+824dc940f0cdcf1692671e75db8a501968de6a683143954a63aad76775e29712  required.ndjson
+b3170ce31d03c2dbd327fe17b052156605fe99ecbf8f42390ed3969942ebf27e  open-hidden.ndjson
+79c85bf99fc67ad0a2f17c20701133eb32081bc89a7a39e1a0bbd4e37a3a135f  link-changed.ndjson
+ACCEPTED open
+ACCEPTED link
+dependency lists of the replay equal the elaborated environment: open 38278 lines, link 46824 lines
+Lean default kernel accepts the solution
+Lean default kernel accepts the solution
+nanoda open.ndjson: exit 0 after 9 s
+Checked 12964 declarations with no typechecker errors, 1 pretty printer errors: [
+    "Unable to print axioms",
+]
+SpinalLean/profiles/add/replay/check.sh: line 105: 27314 Alarm clock: 14            perl -e 'alarm shift; exec @ARGV or die' "$limit" "$toolchain/bin/nanoda_bin" "$out/nanoda.json" > "$out/nanoda.log" 2>&1
+nanoda link.ndjson: exit 142 after 602 s
+nanoda link: NO VERDICT, stopped at the limit of 600 s
+REJECTED open: [LINK_IN_OPEN_EXPORT, EXTERNAL_AXIOM]
+REJECTED open: [EXTERNAL_AXIOM, EXTRA]
+REJECTED link: [STATEMENT]
+Lean default kernel accepts the solution
+Lean default kernel accepts the solution
+nanoda open-hidden.ndjson: exit 1 after 0 s
+Error: export file declares unpermitted axiom "riscv_f16Add"
+
+run with `-h` or `--help` for help
+PASS target P5e replay of the open terms and the links, and all three controls

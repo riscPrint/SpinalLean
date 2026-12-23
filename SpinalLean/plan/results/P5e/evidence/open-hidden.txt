@@ -1,0 +1,26 @@
+read open export: 12965 declarations
+FAIL LINK_IN_OPEN_EXPORT: riscv_f16Add
+OK open export: 7020 declarations identical to the trusted environment, 5945 new
+OK open export: the kernel accepts all 5945 new declarations
+OK SpinalLean.Add.Open.LeanRV64D.Functions.ext_decode is a def
+OK SpinalLean.Add.Open.LeanRV64D.Functions.execute is a def
+OK SpinalLean.P5j.selected is a def
+OK SpinalLean.P5j.Composes is a def
+OK SpinalLean.P5j.open_word is a theorem
+OK SpinalLean.Add.Open.LeanRV64D.Functions.ext_decode: 5137 dependencies, axioms [Classical.choice, Quot.sound, propext]
+FAIL EXTERNAL_AXIOM: SpinalLean.Add.Open.LeanRV64D.Functions.execute depends on axiom riscv_f16Add
+OK SpinalLean.P5j.selected: 3341 dependencies, axioms [Quot.sound, propext]
+OK SpinalLean.P5j.Composes: 5591 dependencies, axioms [Classical.choice, Quot.sound, propext]
+FAIL EXTERNAL_AXIOM: SpinalLean.P5j.open_word depends on axiom riscv_f16Add
+OK every new declaration is a dependency of a root (12964 in all)
+read required statements: 5665 declarations
+OK required statements: 5661 declarations identical to the trusted environment, 4 new
+OK required statements: the kernel accepts all 4 new declarations
+OK SpinalLean.P5j.selected is the required term
+OK SpinalLean.P5b.addResult is the required term
+OK SpinalLean.P5j.Composes is the required statement (kernel definitional equality)
+OK SpinalLean.Add.Open.LeanRV64D.Functions.ext_decode has one parameter sys_enable_experimental_extensions and the decoder type
+OK SpinalLean.Add.Open.LeanRV64D.Functions.execute takes the 73 external operations in name order
+OK SpinalLean.Add.Open.LeanRV64D.Functions.execute returns the dispatcher type
+OK SpinalLean.P5j.open_word has exactly the required statement for all 73 inputs
+REJECTED open: [LINK_IN_OPEN_EXPORT, EXTERNAL_AXIOM]
