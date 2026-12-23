@@ -190,12 +190,20 @@ class Runner(unittest.TestCase):
                     mutants = [l for l in lines if " mutant " in l]
                     self.assertEqual(len(mutants), {"Enable": 4, "Config": 0, "Decode": 8}[case], result.stdout)
                     self.assertTrue(all(l.startswith("REJECTED ") for l in mutants), mutants)
-                    # Each REJECTED line of expected.txt has its removal control.
-                    want = [l for l in (HERE / case / "expected.txt").read_text().splitlines()
-                            if l.startswith("REJECTED ")]
-                    got = [l for l in lines if l.startswith("REJECTED transport report without: ")]
-                    self.assertEqual(got, ["REJECTED transport report without: " + l for l in want])
-                    self.assertEqual(len(want), {"Enable": 1, "Config": 0, "Decode": 3}[case])
+                    # Each REJECTED line of expected-base.txt, expected-target.txt and expected.txt has its
+                    # removal control, with the same text, in this order.
+                    controls = []
+                    for report, name, count in (
+                            ("base", "expected-base.txt", {"Enable": 4, "Config": 5, "Decode": 2}),
+                            ("target", "expected-target.txt", {"Enable": 4, "Config": 5, "Decode": 2}),
+                            ("transport", "expected.txt", {"Enable": 1, "Config": 0, "Decode": 3})):
+                        prefix = f"REJECTED {report} report without: "
+                        want = [prefix + l for l in (HERE / case / name).read_text().splitlines()
+                                if l.startswith("REJECTED ")]
+                        self.assertEqual(len(want), count[case], name)
+                        self.assertEqual([l for l in lines if l.startswith(prefix)], want, report)
+                        controls += want
+                    self.assertEqual([l for l in lines if " report without: " in l], controls)
 
     def test_failed_check_names_its_reason(self):
         for case in CASES:

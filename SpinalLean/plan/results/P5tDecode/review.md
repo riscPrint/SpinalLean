@@ -394,9 +394,14 @@ is a rejection only if all of these hold:
    `unsolved goals`.
 6. The last error is the audit of the file: `<theorem> uses the axioms
    [sorryAx]`, with the name of the mutated theorem and no other axiom. Lean
-   closes a theorem with `sorryAx` after its proof fails, so this line
-   confirms that the proof of this theorem failed. No other error names
-   axioms.
+   closes a theorem with `sorryAx` after its proof fails. But an explicit
+   `sorry` in the proof gives the same audit line. So this line alone cannot
+   show that the intended proof failed. It shows only that the audited
+   theorem is the mutated theorem and that no other axiom entered it. Rule 5
+   is necessary: the first error must be a proof failure inside the theorem.
+   An explicit `sorry` gives `declaration uses 'sorry'`, which
+   `warningAsError` makes an error. Rules 5 and 7 refuse it. No other error
+   names axioms.
 7. Each other error is one of the proof failures above or the linter
    message `This simp argument is unused:`, which `warningAsError` makes an
    error.
@@ -510,3 +515,32 @@ after the jobs stopped.
 The result stays LOCAL. Full transport and the unrestricted comparison stay
 OPEN. An integrator who merges this change must replay the Decode and Enable
 runners on the merged tree.
+
+### Review follow-up
+
+An independent review of `a110962e2` found a test gap. The first test of
+`test_runners.py` checked the `REJECTED transport report without:` controls,
+but not the `REJECTED base report without:` and `REJECTED target report
+without:` controls. So a runner without its per-side control loop still
+passed the test. The test now requires, for each case, the lines of
+each control with the expected text, in the order base, target and
+transport. Each line is `REJECTED <side> report without: ` followed by one
+`REJECTED` line of `expected-base.txt`, `expected-target.txt` or
+`expected.txt`. The counts are 2, 2 and 3 for Decode, 4, 4 and 1 for Enable,
+and 5, 5 and 0 for Config. The runners, `mutant.sh`, the Lean sources and the
+expected reports are unchanged. The [rule](#the-rule) now also says that the
+audit line of rule 6 cannot show alone that the intended proof failed.
+
+Disposable stubs removed one loop from a copy of each runner: the whole
+per-side loop, its `base` pass, its `target` pass, or the transport loop. The
+test of `a110962e2` failed only when the transport loop was removed. The new
+test failed for all four stubs of each runner and passed on the unchanged
+runners, on Python 3.15.2 and 3.11.18. All 9 tests pass on both versions. The
+stubs and their output were in a temporary directory, removed after the runs.
+
+The [red and green](#red-and-green) table and the [locked replay](#locked-replay)
+above are the records of `6fc8b47e0` and stay as they were. A failed proof
+and a disproved mutant stay different things. The [fault](#faults) checks
+such as `fault_rejected` prove that the faulty term differs from the model.
+A statement mutant shows only that the proof of `decode_term` fails on each
+version. It is not a proof that the mutated statement is false.
