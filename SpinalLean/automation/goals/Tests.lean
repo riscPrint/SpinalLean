@@ -55,6 +55,62 @@ run_cmd liftCoreM do
   let req := { request with controls := [] }
   check model req ``circular
 
+-- A different name does not make a wrapper independent. Each of these
+-- closes with `rfl`, so the check must refuse the dependency itself.
+def wrapper (x y : BitVec 4) := difference x y
+theorem viaWrapper (x y : BitVec 4) : wrapper x y = difference x y := rfl
+
+/-- error: the hardware model SpinalLean.HardwareEq.Tests.wrapper depends on the reference SpinalLean.HardwareEq.Tests.difference -/
+#guard_msgs in
+run_cmd liftCoreM do
+  check { ports with model := ``wrapper, controls := [] } { request with controls := [] } ``viaWrapper
+
+def outer (x y : BitVec 4) := wrapper x y
+theorem viaOuter (x y : BitVec 4) : outer x y = difference x y := rfl
+
+/-- error: the hardware model SpinalLean.HardwareEq.Tests.outer depends on the reference SpinalLean.HardwareEq.Tests.difference -/
+#guard_msgs in
+run_cmd liftCoreM do
+  check { ports with model := ``outer, controls := [] } { request with controls := [] } ``viaOuter
+
+-- The controls do not hide the call.
+def gated (sel : BitVec 2) (enable : BitVec 1) (x y : BitVec 4) :=
+  if enable = 0 then 0 else if sel = 0 then 0 else outer x y
+theorem viaGated (x y : BitVec 4) : gated 2#2 1#1 x y = difference x y := rfl
+
+/-- error: the hardware model SpinalLean.HardwareEq.Tests.gated depends on the reference SpinalLean.HardwareEq.Tests.difference -/
+#guard_msgs in
+run_cmd liftCoreM <| check { ports with model := ``gated } request ``viaGated
+
+-- The reverse direction: a reference written in terms of the model.
+def copied (x y : BitVec 4) := result 2#2 1#1 x y
+theorem viaCopy (x y : BitVec 4) : result 2#2 1#1 x y = copied x y := rfl
+
+/-- error: the reference SpinalLean.HardwareEq.Tests.copied depends on the hardware model SpinalLean.HardwareEq.Tests.result -/
+#guard_msgs in
+run_cmd liftCoreM <| check ports { request with reference := ``copied } ``viaCopy
+
+-- Controls: a model may use its own helpers and the same library operators
+-- as the reference.
+def negated (y : BitVec 4) := -y
+def helped (sel : BitVec 2) (enable : BitVec 1) (x y : BitVec 4) :=
+  if enable = 0 then 0 else if sel = 0 then y + negated x else x + negated y
+theorem helpedCorrect (x y : BitVec 4) : helped 2#2 1#1 x y = difference x y :=
+  BitVec.add_neg_eq_sub
+
+run_cmd liftCoreM <| check { ports with model := ``helped } request ``helpedCorrect
+
+-- Known limit: a helper that both sides call is not detected. Only the
+-- offline checker loads the reference and the model as separate exports.
+def common (x y : BitVec 4) := x - y
+def sharedModel (x y : BitVec 4) := common x y
+def sharedReference (x y : BitVec 4) := common x y
+theorem viaCommon (x y : BitVec 4) : sharedModel x y = sharedReference x y := rfl
+
+run_cmd liftCoreM do
+  check { ports with model := ``sharedModel, controls := [] }
+    { request with controls := [], reference := ``sharedReference } ``viaCommon
+
 -- The restricted theorem is true even for this broken model.
 def faulty (sel : BitVec 2) (enable : BitVec 1) (x y : BitVec 4) :=
   if x.toNat < 8 then result sel enable x y else 0
