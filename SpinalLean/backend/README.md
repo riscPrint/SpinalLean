@@ -138,6 +138,7 @@ The v1 facade schema is `spinallean.generated.v1` for combinational designs and 
 | `components[].signals` | RTL name, kind, child instance where applicable, Lean node, and the source frames of the declaration, each assignment and each expression |
 | `coverage` | Number of translations of each construct |
 | `sequential` | Second schema only. The clock port and its edge, the rule for the initial state and the outputs, the priority of enable and reset, and the registers of each component with their reset, enable and polarity |
+| `sequential.components[].clock` | One clock pin of the component. If the top clock reaches the component on more than one pin, v1 names only one of them, and the choice depends on the register order, not the port order. Do not use this field to find every clock pin. Use the v2 `clocks` list, which names each pin in port order. v1 is pinned and does not change. See [SL-A6](../plan/results/SL-A6/review.md) |
 | `tool`, `config` | SpinalHDL version and revision, backend version, and settings that change the RTL |
 
 Source frames start with the innermost user frame. They hold a file name and a class, not a path.
@@ -182,10 +183,13 @@ Generation stops with `UnsupportedDesignException` for all other constructs. It 
 - Power-on values: `initial` assignments, `simInit` and `randBoot`. Also an initial value in a clock domain without a reset.
 - A `switch` without a default whose masked keys overlap, if an earlier arm does not assign the signal. SpinalHDL 1.15.0 omits the label of that arm in Verilog, so the RTL differs from the source.
 - Dependency cycles between whole signals or instances, even if each bit is acyclic. This includes a path from a registered output of a child back to an input of that child.
-- A signed literal shifted left by a `UInt`. SpinalHDL prints illegal Verilog for it, such as `8'hfb[7]`.
+- A signed literal shifted left by a `UInt`. SpinalHDL prints illegal Verilog for it, such as `8'hfb[7]`. This applies also to a `when` condition or `switch` subject that no signal reads, because SpinalHDL still prints it. A statement with an empty body is removed before translation, so it is not refused. An index that can exceed the vector is refused only where an output can observe it.
 
 Use a single Verilog file. The backend rejects `oneFilePerComponent`,
-SystemVerilog and VHDL at attachment time. Keep
+SystemVerilog and VHDL at attachment time. It also rejects `dumpWave`:
+the wave block is RTL behavior that the Lean model and the manifest do not
+describe, and the RTL frontend cannot lower it. Dump waves from the
+simulator instead. Keep
 `emitFullComponentBindings = true` and `mergeAsyncProcess = false`.
 Other values can change child connections or assignment order.
 The emitter reserves the suffixes `.lean` and `.spinallean.json` for the

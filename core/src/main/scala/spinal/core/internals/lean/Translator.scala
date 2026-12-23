@@ -172,6 +172,10 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
           ok
         }
         if (e.isInstanceOf[WidthProvider] && w <= 0) return refuse("zero-width expression", Support.idOf(e.getClass))
+        Translator.illegalVerilog(e) match {
+          case Some(detail) => return refuse(Translator.illegal, detail)
+          case None         =>
+        }
 
         e match {
           case l: BoolLiteral => l.value.toString
@@ -210,8 +214,6 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
           case o: Operator.BitVector.ShiftLeftByInt  => s"(${go(o.source)} ++ 0x0#${o.shift} : BitVec $w)"
           case o: Operator.SInt.ShiftRightByUInt     => s"(${on(o.left)}.sshiftRight' ${go(o.right)})"
           case o: Operator.BitVector.ShiftRightByUInt => s"(${go(o.left)} >>> ${go(o.right)})"
-          case o: Operator.SInt.ShiftLeftByUInt if o.left.isInstanceOf[Literal] =>
-            refuse("illegal Verilog", "SpinalHDL prints a bit select of a literal for SInt literal << UInt. Assign the literal to a signal first.")
           case o: Operator.SInt.ShiftLeftByUInt       => s"(${on(o.left)}.signExtend $w <<< ${go(o.right)})"
           case o: Operator.BitVector.ShiftLeftByUInt  => s"(${on(o.left)}.setWidth $w <<< ${go(o.right)})"
           case o: Operator.SInt.ShiftRightByIntFixedWidth      => s"(${on(o.source)}.sshiftRight ${o.shift})"
@@ -561,11 +563,18 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
         ports, clocks, regs, stateful)
     }
 
-    /** A condition over an empty body changes nothing, but its constructs must still be supported. */
+    /** A `when` condition or `switch` subject that no translated signal reads changes no output. SpinalHDL
+      * removes a statement with an empty body before this phase. A statement that survives is still printed,
+      * so its constructs must be supported and its RTL must be legal. A value check that only concerns an
+      * unspecified value, such as an index that can exceed the vector, does not apply: that value reaches no
+      * output. A condition that a signal reads gets every check in `Reader`, and `distinct` merges the duplicate. */
     private def checkUnreadConditions(): Unit = c.dslBody.walkStatements {
       case s: TreeStatement => s.walkExpression {
         case _: BaseType => ()
-        case e => val id = Support.idOf(e.getClass); if (!Support.constructs(id)) reject(id, "no exact Lean meaning is defined", provenance.of(e, s))
+        case e =>
+          val id = Support.idOf(e.getClass)
+          if (!Support.constructs(id)) reject(id, "no exact Lean meaning is defined", provenance.of(e, s))
+          else Translator.illegalVerilog(e).foreach(detail => reject(Translator.illegal, detail, provenance.of(e, s)))
       }
       case _ =>
     }
@@ -575,6 +584,15 @@ private[lean] final class Translator(root: String, provenance: Provenance) {
 private object Translator {
   private final case class Key(ports: List[Port], clock: Option[String], registers: List[Register],
                                stateful: List[String], body: List[String])
+
+  val illegal = "illegal Verilog"
+
+  /** The detail of an expression for which SpinalHDL prints Verilog that tools refuse, wherever it occurs. */
+  def illegalVerilog(e: Expression): Option[String] = e match {
+    case o: Operator.SInt.ShiftLeftByUInt if o.left.isInstanceOf[Literal] =>
+      Some("SpinalHDL prints a bit select of a literal for SInt literal << UInt. Assign the literal to a signal first.")
+    case _ => None
+  }
 
   /** The fixed part of a sequential module. It states which cycle each value belongs to. */
   val sequential: String =
