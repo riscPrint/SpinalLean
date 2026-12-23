@@ -11,12 +11,12 @@ The five gap tests of the audit were `pendingUntilFixed`. The fix converts each 
 
 | Commit | Role | Needed for replay |
 |---|---|---|
-| `6f1329267827bac55478889d7b9d2bda31784fef` | Publication commit. It holds the net SL-A6 diff of the five files. | yes |
-| `e7eefc2df6c0a5fe9aca5298892940365a71b0ed` | Parent of the publication commit. It gives the fault base. | yes, or `68520d5ba` |
-| `68520d5ba0c47ffca50bc002c6b24eb38822118d` | Audit base. Public, on the `spinallean` branch of the fork. An ancestor of the publication commit. | only as an alternative fault base |
-| `c6aa32f37`, `fd88b47c6`, `68a978bdc` | Private work commits: audit test, first record, fix. The [original runs](#original-historical-runs) used `68a978bdc`. | no |
+| `6f1329267827bac55478889d7b9d2bda31784fef` | Publication commit. It holds the net SL-A6 diff of the five files. See the [publication state](#publication-state). | yes |
+| `e7eefc2df6c0a5fe9aca5298892940365a71b0ed` | Parent of the publication commit. It gives the fault base. | yes |
+| `68520d5ba0c47ffca50bc002c6b24eb38822118d` | Audit base. An ancestor of `e7eefc2df` and of `1a01ae579`, the head of the fork's `spinallean` branch on 23 December 2026. | yes, for the ancestry check |
+| `c6aa32f37`, `fd88b47c6`, `68a978bdc`, `2a07a0313` | Private work commits: audit test, first record, fix, fix record. The [original runs](#original-historical-runs) used `68a978bdc`. `2a07a0313` changes only this record. | no |
 
-The replay needs no private commit. These blob identities were checked with `git rev-parse <commit>:<path>` on 23 December 2026:
+The replay needs no private commit. The [history step](#get-the-history) gets the three commits that it needs. These blob identities were checked with `git rev-parse <commit>:<path>` on 23 December 2026:
 
 | File | `68520d5ba` and `e7eefc2df` | `6f1329267` |
 |---|---|---|
@@ -24,9 +24,21 @@ The replay needs no private commit. These blob identities were checked with `git
 | `core/src/main/scala/spinal/core/internals/lean/SpinalLean.scala` | `c035480c3f49a212c14b70f7aa2217b6b84b0b4b` | `4688ba147f22eee2cfdbc4ee826ca4b482fb1537` |
 | `SpinalLean/backend/README.md` | `ee7d271b96235dcd796412aefbebc7a114aff94d` | `231b7e3f03490e2577629ddebf151308c2022be4` |
 | `SpinalLean/backend/src/test/scala/spinallean/SLA6Spec.scala` | absent | `7dc1525ccc06a6ca7ba66401ec1569e35c538c94` |
+| `SpinalLean/plan/results/SL-A6/review.md` | absent | `356cfbe82be05639d92eeb2c2e0271bfe0f8234a` |
 
+`git diff --name-status e7eefc2df 6f1329267` names exactly these five files.
+
+The private commits are history only. Their values come from the private checkout, and the replay does not use them:
+
+| File | private `68a978bdc` (fix) | private `2a07a0313` (fix record) |
+|---|---|---|
+| The first four files of the table above | the same blobs as `6f1329267` | the same blobs as `6f1329267` |
+| `SpinalLean/plan/results/SL-A6/review.md` | `ae21d43646f41b46ec96ccbbc8f288d1ee3b92ce` | `356cfbe82be05639d92eeb2c2e0271bfe0f8234a`, the same as `6f1329267` |
+
+- Thus the four code, README and test files of `6f1329267` match the fix commit `68a978bdc`. The record `review.md` of `6f1329267` matches `2a07a0313`, not `68a978bdc`.
+- At `68a978bdc`, `2a07a0313` and `6f1329267`, `SLA6Spec.scala` has SHA-256 `f5ba7651683685340a1b808d90921493431bce41647281589d8f1b40440121f1`.
 - The private fault base `fd88b47c6` has the same `Translator.scala` and `SpinalLean.scala` blobs as `68520d5ba` and `e7eefc2df`.
-- The private fix commit `68a978bdc` has the same blobs as `6f1329267` for the four files of the table. At both commits, `SLA6Spec.scala` has SHA-256 `f5ba7651683685340a1b808d90921493431bce41647281589d8f1b40440121f1`.
+- Later documentation commits on this branch, after `6f1329267`, change only `review.md`. Thus the `review.md` blob of the branch head is not `356cfbe8`.
 - The other files of the tree are not the same. `6f1329267` also contains the SL-A3, SL-A5, P5roots and P5tDecode work and upstream merges that `68a978bdc` does not contain. For example, SL-A5 changed the backend test harness `Equivalence.scala`. Thus the original runs are not runs of the publication tree.
 
 ## Summary
@@ -197,6 +209,15 @@ The host was macOS on arm64. The runs used OpenJDK 21.0.13, sbt from the backend
 | full backend `test` | source | 2.13.14 | all 31 suites | 229 passed, 0 failed |
 | `python3 -B scripts/spinallean-smoke.py` | | | | passed |
 
+The totals 70 and 229, and the 31 suites, are history only. They count the tests of the `68a978bdc` tree. They are not expected values for the publication tree. The backend test sources of the two trees are different:
+
+- `6f1329267` has the new suite `ProcessLogSpec` (`SpinalLean/backend/src/test/scala/spinallean/ProcessLogSpec.scala`, from SL-A5). `68a978bdc` does not have it.
+- SL-A5 also changed the test harness `Equivalence.scala`. All the other backend test sources are the same.
+- `git grep -lE 'extends +AnyFunSuite' <commit> -- SpinalLean/backend/src/test/scala` finds 31 files at `68a978bdc` and 32 files at `6f1329267`. The added file is `ProcessLogSpec.scala`.
+- The publication tree also changes `SpinalLean/automation/goals/HardwareEq.lean` and `Tests.lean`, in SL-A3 and two later commits.
+
+This record has no measured suite count or test count for the publication tree.
+
 `SLA6Spec` gave 12 passed, 0 failed and 0 pending in each of the four combinations. The `SL-A6 ` lines are the same for both Scala versions on one axis. Between the axes only the RTL digest in the frontend line of the plain control differs, because the RTL header names the SpinalHDL version.
 
 The fault run gave these four failures, each for the intended reason:
@@ -210,9 +231,17 @@ The fault run used the two base files in that checkout, and a script restored th
 
 ## Reproducible final tests
 
-Run these steps to test the publication tree. They need only `6f1329267` and its parent `e7eefc2df`, or the public `68520d5ba` in place of the parent. Each run uses a disposable worktree. The active checkout does not change. Use Bash in any checkout of this repository, with the [backend tools](../../../backend/README.md).
+These steps test the publication tree. They need the history of the fork's `spinallean` branch that contains `6f1329267`, `e7eefc2df` and `68520d5ba`. They need no private commit. Each run uses a disposable worktree. The active checkout does not change.
 
-### Verify the commits and files
+All blocks of this section share one Bash session. Run them in order, from the top directory of a clone of the fork, with the remote `origin` set to the fork. Later blocks use the variables of earlier blocks. First start a new shell with `bash`, then run `set -e`. Then a failed check ends that shell and stops the steps. The replays also need the [backend tools](../../../backend/README.md).
+
+### Publication state
+
+On 23 December 2026, `git ls-remote origin spinallean` gave `1a01ae5792e704ce97247d8c4f33ef26021fa928`. That commit contains `68520d5ba`. It does not contain `e7eefc2df` or `6f1329267`. This record does not state that the publication commit is published. Until the `spinallean` branch of the fork contains `6f1329267`, the [history step](#get-the-history) fails: the fetched history does not contain `6f1329267`, and the first `cat-file` check stops the steps. Before that, only a checkout that already has the three commits can run the steps after it.
+
+### Get the history
+
+A shallow clone can lack any of the three commits. For example, `git clone --depth 1 --branch spinallean` has only the branch head. A deeper shallow clone can have `6f1329267` but not `e7eefc2df` or `68520d5ba`. A full clone that was made before publication lacks `6f1329267` and `e7eefc2df`. This block gets the complete history of the `spinallean` branch, then checks the commits and their ancestry.
 
 ```sh
 repo="$PWD"
@@ -220,17 +249,51 @@ pub=6f1329267827bac55478889d7b9d2bda31784fef
 parent=e7eefc2df6c0a5fe9aca5298892940365a71b0ed
 base=68520d5ba0c47ffca50bc002c6b24eb38822118d
 L=core/src/main/scala/spinal/core/internals/lean
+ref=refs/remotes/origin/spinallean
+if [ "$(git -C "$repo" rev-parse --is-shallow-repository)" = true ]; then
+  git -C "$repo" fetch --unshallow origin "+refs/heads/spinallean:$ref"
+else
+  git -C "$repo" fetch origin "+refs/heads/spinallean:$ref"
+fi
+git -C "$repo" rev-parse --verify "$ref^{commit}"
+for c in "$pub" "$parent" "$base"; do
+  git -C "$repo" cat-file -e "$c^{commit}"
+done
 test "$(git -C "$repo" rev-parse "$pub^")" = "$parent"
-git -C "$repo" merge-base --is-ancestor "$base" "$pub"
+git -C "$repo" merge-base --is-ancestor "$base" "$parent"
+git -C "$repo" merge-base --is-ancestor "$pub" "$ref"
+test "$(git -C "$repo" rev-parse --is-shallow-repository)" = false
+```
+
+- `--unshallow` is necessary in a shallow clone. In a full clone it is an error, so the block uses a plain fetch there.
+- The full refspec updates `origin/spinallean` in every clone. A clone made with `--single-branch` or `--depth` for a different branch fetches only that branch by default. In such a clone, `git fetch origin spinallean` updates only `FETCH_HEAD`, not `origin/spinallean`.
+- The block fetches the branch by name and checks the full commit identities. Do not fetch a commit by an abbreviated identity: Git reads it as a ref name, and the fetch fails.
+- `rev-parse --verify` prints the head of the branch. All other commands print nothing when they pass.
+- `--unshallow` makes the clone complete, also for the other branches of a shallow clone. The last check makes sure of this, so that the ancestry checks see the full history.
+
+### Verify the commits and files
+
+```sh
+while read -r blob f; do
+  test "$(git -C "$repo" rev-parse "$pub:$f")" = "$blob"
+done <<'EOF'
+156a6b1ce7ca7a0b4dd78b15383b3e1b9b740411 core/src/main/scala/spinal/core/internals/lean/Translator.scala
+4688ba147f22eee2cfdbc4ee826ca4b482fb1537 core/src/main/scala/spinal/core/internals/lean/SpinalLean.scala
+231b7e3f03490e2577629ddebf151308c2022be4 SpinalLean/backend/README.md
+7dc1525ccc06a6ca7ba66401ec1569e35c538c94 SpinalLean/backend/src/test/scala/spinallean/SLA6Spec.scala
+356cfbe82be05639d92eeb2c2e0271bfe0f8234a SpinalLean/plan/results/SL-A6/review.md
+EOF
 for f in "$L/Translator.scala" "$L/SpinalLean.scala"; do
   test "$(git -C "$repo" rev-parse "$parent:$f")" = "$(git -C "$repo" rev-parse "$base:$f")"
 done
-git -C "$repo" rev-parse "$pub:$L/Translator.scala" "$pub:$L/SpinalLean.scala" \
-  "$parent:$L/Translator.scala" "$parent:$L/SpinalLean.scala"
-git -C "$repo" show "$pub:SpinalLean/backend/src/test/scala/spinallean/SLA6Spec.scala" | shasum -a 256
+test "$(git -C "$repo" rev-parse "$parent:$L/Translator.scala")" = f14bb265f1019e9a6b0b8dd3c9aac64b64c767f7
+test "$(git -C "$repo" rev-parse "$parent:$L/SpinalLean.scala")" = c035480c3f49a212c14b70f7aa2217b6b84b0b4b
+test "$(git -C "$repo" diff --name-only "$parent" "$pub" | wc -l | tr -d ' ')" = 5
+test "$(git -C "$repo" show "$pub:SpinalLean/backend/src/test/scala/spinallean/SLA6Spec.scala" |
+  shasum -a 256 | cut -d ' ' -f 1)" = f5ba7651683685340a1b808d90921493431bce41647281589d8f1b40440121f1
 ```
 
-Compare the printed blob identities with the [Commits](#commits) table. The `SLA6Spec` digest must be `f5ba7651683685340a1b808d90921493431bce41647281589d8f1b40440121f1`. A clone that has `6f1329267` also has its parent. In a shallow clone without the parent, set `parent` to `$base` and skip the first test.
+The block checks the five blobs of the [Commits](#commits) table at `6f1329267`, the two fault base files, the five changed files and the `SLA6Spec` digest. It prints nothing when it passes.
 
 ### Fix replay
 
@@ -248,22 +311,23 @@ git -C "$repo" worktree add --detach "$work/fix" "$pub"
 )
 ```
 
-Expect 12 passed, 0 failed and 0 pending for `SLA6Spec` on each axis and Scala version. Lines that start with `SL-A6 ` give the measured values: the pin lists, the frontend JSON, each `dumpWave` diagnostic, and the plain RTL and tool logs of each unread-condition case. For the wider check, run the six focused suites and the full backend `test` of the [original runs](#original-historical-runs) in the same worktree.
+Expect 12 passed, 0 failed and 0 pending for `SLA6Spec` on each axis and Scala version. Lines that start with `SL-A6 ` give the measured values: the pin lists, the frontend JSON, each `dumpWave` diagnostic, and the plain RTL and tool logs of each unread-condition case. For the wider check, run the six focused suites and the full backend `test` of the [original runs](#original-historical-runs) in the same worktree. Their totals of 70 and 229 are history of `68a978bdc`. They are not expected values here, because the publication tree also has `ProcessLogSpec`.
 
 ### Fault replay
 
 ```sh
 git -C "$repo" worktree add --detach "$work/fault" "$pub"
 git -C "$work/fault" checkout "$parent" -- "$L/Translator.scala" "$L/SpinalLean.scala"
-git -C "$work/fault" diff --stat "$pub"
+test "$(git -C "$work/fault" diff --name-only "$pub" | sort)" = \
+  "$(printf '%s\n' "$L/SpinalLean.scala" "$L/Translator.scala")"
 (
   cd "$work/fault/SpinalLean/backend"
-  RVW_SPINAL_SOURCE="$work/fault" "$work/fault/scripts/with-lock.sh" boom \
+  ! RVW_SPINAL_SOURCE="$work/fault" "$work/fault/scripts/with-lock.sh" boom \
     sbt -batch '++2.13.14!' 'testOnly spinallean.SLA6Spec'
 )
 ```
 
-The `diff --stat` must name only `Translator.scala` and `SpinalLean.scala`. Expect 8 passed and exactly four failures: the two `dumpWave` refusal tests and the two inline unread shift tests, for the reasons of the original fault run.
+The `test` makes sure that only `Translator.scala` and `SpinalLean.scala` differ from the publication tree. The `!` makes the expected sbt failure a pass, and an sbt pass a failure. Expect 8 passed and exactly four failures: the two `dumpWave` refusal tests and the two inline unread shift tests, for the reasons of the original fault run.
 
 ### Clean up
 
@@ -272,6 +336,8 @@ git -C "$repo" worktree remove --force "$work/fault"
 git -C "$repo" worktree remove --force "$work/fix"
 rm -rf "$work"
 ```
+
+If a check fails after the fix replay starts, the shell ends before this block. Then `git worktree list` shows the disposable worktrees. Remove them with `git worktree remove --force <path>`, then remove their temporary directory.
 
 ### Combined replay with N5
 
