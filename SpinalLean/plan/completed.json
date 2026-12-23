@@ -278,5 +278,9 @@
   "S1b": {
     "commit": "c56a3e8b94522b28b1da25d00fae839095f2012b",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "P5tDecode": {
+    "commit": "56e3daa81f1857ac55c3476053803124a16e2100",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }

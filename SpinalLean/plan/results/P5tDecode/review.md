@@ -310,3 +310,39 @@ evidence.
   unchanged. This task does not review them again.
 - The result covers only `encdec_backwards`. The other P5t entries stay open.
   This result does not expand the processor claim and approves no export.
+
+## Integration
+
+The reviewed commit `2a2e6f1f6` (base `c4689bdb9`) was merged with
+`--no-ff` as `56e3daa81f1857ac55c3476053803124a16e2100` on `a6da36b5d`.
+The diff from `a6da36b5d` to the merge is byte-identical to the reviewed
+diff from `c4689bdb9` to `2a2e6f1f6`. No file under `import/`, `decode/` or
+`compat/` changed between `c4689bdb9` and `a6da36b5d`. Before the records
+commit, a fetch showed that `origin/spinallean` was `a6da36b5d` and contained
+`8f95b549c`, so the merge is a fast-forward of `origin`.
+
+An independent review accepted the change. It replayed both kernels from a
+clean import. It also rejected extra mutations of the operand fields in the
+dumps and swaps of the hint cases.
+
+The integrator ran a clean replay on a `git archive` of the merge (tree
+`9446b21ad`), in a directory that is not below a Git checkout, under
+`scripts/with-lock.sh boom` with `spinal-boom/env.sh`:
+
+- `import/run.sh` exited 0 in 10 min 35 s. The P5a dump hashes equal the
+  values in [Local evidence](#local-evidence).
+- `transportCases/Decode/check.sh` exited 0 in 1 min 25 s. It printed the
+  `PASS` and `OPEN` lines above and 31 `REJECTED` lines. Each of the eight
+  statement mutants fails inside `decode_term` on its version. The axiom
+  lines list only the Lean foundations and the model axiom
+  `sys_enable_experimental_extensions`, which P5a already records.
+
+Smoke on Python 3.15.2 and 3.11.18, the planner check and `git diff --check`
+passed on the records tree, which contains the merge. Logs are in the workspace
+directory `.spinallean-paused-20261216/evidence/p5tdecode-merged/`. They are
+not in this fork.
+
+The result is LOCAL. Full transport and the unrestricted comparison stay
+OPEN. The integrator did not change the [P5t ledger](../P5t/review.md),
+`results.tsv`, `work.tsv`, a pin or the trust base. The [limits](#limits)
+still apply.
