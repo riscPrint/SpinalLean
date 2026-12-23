@@ -274,5 +274,9 @@
   "P5tEnable": {
     "commit": "86c050a62c039f15330ff2322f1761bb3372536d",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "S1b": {
+    "commit": "c56a3e8b94522b28b1da25d00fae839095f2012b",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }
