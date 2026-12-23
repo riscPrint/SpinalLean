@@ -7,8 +7,6 @@ import org.scalatest.funsuite.AnyFunSuite
 import spinal.core._
 import spinallean.SpinalLean._
 
-import scala.sys.process._
-
 /** Shows that the generated model supports proofs over all operands. The right-hand sides are local
   * formulas, so this says nothing about an ISA. */
 class ProofSpec extends AnyFunSuite {
@@ -43,9 +41,7 @@ class ProofSpec extends AnyFunSuite {
          |#print axioms add
          |#print axioms addw
          |""".stripMargin.getBytes("UTF-8"))
-    val log = new StringBuilder
-    val code = Process(Seq("env", "LEAN_PATH=.", "lean", "Proof.lean"), dir).!(ProcessLogger(l => log ++= l + "\n"))
-    (code, log.result())
+    ProcessCapture(Seq("env", "LEAN_PATH=.", "lean", "Proof.lean"), dir)
   }
 
   test("add and sign-extended word add hold for all operands without extra axioms") {

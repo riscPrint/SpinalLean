@@ -49,8 +49,6 @@ package spinallean {
   import spinal.core.internals.lean.MEM1Probe
   import spinal.core.internals.lean.MEM1Probe.{Contents, Shape}
 
-  import scala.sys.process._
-
   class MEM1Spec extends AnyFunSuite {
     private class ThreeWords extends Component {
       val address = in UInt (2 bits)
@@ -75,9 +73,7 @@ package spinallean {
     private def lean(name: String, text: String): (Int, String) = {
       val dir = new File(TestRun.config(name).targetDirectory)
       Files.write(new File(dir, "Check.lean").toPath, text.getBytes("UTF-8"))
-      val log = new StringBuilder
-      val code = Process(Seq("lean", "Check.lean"), dir).!(ProcessLogger(l => log ++= l + "\n"))
-      (code, log.result())
+      ProcessCapture(Seq("lean", "Check.lean"), dir)
     }
 
     test("a checked three-word memory keeps its depth and width, and the fourth address is rejected") {

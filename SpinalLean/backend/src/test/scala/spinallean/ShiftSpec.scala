@@ -6,8 +6,6 @@ import org.scalatest.funsuite.AnyFunSuite
 import spinal.core._
 import spinallean.SpinalLean._
 
-import scala.sys.process._
-
 /** IR8: `SInt literal << UInt`.
   *
   * The SpinalHDL Verilog printer sign-extends the left operand with a bit select of that operand.
@@ -51,9 +49,8 @@ class ShiftSpec extends AnyFunSuite {
   private def frontEnds(rtl: File, top: String): Seq[Verdict] = {
     val dir = rtl.getAbsoluteFile.getParentFile
     def run(tool: String, cmd: String*): Verdict = {
-      val out = new StringBuilder
-      val code = Process(cmd, dir).!(ProcessLogger(l => out ++= l + "\n", l => out ++= l + "\n"))
-      Verdict(tool, code, out.result())
+      val (code, log) = ProcessCapture(cmd, dir)
+      Verdict(tool, code, log)
     }
     Seq(
       run("verilator", "verilator", "--lint-only", "-Wno-fatal", "--top-module", top, rtl.getName),
