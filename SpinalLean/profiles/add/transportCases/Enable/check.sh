@@ -8,6 +8,7 @@ compat=$(cd "$here/../../../../compat" && pwd)
 "$imports/check.sh"
 source "$imports/.build/riscv/scripts/common.sh"
 source "$compat/pins.env"
+source "$compat/checks.sh"
 
 # check.sh compares the replayed summary only. Hash the dumps again here.
 for side in base target; do
@@ -101,6 +102,12 @@ mutate() { # side, label, original line, faulty line, theorem
   [[ $side == target ]] && path=$target_path
   if (cd "$imports/.build/$side" && PATH="$path" lake env lean "${flags[@]}" "$dir/EnableNative.lean") > "$dir/out.txt" 2>&1; then
     die "the $label mutant passed on $side"
+  fi
+  # A resource limit is not a rejection. These are the messages of the pinned Lean binaries.
+  local limits='heartbeats|deterministic timeout|maximum recursion depth|deep recursion|stack overflow'
+  limits+='|excessive memory|out of memory|maximum number of steps exceeded'
+  if grep -Eiq "$limits" "$dir/out.txt"; then
+    head -20 "$dir/out.txt"; die "the $label mutant hit a resource limit on $side"
   fi
   got=$(sed -n "s|^$dir/EnableNative.lean:\([0-9]*\):[0-9]*: error.*|\1|p" "$dir/out.txt" | head -1)
   [[ -n $got && $got -ge $first && $got -lt $next ]] ||
