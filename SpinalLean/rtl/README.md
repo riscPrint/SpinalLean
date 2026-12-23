@@ -44,7 +44,7 @@ The binding file gives each module port a contract name and width. List every ou
    ```
 
    `netlist.Runs ins outs` means that some valuation satisfies every cell equation and shows these port values. So the function `out` is the only behaviour that the netlist permits, for every input. Here, "correspondence" is between the netlist and its functions. It is not the contract's `rtl-correspondence` obligation.
-5. A second reader in Lean (`Audit.lean`) compares the Lean netlist with `netlist.json` bit by bit. It shares no code with the Python reader.
+5. A second reader in Lean (`Audit.lean`) compares the Lean netlist with `netlist.json` bit by bit. It shares no code with the Python reader. It also applies the reader rules that the Lean netlist cannot show: unsigned ports, widths from 1 to 128, no module parameters and only the attributes that Yosys adds itself.
 
 6. A separate Lean type check reconstructs the expected correspondence theorem from the approved binding and Yosys output order. This catches an emitter that proves a different statement or swaps the observed port with an auxiliary signal.
 
@@ -75,6 +75,12 @@ A wrong result is possible only if one of these parts is wrong:
 | `SpinalLeanRtl/Audit.lean`, `Lean.Json` and the Lean interpreter | They connect the Lean netlist with the JSON file. This step is a run, not a kernel proof. |
 | Yosys front end, the fixed passes and `write_json` | They parse the Verilog and give the cells. No proof covers this step. |
 | The binding file, `source.py`, `binding.py` and the independent type probe | They reject ambiguous text and connect ports with contract names. |
+
+Trusted preprocessing. These steps run before the two readers compare anything:
+
+- The source scan is the only check that rejects `parameter` and user attributes before Yosys runs. `netlist.py` does not reject a non-empty `parameter_default_values` or an unknown module attribute. The audit rejects both.
+- Both readers reject a duplicate JSON key in any object before they use the netlist. `netlist.py` uses `object_pairs_hook`. `Lean.Json.parse` in the pinned Lean refuses a repeated key, also when an escape spells it. `Audit.check` itself receives parsed JSON, so a caller must parse with `Lean.Json`.
+- `cli.check` reads the output order again with plain `json.loads`. It reads the bytes that `read_netlist` accepted in the same run.
 
 Trust the Python path that selects the input and invokes Yosys, including `netlist.py` and `cli.py`. The audit compares the Lean view with the resulting JSON. It cannot verify the origin of that JSON. The independent checker pins the Python sources and both Rocket RTL and netlist pairs.
 
@@ -117,4 +123,5 @@ The tests run the real Yosys, Lean and Verilator. A missing tool is a failure, n
 - `mini_alu.v`: ADD and ADDW proofs for all operands, and corner and seeded random vectors against Verilator. The expected results are local definitions, not Sail.
 - Ten hardware mutants, including ADDW with zero extension. Verilator and the Lean kernel both reproduce each wrong result. The ADD or ADDW proof fails where it applies.
 - Nine generator faults that the audit must find, and one that the kernel must find.
+- Reader rules that the audit repeats: signed ports, attributes, parameters and duplicate keys on the real MiniAlu netlist, and zero and too large widths on hand-written netlists in `tests/lean/AuditPolicy.lean`.
 - Rejections for the source, netlist, binding, contract, axioms and tool version.

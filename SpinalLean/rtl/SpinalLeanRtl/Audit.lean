@@ -6,6 +6,10 @@ A second reader for the Yosys JSON netlist. It shares no code with the Python ge
 that a Lean `Netlist` literal has exactly the ports, cells, parameters and bit connections of the
 JSON file. A generator error in the literal therefore fails the audit.
 
+The audit also applies the acceptance rules of `netlist.py` that the literal cannot show: unsigned
+ports, widths from 1 to `maxWidth`, no parameters and only the attributes that Yosys adds itself.
+`Lean.Json` rejects a duplicate key in any object before `check` sees the netlist.
+
 `simulate` runs a netlist on concrete values. Only tests use it.
 -/
 namespace SpinalLean.Rtl
@@ -33,6 +37,28 @@ def fields (j : Json) : M (List (String × Json)) := do
   return (← j.getObj?).toList
 
 def ensure (b : Bool) (msg : String) : M Unit := unless b do throw msg
+
+/-- Accepted port, operand and result widths. `netlist.py` has the same range. -/
+def maxWidth : Nat := 128
+
+def checkWidth (what : String) (w : Nat) : M Unit :=
+  ensure (0 < w && w ≤ maxWidth) s!"{what} has width {w}; accepted: 1 to {maxWidth}"
+
+/-- Yosys adds these attributes itself. The source scan rejects attributes written by the user. -/
+def moduleAttributes : List String := ["top", "src"]
+def cellAttributes : List String := ["src", "full_case"]
+def netAttributes : List String := ["src", "single_bit_vector", "hdlname", "unused_bits"]
+
+def checkAttributes (what : String) (attrs : Json) (allowed : List String) : M Unit := do
+  for (k, _) in ← fields attrs do
+    ensure (allowed.contains k) s!"{what} has attribute {k}"
+
+/-- A bound port is unsigned and has an accepted width. -/
+def checkPort (ports : Json) (name : String) : M Unit := do
+  let p ← ports.getObjVal? name
+  if let .ok s := p.getObjVal? "signed" then
+    ensure (s.getNat?.toOption == some 0) s!"port {name} is signed"
+  checkWidth s!"port {name}" (← (← p.getObjVal? "bits").getArr?).size
 
 /-- A Yosys parameter: a string of binary digits. -/
 def param (ps : Json) (name : String) : M Nat := do
@@ -82,6 +108,7 @@ def checkCell (d : Drivers) (c : Cell) (j : Json) : M Unit := do
   let type ← (← j.getObjVal? "type").getStr?
   let ps ← j.getObjVal? "parameters"
   let conns ← j.getObjVal? "connections"
+  checkAttributes "the cell" (← j.getObjVal? "attributes") cellAttributes
   let expectPorts (want : List (String × Array Bit)) : M Unit := do
     checkNames "connections" conns ("Y" :: want.map (·.1))
     for (p, bits) in want do
@@ -96,21 +123,29 @@ def checkCell (d : Drivers) (c : Cell) (j : Json) : M Unit := do
   match c with
   | .un _ op s _ wy (wa := wa) a =>
     ensure ((UnOp.yosys op).contains type) s!"cell type is {type}"
+    checkWidth "port A" wa
+    checkWidth "port Y" wy
     expectParams [("A_SIGNED", s.toNat), ("A_WIDTH", wa), ("Y_WIDTH", wy)]
     expectPorts [("A", a.bits)]
   | .bin _ op s _ wy (wa := wa) (wb := wb) a b =>
     -- `$sshl` and `$shl` have the same meaning.
     ensure (BinOp.yosys op == type || (op == .shl && type == "$sshl")) s!"cell type is {type}"
+    checkWidth "port A" wa
+    checkWidth "port B" wb
+    checkWidth "port Y" wy
     let shift := op matches .shl | .shr | .sshr
     expectParams [("A_SIGNED", s.toNat), ("A_WIDTH", wa),
       ("B_SIGNED", if shift then 0 else s.toNat), ("B_WIDTH", wb), ("Y_WIDTH", wy)]
     expectPorts [("A", a.bits), ("B", b.bits)]
   | .mux _ _ w a b s =>
     ensure (type == "$mux") s!"cell type is {type}"
+    checkWidth "port Y" w
     expectParams [("WIDTH", w)]
     expectPorts [("A", a.bits), ("B", b.bits), ("S", s.bits)]
   | .pmux _ _ w a arms =>
     ensure (type == "$pmux") s!"cell type is {type}"
+    checkWidth "port Y" w
+    ensure (!arms.isEmpty) "port S has width 0"
     expectParams [("WIDTH", w), ("S_WIDTH", arms.length)]
     expectPorts [("A", a.bits), ("B", (arms.map (·.2.bits)).foldl (· ++ ·) #[]),
       ("S", (arms.map (·.1.bits)).foldl (· ++ ·) #[])]
@@ -123,6 +158,11 @@ def check (nl : Netlist) (design : Json) : M Unit := do
   for (k, v) in ← fields m do
     if ["memories", "processes"].contains k then
       ensure ((← fields v).isEmpty) s!"module has {k}"
+    else if k == "parameter_default_values" then
+      -- The source scan rejects `parameter`. A top module with parameters is outside the subset.
+      ensure ((← fields v).isEmpty) "module has parameters"
+    else if k == "attributes" then
+      checkAttributes "module" v moduleAttributes
     else
       ensure (["attributes", "ports", "cells", "netnames", "parameter_default_values"].contains k)
         s!"unknown module section {k}"
@@ -130,6 +170,8 @@ def check (nl : Netlist) (design : Json) : M Unit := do
   let cells ← m.getObjVal? "cells"
   checkNames "ports" ports (nl.inputs.map (·.1) ++ nl.outputs.map (·.name))
   checkNames "cells" cells (nl.cells.map Cell.name)
+  for name in nl.inputs.map (·.1) ++ nl.outputs.map (·.name) do
+    checkPort ports name
   -- Collect the drivers: input ports first, then cell outputs.
   let mut d : Drivers := {}
   let mut id := 0
@@ -152,7 +194,10 @@ def check (nl : Netlist) (design : Json) : M Unit := do
     ensure ((← (← j.getObjVal? "direction").getStr?) == "output") s!"port {p.name} is not an output"
     ensure ((← resolve d (← j.getObjVal? "bits")) == p.sig.bits) s!"output {p.name} differs"
   for (name, n) in ← fields (← m.getObjVal? "netnames") do
-    match resolve d (← n.getObjVal? "bits") with
+    let net : M Unit := do
+      checkAttributes "the net" (← n.getObjVal? "attributes") netAttributes
+      discard <| resolve d (← n.getObjVal? "bits")
+    match net with
     | .ok _ => pure ()
     | .error e => throw s!"net {name}: {e}"
 
