@@ -6,8 +6,11 @@ record is `c87c5c21c`. Review tests and faults are in `b6c954540`. See
 [Review follow-up](#review-follow-up). Audit fixes A1 and A2 are in
 `fd3ff9c0e`. See [Audit A1 and A2](#audit-a1-and-a2). The independent
 review accepted A2 and blocked A1. The A1 revision is in `32c7c996b`. See
-[Audit A1 revision](#audit-a1-revision). Keep the checkout unmerged until
-independent review.
+[Audit A1 revision](#audit-a1-revision). The independent review of
+`e38ca576f` accepted A1 and A2. See
+[Review of the A1 revision](#review-of-the-a1-revision). It corrects two
+statements of the revision record. The merge and its replay on the real
+merge commit are still to do.
 
 ## Claim
 
@@ -505,7 +508,11 @@ Rules 1 and 2 (inserted phases) are unchanged. Rule 3 is replaced.
    translates the final graph again with the same labels. If the two results
    differ, it throws `IllegalStateException` "SpinalLean: a phase changed the
    graph after PhaseCheckCrossClock. ..." and publishes nothing, also not a
-   refusal manifest. The prior result is already invalid.
+   refusal manifest. The prior result is already invalid. Correction from the
+   review: if both translations refuse the design with equal problem lists,
+   the results are equal. The call then writes the `UNSUPPORTED` diagnostic
+   manifest and no model. See
+   [Corrections](#corrections-to-the-revision-record).
 
 The comparison holds every field of the snapshot: for each module its
 namespace, Lean text, ports, registers, stateful children and clock; the
@@ -518,8 +525,10 @@ The translator and `Clocking` read every name through a `Naming` parameter.
 `Naming.Final` (`getName()`, `definitionName`) is the default, so the
 published translation and all v1 output are unchanged. Both comparison
 translations use the same labels, so a name change after the checks cannot
-make them differ. A changed value, a different object, a moved statement or
-a changed hierarchy does.
+make them differ. A changed value, a different signal or component, a moved
+statement or a changed hierarchy does. Correction from the review: only
+signals, ports, clock pins and components get labels. A new expression
+object with equal fields, such as an equal literal, gives an equal result.
 
 ### Why the comparison is complete
 
@@ -659,9 +668,11 @@ review probe itself was not run again. Its cases are in N5Spec.
   that edits the graph while the real translation runs and restores it
   before the comparison is not detected. That is deliberate in-process
   interference, outside the threat model of this audit.
-- The comparison is exact. A late edit that gives an equal model by another
-  route, such as a new but equal literal object, is refused, because the
-  labels differ. Such an edit must move before `PhaseCheckIoBundle`.
+- Corrected by the review. The original text said that a new but equal
+  literal object is refused. That is false. Only signals, ports, clock pins
+  and components get labels, so an equal literal replacement publishes
+  `GENERATED`. A new signal or component in place of an old one is refused.
+  See [Corrections](#corrections-to-the-revision-record).
 - Name allocation runs after the checks, so no check sees the final names.
   This was already so before N5.
 - Rules 1 and 2 are unchanged. The limits recorded for them above still
@@ -685,3 +696,193 @@ Logs, the red export and the evidence of this revision were in this
 session's scratchpad, `n5fix/`. They are removed after this record.
 `faults.py` and `native.sh` removed their own exports. The Mill `out/`
 directory in the checkout is ignored by Git.
+
+## Review of the A1 revision
+
+Reviewed revision `e38ca576f`, which holds the code of `32c7c996b`. The
+independent review accepted A1 and A2. In its probes, each late edit of a
+field that the translation reads was refused or gave an equal model. It
+corrected two statements of the revision record and
+recorded the limits below. No code changed after `32c7c996b`.
+
+The reviewer's evidence is in its session scratchpad,
+`689dcfe7-1ebc-45a8-ad02-118351a62d4c/scratchpad/n5rev/ev/`. It is not in
+the repository. It stays in place.
+
+### Evidence
+
+All runs on 2026-12-23 under `scripts/with-lock.sh boom`, JDK 21.0.13 from
+`spinal-boom/env.sh`, sbt 1.10.7.
+
+Clean replay of `e38ca576f` with the commands in [Replay](#replay-3) and
+`native.sh`:
+
+| Check | Result |
+|---|---|
+| Smoke | Exit 0. "Repository checks passed." |
+| `scope N5 --base f7d3d5414` | Exit 1. One path outside N5: `SpinalLean/contracts/compiler.md`. See [Scope exception](#scope-exception). |
+| `git diff --check f7d3d5414 HEAD` | No output. |
+| Backend, source axis, 2.13.14, full | 228 of 228 passed. |
+| Backend, source axis, 2.12.18, focused | 134 of 134 passed. |
+| Backend, release axis, 2.13.14, full | 207 of 207 passed. |
+| Backend, release axis, 2.12.18, focused | 113 of 113 passed. |
+| N5Spec, bare PATH | 21 of 21 passed. |
+| Root builds, `f7d3d5414` and `e38ca576f`, 2.12.18 and 2.13.12 | All four exit 0. Printer outputs: 12 files, empty diff. |
+| Mill jars, 2.12.18 and 2.13.12 | Exit 0. 1438 classes each, 121 in the Lean package. |
+| `faults.py e38ca576f` | Baseline 21 passed. All 22 faults detected. |
+
+A probe spec ran each late edit in an undeclared phase after the checks, on
+the revision and on a red copy with the core before the revision:
+
+| Probe | Revision | Red copy |
+|---|---|---|
+| Bit index 0 to 9 and 0 to 3, also directly after `Checked` and as a `PhaseCheck` | graph diagnostic, no files | `GENERATED` |
+| `randomBoot` added to a register | graph diagnostic | `UNSUPPORTED` ("power-on value") |
+| Resize width, signal width, child removed, branch scope, statement order, device handler edit | graph diagnostic | graph diagnostic |
+| Floating access size, on a refused design | graph diagnostic | graph diagnostic |
+| Floating access offset, on a refused design | `UNSUPPORTED`, diagnostic manifest only | graph diagnostic |
+| Floating access offset, on an accepted design (second probe) | graph diagnostic | not run |
+| Switch key value (second probe) | graph diagnostic | not run |
+| Edit, then restore before the boundary; port rename; child definition rename | `GENERATED` | `GENERATED` |
+| An equal new literal in place of the old one | `GENERATED` | graph diagnostic |
+| A port renamed to the name of another port | `IllegalArgumentException` "invalid v2 manifest, components[0]: duplicate name a", no files | same |
+| Byte comparisons of three fixtures (`anon`, `tree`, `acc`) | equal | equal |
+| `attach`, then a copy with `noAssert = true` | `IllegalArgumentException` after one generator call, no files | same |
+| Native `noAssert = true` | `IllegalArgumentException`, generator not called | same |
+| Native `dumpWave` set | `GENERATED`, only `Two.lean` and `Two.spinallean.json` | same |
+
+The first switch key probe failed with `SpinalExit` on both copies. That
+was a defect of the probe edit. The second probe changed the key value and
+got the graph diagnostic.
+
+### Corrections to the revision record
+
+1. Equal literal replacement is accepted. The record said that a new but
+   equal literal object is refused, because the labels differ. That is
+   false. `IdentityNaming` labels only the objects that the translation
+   names: signals (ports and clock pins included), components and their
+   definitions. An expression such as a literal has no label. Its fields
+   appear in the result. Thus an equal new literal gives an equal result,
+   and the call publishes `GENERATED`. This is correct: the model is the
+   same. A new signal or component in place of an old one gets a new label
+   and is refused. The text in [Policy](#policy-1),
+   [Why the comparison is complete](#why-the-comparison-is-complete) and
+   [Limits](#limits-2) is corrected.
+2. A refused design can still write a refusal manifest after a late edit.
+   A refusal compares by its problem list. A late edit to a design that
+   both translations refuse with equal problem lists passes the comparison.
+   The call then writes the `UNSUPPORTED` diagnostic manifest and throws
+   `UnsupportedDesignException`. It writes no model. Example: a late change
+   of the offset of a floating access in a design refused for
+   "out-of-range index". The problem text holds the index and target
+   widths, not the offset. The diagnostic manifest describes the refusal,
+   so this is not a false acceptance. The sentence "publishes nothing, also
+   not a refusal manifest" applies only when the results differ.
+
+### Mutation that survives
+
+The reviewer removed `e.signals` from the compared result of each
+component. N5Spec still passed, 21 of 21. Each entry holds the signal
+label, its Lean name, its type and its provenance. Most of these values
+also appear in the module text, ports and registers, which are compared.
+Thus the mutation can be equivalent for the current translator. No test
+shows that. Two other reviewer faults were detected:
+
+| Reviewer fault | N5Spec |
+|---|---|
+| Record `Checked` directly before `PhaseGetInfoRTL`, not after `PhaseCheckCrossClock` | 1 failed: the phase list test only. No edit test detects the move. |
+| Skip the comparison when the real translation refuses | 2 failed: the late edit tests. |
+| Remove `e.signals` from the compared result | 0 failed. 21 passed. |
+
+### Scope of current assurance
+
+- The argument that the comparison is complete is by construction: the real
+  translation and the comparison translations run the same code, and only
+  the `Naming` differs. N5Spec and the faults test the listed regressions.
+  They do not test each compared field. The `e.signals` mutation shows that
+  some compared fields have no test of their own.
+- The assurance covers the standalone artifacts, `<top>.lean` and the v2
+  manifest. It covers edits after `PhaseCheckCrossClock` of fields that the
+  translation reads, in inserted phases and in `PhaseDevice`.
+- Names are not compared. A late rename reaches the artifacts. The strict
+  v2 writer refuses a duplicate name.
+- Phases that an inserter adds before `PhaseCheckIoBundle` are allowed. The
+  manifest does not record them. The call trusts them. The checks see their
+  edits, but no check compares the graph with what the generator built.
+  Such a phase can remove an `AssertStatement` from a body. The design then
+  publishes `GENERATED`, as with `noAssert`. No test or fault covers this.
+  `checkEdits` limits only the phases from `PhaseCheckIoBundle` on.
+- `dumpWave` has no effect on the standalone call. It only adds a wave block
+  to printed Verilog, and the standalone call prints no RTL. The native call
+  does not refuse it. The probe published the two usual files and nothing
+  else.
+
+### Scope exception
+
+`SpinalLean/contracts/compiler.md` is outside the N5 write paths. Audit A1
+and A2 edited it, and `scope N5` reports it. It is the one scope exception
+of N5. The integrator decides on it at merge.
+
+- The bullet in [Combined checks still needed](#combined-checks-still-needed)
+  about the stale "imported extension" sentence is superseded. Audit A1 and
+  A2 replaced that sentence.
+- The contract says "a fixed label for each object" and "If they differ,
+  the call publishes nothing". With the corrections above, labels apply to
+  signals and components, and a refusal with an equal problem list still
+  writes its diagnostic manifest. This review changed only this file, not
+  the contract.
+
+### Combined trial, not a merge
+
+The reviewer made a trial tree in a private clone. These commits are not in
+this repository and are not a merge:
+
+| Trial commit | Parents | Content |
+|---|---|---|
+| `9ead1da02` "trial: N5" | `19dc5c337` (`origin/spinallean`), `e38ca576f` | N5 on the integration branch |
+| `cb497da25` "trial: SL-A6 (keep noAssert and dumpWave)" | `9ead1da02`, `6f1329267` (SL-A6) | `SpinalLean.checkConfig` keeps both the `noAssert` and the `dumpWave` refusals |
+
+| Check on `cb497da25` | Result |
+|---|---|
+| Smoke | Exit 0. |
+| `spinallean_tasks.py check` | Exit 0. 190 tasks. |
+| `git diff --check 19dc5c337 HEAD` | No output. |
+| Backend, source axis, 2.13.14, full | 255 of 255 passed. |
+| Backend, source axis, 2.12.18, focused (SLA6Spec included) | 146 of 146 passed. |
+| Backend, release axis, 2.13.14, full | 234 of 234 passed. |
+| Backend, release axis, 2.12.18, focused | 125 of 125 passed. |
+| Root `core/compile lib/compile`, 2.12.18 and 2.13.12 | Both exit 0. |
+| `faults.py HEAD` | Baseline 21 passed. All 22 faults detected. |
+
+The trial shows that N5 and SL-A6 can merge and pass together. It does
+not replace the replay. The checks in
+[Combined checks still needed](#combined-checks-still-needed) stay
+required at the real merge commit: smoke, `scope N5` against the merge
+base, `git diff --check`, `native.sh` and `faults.py`. The fault edits must
+still apply once each.
+
+### N6 obligations
+
+N5 does not print RTL. Thus none of these is checked here. N6 must:
+
+- Translate and print from the same final graph, with no phase between the
+  translation and the printer. Otherwise extend the comparison to what the
+  printer reads.
+- Cover the state that the printer reads and the standalone comparison
+  ignores: attributes, names, memories and `noAssertAtTimeZero`.
+- Refuse `noAssert` and `dumpWave` on the native paired member, also in a
+  copy of an attached configuration (see
+  [A2 timing correction](#a2-timing-correction)).
+- Bind the hashes of both artifacts, the Lean model and the RTL, in the
+  manifest.
+- Check that the printed RTL names equal the names in the manifest. Names
+  are not compared after the checks.
+- Change the release axis filter, which removes `N5Spec.scala` and
+  `N6Spec.scala` on SpinalHDL 1.15.0, and the facade test "loses
+  generateLean to the native member", when `generateLeanWithVerilog` becomes
+  a member.
+
+### Temporary paths
+
+This record added no files. The reviewer's evidence stays in its scratchpad
+for the integrator. It can be removed after the merge replay.
