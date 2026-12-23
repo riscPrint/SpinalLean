@@ -76,7 +76,7 @@ package spinallean {
       assert(x, "x must be high")
     }
 
-    /** A switch over a register and a memory: shapes the graph record must see as unchanged. */
+    /** A switch over a register: a shape that both translations of a call must agree on. */
     class Shapes extends Component {
       val sel = in UInt (2 bits)
       val a = in UInt (4 bits)
@@ -100,6 +100,70 @@ package spinallean {
       val mem = Mem(Bits(4 bits), 4)
       mem.write(addr, data)
       q := mem.readSync(addr)
+    }
+
+    // Fixtures for in-place edits after the checks. Each edit changes one field that the translation reads.
+    class BitPick extends Component { val x = in Bits (4 bits); val y = out Bool(); y := x(0) }
+    class RangePick extends Component { val x = in Bits (8 bits); val y = out Bits (4 bits); y := x(3 downto 0) }
+    class Halves extends Component {
+      val a, b = in Bits (2 bits)
+      val y = out Bits (4 bits)
+      y(1 downto 0) := a
+      y(3 downto 2) := b
+    }
+    class Pair extends Component { val a, b = in Bool(); val y = out Bits (2 bits); y(0) := a; y(1) := b }
+    class Masked extends Component {
+      val x = in Bits (2 bits)
+      val y = out Bool()
+      switch(x) { is(M"1-") { y := True }; default { y := False } }
+    }
+    class Lit extends Component { val y = out UInt (4 bits); y := U(3, 4 bits) }
+    class Picked extends Component {
+      val sel = in UInt (2 bits)
+      val a, b, c, d = in Bool()
+      val y = out Bool()
+      y := Vec(a, b, c, d)(sel)
+    }
+    class Scoped extends Component {
+      val c, a = in Bool()
+      val y = out Bool()
+      y := False
+      when(c) { y := a }
+    }
+    /** Two instances of `Top` that share their Lean code. */
+    class Pairs extends Component {
+      val x = in Bool()
+      val y, z = out Bool()
+      val p, q = new Top
+      p.x := x
+      q.x := !x
+      y := p.y
+      z := q.y
+    }
+    /** A child whose bit index is the only difference an edit makes: the parent's text and the coverage stay equal. */
+    class PickPair extends Component {
+      val x = in Bits (4 bits)
+      val y = out Bool()
+      val k = new BitPick
+      k.x := x
+      y := k.y
+    }
+    /** `randBoot` is refused. With `asserting`, the assertion is a second refused construct. */
+    class Booted(asserting: Boolean) extends Component {
+      val a = in UInt (4 bits)
+      val q = out UInt (4 bits)
+      val r = Reg(UInt(4 bits)) randBoot()
+      r := r + a
+      q := r
+      if (asserting) assert(a =/= 0, "a must not be zero")
+    }
+    /** `Acc` with a register marked as a clock crossing, so that `PhaseDevice` calls the device handler. */
+    class Marked extends Component {
+      val a = in UInt (4 bits)
+      val q = out UInt (4 bits)
+      val r = Reg(UInt(4 bits)) init 0 addTag (crossClockDomain)
+      r := r + a
+      q := r
     }
   }
 
@@ -521,6 +585,32 @@ package spinal.core.internals.lean {
       assert(found != null)
       found
     }
+    /** The first statement or expression that `pick` accepts, in walk order. */
+    private def first[T](pc: PhaseContext)(pick: PartialFunction[Any, T]): T = {
+      var found: Option[T] = None
+      pc.walkStatements { s =>
+        if (found.isEmpty && pick.isDefinedAt(s)) found = Some(pick(s))
+        s.walkExpression(e => if (found.isEmpty && pick.isDefinedAt(e)) found = Some(pick(e)))
+      }
+      found.getOrElse(fail("edit target not found"))
+    }
+    /** A prior result, then `edit` after the checks: the call must throw the graph diagnostic,
+      * run the generator once and leave the directory empty. */
+    private def refusedLate(name: String, top: String, gen: () => Component, edit: PhaseContext => Unit): Unit = {
+      val config = TestRun.sync(s"n5-late-$name")
+      // A prior result of the same top, or its refusal, must not survive the refused call.
+      scala.util.Try(config.generateLean(gen())) match {
+        case scala.util.Success(r) => published(r, top, "SpinalLean.Generated")
+        case scala.util.Failure(e) =>
+          assert(e.isInstanceOf[UnsupportedDesignException], s"$name: prior run: $e")
+          assert(files(dir(config)).keySet == Set(s"$top.spinallean.json"), s"$name: no prior refusal manifest")
+      }
+      var calls = 0
+      val e = withClue(s"$name: ")(intercept[IllegalStateException](late(config)(edit).generateLean { calls += 1; gen() }))
+      assert(e.getMessage.startsWith("SpinalLean: a phase changed the graph after PhaseCheckCrossClock"), s"$name: ${e.getMessage}")
+      assert(calls == 1, s"$name: the generator ran again")
+      assert(files(dir(config)).isEmpty, s"$name: a graph edited after the checks left or published files")
+    }
 
     test("a phase after the checks that edits the graph without declaring it publishes nothing") {
       def acc(pc: PhaseContext): Acc = pc.topLevel.asInstanceOf[Acc]
@@ -533,16 +623,7 @@ package spinal.core.internals.lean {
           val cd = acc(pc).r.clockDomain
           acc(pc).r.clockDomain = cd.copy(config = cd.config.copy(clockEdge = FALLING))
         }))
-      for ((name, top, gen, edit) <- edits) {
-        val config = TestRun.sync(s"n5-late-$name")
-        // A prior result of the same top must not survive the refused call.
-        published(config.generateLean(gen()), top, "SpinalLean.Generated")
-        var calls = 0
-        val e = withClue(s"$name: ")(intercept[IllegalStateException](late(config)(edit).generateLean { calls += 1; gen() }))
-        assert(e.getMessage.startsWith("SpinalLean: a phase changed the graph after PhaseCheckCrossClock"), s"$name: ${e.getMessage}")
-        assert(calls == 1, s"$name: the generator ran again")
-        assert(files(dir(config)).isEmpty, s"$name: a graph edited after the checks left or published files")
-      }
+      for ((name, top, gen, edit) <- edits) refusedLate(name, top, gen, edit)
       // The loop edit is the design that the loop check refuses when it sees the edit.
       val early = TestRun.sync("n5-early-loop")
       early.phasesInserters += { l =>
@@ -585,12 +666,93 @@ package spinal.core.internals.lean {
       assert(read(edited.lean.toPath) == read(same.lean.toPath), "the model does not hold the edit made before the checks")
       assert(read(edited.lean.toPath) != read(original.lean.toPath))
 
-      // Names change after the last check. The graph record must ignore them.
+      // Names change after the last check. The comparison must ignore them.
       val obfuscated = TestRun.sync("n5-obfuscate").copy(obfuscateNames = true).generateLean(new Acc)
       assert(json(obfuscated)("status").str == "GENERATED")
     }
 
-    test("the graph record accepts unchanged designs of every supported shape") {
+    test("an in-place edit after the checks of any field that the translation reads publishes nothing") {
+      // Each case changes a value inside an existing node. Literal value, width and arity, scope,
+      // hierarchy, offsets, switch keys, clock domain settings and tags that the translation reads.
+      val edits = Seq[(String, String, () => Component, PhaseContext => Unit)](
+        ("bit index", "BitPick", () => new BitPick, pc => first(pc) { case b: BitVectorBitAccessFixed => b }.bitId = 3),
+        ("bit index out of range", "BitPick", () => new BitPick, pc => first(pc) { case b: BitVectorBitAccessFixed => b }.bitId = 9),
+        ("range", "RangePick", () => new RangePick, pc => { val a = first(pc) { case b: BitVectorRangedAccessFixed => b }; a.hi = 7; a.lo = 4 }),
+        ("ranged assignment", "Halves", () => new Halves, pc => {
+          val a = first(pc) { case b: RangedAssignmentFixed if b.lo == 0 => b }; a.hi = 3; a.lo = 2
+        }),
+        ("bit assignment", "Pair", () => new Pair, pc => {
+          var seen = List[BitAssignmentFixed]()
+          pc.walkStatements(_.walkExpression { case b: BitAssignmentFixed => seen ::= b; case _ => })
+          assert(seen.size == 2)
+          seen.foreach(b => b.bitId = 1 - b.bitId)
+        }),
+        ("switch key", "Masked", () => new Masked, pc => first(pc) { case k: SwitchStatementKeyBool => k }.key = new MaskedLiteral(0, 2, 2)),
+        ("literal value", "Lit", () => new Lit, pc => first(pc) { case l: UIntLiteral => l }.value = 5),
+        ("literal width", "Lit", () => new Lit, pc => first(pc) { case l: UIntLiteral => l }.bitCount = 3),
+        ("mux arity", "Picked", () => new Picked, pc => { val m = first(pc) { case m: Multiplexer => m }; m.inputs.remove(m.inputs.size - 1) }),
+        ("scope", "Scoped", () => new Scoped, pc => {
+          val t = pc.topLevel.asInstanceOf[Scoped]
+          val s = first(pc) { case s: DataAssignmentStatement if (s.target eq t.y) && (s.source eq t.a) => s }
+          s.removeStatementFromScope()
+          t.dslBody.append(s)
+        }),
+        ("child source", "Pairs", () => new Pairs, pc => { val q = pc.topLevel.asInstanceOf[Pairs].q; assignment(pc, q.y).source = q.x }),
+        ("child bit index", "PickPair", () => new PickPair, pc => first(pc) { case b: BitVectorBitAccessFixed => b }.bitId = 3),
+        ("child order", "Pairs", () => new Pairs, pc => {
+          val t = pc.topLevel
+          val order = t.children.reverse
+          t.children.clear()
+          t.children ++= order
+        }),
+        ("reset level", "Acc", () => new Acc, pc => {
+          val r = pc.topLevel.asInstanceOf[Acc].r
+          r.clockDomain = r.clockDomain.copy(config = r.clockDomain.config.copy(resetActiveLevel = LOW))
+        }),
+        // The prior run of these is a refusal. Removing the tag must not turn it into a model.
+        ("random boot", "Booted", () => new Booted(false), pc => pc.topLevel.asInstanceOf[Booted].r.removeTag(randomBoot)),
+        ("refused design", "Booted", () => new Booted(true), pc => pc.topLevel.asInstanceOf[Booted].r.removeTag(randomBoot)))
+      for ((name, top, gen, edit) <- edits) refusedLate(name, top, gen, edit)
+
+      // The same out-of-range index made before the checks fails in SpinalHDL's own checks.
+      val early = TestRun.sync("n5-early-bit")
+      early.phasesInserters += { l =>
+        l.insert(l.indexWhere(_.isInstanceOf[PhaseCheckIoBundle]), new PhaseNetlist {
+          override def impl(pc: PhaseContext): Unit = first(pc) { case b: BitVectorBitAccessFixed => b }.bitId = 9
+        })
+      }
+      intercept[SpinalExit](early.generateLean(new BitPick))
+      assert(files(dir(early)).isEmpty)
+    }
+
+    test("changes after the checks that the translation does not read still publish") {
+      val options = LeanOptions(provenanceDepth = 0)
+      def plain(gen: => Component, name: String): String = read(TestRun.sync(s"n5-benign-$name-plain").generateLean(options)(gen).lean.toPath)
+      def acc(pc: PhaseContext): Acc = pc.topLevel.asInstanceOf[Acc]
+      // An equal clock domain object, an attribute and tags that the translation ignores.
+      for ((name, edit) <- Seq[(String, PhaseContext => Unit)](
+        ("domain copy", pc => acc(pc).r.clockDomain = acc(pc).r.clockDomain.copy()),
+        ("attributes and tags", pc => { acc(pc).r.addAttribute("keep"); acc(pc).q.addTag(crossClockDomain); acc(pc).r.addTag(new SpinalTag {}) }))) {
+        val r = late(TestRun.sync(s"n5-benign-$name"))(edit).generateLean(options)(new Acc)
+        published(r, "Acc", "SpinalLean.Generated")
+        assert(read(r.lean.toPath) == plain(new Acc, name), name)
+      }
+      // A name changed after the last check reaches the model as a name only.
+      val renamed = late(TestRun.sync("n5-benign-rename"))(pc => acc(pc).r.overrideLocalName("renamed")).generateLean(options)(new Acc)
+      published(renamed, "Acc", "SpinalLean.Generated")
+      val text = read(renamed.lean.toPath)
+      assert(text.contains("Next.renamed") && text.replace("renamed", "r") == plain(new Acc, "rename"), text)
+      // A device handler that adds an attribute in PhaseDevice, after the checks.
+      var calls = 0
+      val device = TestRun.sync("n5-benign-device").copy(device = Device.XILINX, devicePhaseHandler = new PhaseDeviceDefault {
+        override def onCrossClockBuffer(config: SpinalConfig, that: BaseType): Unit = { calls += 1; that.addAttribute("probe", "1") }
+      })
+      val r = device.generateLean(options)(new Marked)
+      published(r, "Marked", "SpinalLean.Generated")
+      assert(calls == 1 && read(r.lean.toPath) == plain(new Marked, "device"))
+    }
+
+    test("the checked translation accepts unchanged designs of every supported shape") {
       for ((name, gen) <- Seq[(String, () => Component)](
         ("conditional", () => new spinallean.Designs.Conditional), ("muxes", () => new spinallean.Designs.Muxes), ("slices", () => new spinallean.Designs.Slices),
         ("literals", () => new spinallean.Designs.Literals), ("hierarchy", () => new spinallean.Designs.Hierarchy), ("sharing", () => new spinallean.Designs.Sharing),
@@ -601,7 +763,7 @@ package spinal.core.internals.lean {
         assert(json(native)("status").str == "GENERATED", name)
         assert(read(native.lean.toPath) == read(pair.lean.toPath), s"$name: Lean bytes differ")
       }
-      // Memories and enumerations are refused by the translation, after the graph record accepted them.
+      // Memories and enumerations are refused by the translation, after the checked translation agreed.
       for ((name, gen) <- Seq[(String, () => Component)](("memory", () => new Memory), ("enum", () => new Enumerated))) {
         val e = intercept[UnsupportedDesignException](TestRun.sync(s"n5-shape-$name").generateLean(gen()))
         assert(e.problems.nonEmpty, name)
@@ -641,6 +803,16 @@ package spinal.core.internals.lean {
           s"$entry: ${l.failed.get}")
         assert(calls == 0 && !legacy.exists, s"$entry: generated before the check")
       }
+      // A copy of an attached configuration with noAssert passes attach. The attached Translate phase
+      // refuses it after the generator ran, before the printer and before any file is written.
+      val attached = spinallean.SpinalLean.attach(SpinalConfig(targetDirectory = fresh("n5-noassert-attach").getPath))
+      calls = 0
+      val a = scala.util.Try(attached.config.copy(noAssert = true).generateVerilog { calls += 1; new Asserting })
+      assert(a.isFailure, "noAssert was accepted in a copy of an attached configuration")
+      assert(a.failed.get.isInstanceOf[IllegalArgumentException] && a.failed.get.getMessage.contains("SpinalLean: noAssert must be false"),
+        a.failed.get.toString)
+      assert(calls == 1, "the generator did not run once before the attached check")
+      assert(files(dir(attached.config)).isEmpty, "a refused attached copy left files")
       // Without assertions, noAssert = false is the only accepted setting and publishes normally.
       published(TestRun.config("n5-assert-free").generateLean(new Top), "Top", "SpinalLean.Generated")
     }

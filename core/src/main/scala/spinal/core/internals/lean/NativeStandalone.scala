@@ -7,14 +7,16 @@ import spinal.core._
 import spinal.core.internals._
 
 import scala.collection.mutable.ArrayBuffer
+import scala.util.control.NonFatal
 
 /** One native `SpinalConfig.generateLean` call. The boot in core runs the shared checked phases once
   * with `config` and `configure`, then calls `finish`. This class never constructs an RTL printer.
   *
   * Order of effects: check the options before elaboration, invalidate a prior native result after
-  * reflection naming (again if allocation renames the top), record the graph after the last check,
-  * translate at the checked boundary only if that graph is unchanged, then publish the model and
-  * the manifest only after every compiler check has passed. */
+  * reflection naming (again if allocation renames the top), translate the graph that the last check
+  * accepted, translate the final graph at the checked boundary and refuse it unless both translations
+  * agree apart from names, then publish the model and the manifest only after every compiler check
+  * has passed. */
 private[core] final class NativeStandalone private (user: SpinalConfig, options: LeanOptions, directory: Path) {
   import NativeStandalone._
 
@@ -40,7 +42,9 @@ private[core] final class NativeStandalone private (user: SpinalConfig, options:
   private var outputs: NativeOutputs = null
   private var snapshot: NativeSnapshot = null
   private var refused: UnsupportedDesignException = null
-  private var checkedGraph: IndexedSeq[GraphNode] = null
+  /** Identity labels for the two comparison translations. Names change after the checks; objects do not. */
+  private val labels = new IdentityNaming
+  private var checked: Shape = null
 
   private def target(top: String): Unit =
     if (outputs == null || outputs.names.top != top) {
@@ -53,9 +57,10 @@ private[core] final class NativeStandalone private (user: SpinalConfig, options:
     override def impl(pc: PhaseContext): Unit = target(pc.topLevel.definitionName)
   }
 
-  /** Record the graph that the last check accepted. Only names and tags may change after it. */
+  /** Translate the graph that the last check accepted. After this phase only names may change what the
+    * translation produces. Tags, attributes and other state that the translation does not read may change. */
   private object Checked extends PhaseCheck {
-    override def impl(pc: PhaseContext): Unit = checkedGraph = graph(pc)
+    override def impl(pc: PhaseContext): Unit = checked = shape(translation, pc.topLevel, labels)
   }
 
   /** The checked boundary. Translate the final graph once. A refusal is published in `finish`. */
@@ -64,15 +69,21 @@ private[core] final class NativeStandalone private (user: SpinalConfig, options:
       pc.checkGlobalData()
       val top = pc.topLevel
       target(top.definitionName)
-      // A phase that does not declare a netlist impact can still edit the graph. Do not translate a graph the checks did not see.
-      if (checkedGraph == null || !same(checkedGraph, graph(pc)))
-        throw new IllegalStateException("SpinalLean: a phase changed the graph after PhaseCheckCrossClock. " +
-          "Edit the netlist before PhaseCheckIoBundle, so that every check sees the edit.")
       try {
         snapshot = translation.snapshot(top)
         if (snapshot.top.definition != outputs.names.top) throw new IllegalStateException("SpinalLean: top renamed during translation")
       } catch {
         case e: UnsupportedDesignException => refused = e
+      }
+      // A phase that does not declare a netlist impact can still edit the graph in place. Compare after the
+      // translation, so that an edit made while it reads names is also seen. Publish nothing on a difference.
+      val same = checked != null && checked == shape(translation, top, labels)
+      checked = null
+      if (!same) {
+        snapshot = null
+        refused = null
+        throw new IllegalStateException("SpinalLean: a phase changed the graph after PhaseCheckCrossClock. " +
+          "Edit the netlist before PhaseCheckIoBundle, so that every check sees the edit.")
       }
     }
   }
@@ -144,40 +155,25 @@ private[core] final class NativeStandalone private (user: SpinalConfig, options:
 }
 
 private[core] object NativeStandalone {
-  /** One component, statement or expression with the attributes the translation reads. Names and tags are excluded. */
-  private final class GraphNode(val node: AnyRef, val attributes: List[Any])
+  /** The complete result of one translation with identity labels: every field of the snapshot, with
+    * each live object as its label, or the refusal. Equal shapes mean equal models apart from names. */
+  private type Shape = Either[List[Any], List[Any]]
 
-  private def same(a: IndexedSeq[GraphNode], b: IndexedSeq[GraphNode]): Boolean =
-    a.size == b.size && a.indices.forall(i => (a(i).node eq b(i).node) && a(i).attributes == b(i).attributes)
-
-  /** The structure of the elaborated graph in walk order: hierarchy, statements with their scopes,
-    * expression trees with their arity, widths, literal values and signal kinds, directions and clock domains. */
-  private def graph(pc: PhaseContext): IndexedSeq[GraphNode] = {
-    val out = ArrayBuffer[GraphNode]()
-    def width(e: Expression): Any = e match {
-      case w: WidthProvider => w.getWidth
-      case _                => ()
-    }
-    def expression(e: Expression): Unit = {
-      var arity = 0
-      e.foreachExpression(_ => arity += 1)
-      out += new GraphNode(e, List(width(e), arity) ++ (e match {
-        case l: Literal => List(l.getValue(), l.hasPoison())
-        case _          => Nil
+  private def shape(translation: LeanTranslation, top: Component, labels: IdentityNaming): Shape = {
+    def instance(i: Instance): List[Any] = List(i.rtl, i.lean, i.module.namespace)
+    def module(m: LeanModule): List[Any] =
+      List(m.namespace, m.text, m.inputs, m.outputs, m.registers, m.stateful.map(instance), m.clock)
+    try {
+      val s = translation.snapshot(top, labels)
+      Right(List(s.design.modules.map(module), s.design.coverage, s.components.map { e =>
+        List(labels.id(e.component), e.path, e.definition, e.className, e.source,
+          e.ports.map(p => (labels.id(p.node), p.port)), e.clocks.map(k => (labels.id(k.node), k.name, k.source)),
+          e.registers, e.stateful.map(instance), e.module.namespace, e.signals, e.instances.map(instance))
       }))
-      e.foreachExpression(expression)
+    } catch {
+      case e: UnsupportedDesignException => Left(e.problems.toList)
+      case NonFatal(e)                   => Left(List(e.getClass.getName, e.getMessage))
     }
-    pc.walkComponents { c =>
-      out += new GraphNode(c, List(c.parent, c.children.toList))
-      c.dslBody.walkStatements { s =>
-        out += new GraphNode(s, s.parentScope :: (s match {
-          case bt: BaseType => List(bt.dir, bt.isReg, bt.isAnalog, bt.clockDomain, width(bt))
-          case _            => Nil
-        }))
-        s.foreachExpression(expression)
-      }
-    }
-    out.toVector
   }
 
   private def invalid(option: String, why: String): Nothing =

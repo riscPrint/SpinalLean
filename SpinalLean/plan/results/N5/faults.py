@@ -81,14 +81,25 @@ FAULTS = [
         "    if (actual.drop(from).exists(p => !required.exists(_ eq p) && p.hasNetlistImpact))\n"
         '      refuse("added a netlist phase after PhaseCheckIoBundle")\n', "")],
      "netlist phase after the checks: Expected exception java.lang.IllegalArgumentException"),
-    ("translate a graph changed after the checks", STANDALONE, [(
-        "      if (checkedGraph == null || !same(checkedGraph, graph(pc)))\n",
-        "      if (checkedGraph == null)\n")],
+    # Audit A1 revision: the two translations with identity labels must agree.
+    ("translate a graph changed after the checks (no comparison)", STANDALONE, [(
+        "      val same = checked != null && checked == shape(translation, top, labels)\n",
+        "      val same = true\n")],
      "source: Expected exception java.lang.IllegalStateException"),
-    ("record signals without kind, direction, clock domain or width", STANDALONE, [(
-        "          case bt: BaseType => List(bt.dir, bt.isReg, bt.isAnalog, bt.clockDomain, width(bt))\n",
-        "          case bt: BaseType => Nil\n")],
-     "register kind: Expected exception java.lang.IllegalStateException"),
+    ("compare the translations without their Lean text", STANDALONE, [(
+        "      List(m.namespace, m.text, m.inputs,", "      List(m.namespace, m.inputs,")],
+     "bit index: Expected exception java.lang.IllegalStateException"),
+    ("compare only the top component", STANDALONE, [
+        ("      Right(List(s.design.modules.map(module), s.design.coverage, s.components.map { e =>\n",
+         "      Right(List(s.design.modules.takeRight(1).map(module), s.design.coverage, s.components.takeRight(1).map { e =>\n")],
+     "child bit index: Expected exception java.lang.IllegalStateException"),
+    ("compare refusals without their problems", STANDALONE, [(
+        "      case e: UnsupportedDesignException => Left(e.problems.toList)\n",
+        "      case e: UnsupportedDesignException => Left(Nil)\n")],
+     "refused design: Expected exception java.lang.IllegalStateException"),
+    ("label objects by their names", STANDALONE, [(
+        "      val s = translation.snapshot(top, labels)\n", "      val s = translation.snapshot(top)\n")],
+     "java.lang.IllegalStateException: SpinalLean: a phase changed the graph after PhaseCheckCrossClock"),
     # Audit A2: noAssert drops assertions before translation.
     ("accept noAssert on the native path", STANDALONE, [(
         '    if (config.noAssert) invalid("noAssert", "must be false")\n', "")],
@@ -96,6 +107,9 @@ FAULTS = [
     ("accept noAssert on the legacy paired path", LEGACY, [(
         '    require(!config.noAssert, "SpinalLean: noAssert must be false. It drops assertions before translation.")\n', "")],
      "noAssert was accepted on the legacy paired path"),
+    ("check noAssert only when attaching", LEGACY, [(
+        "      SpinalLean.checkConfig(pc.config)\n", "")],
+     "noAssert was accepted in a copy of an attached configuration"),
 ]
 
 
