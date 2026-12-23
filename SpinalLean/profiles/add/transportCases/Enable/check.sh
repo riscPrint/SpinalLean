@@ -9,6 +9,7 @@ compat=$(cd "$here/../../../../compat" && pwd)
 source "$imports/.build/riscv/scripts/common.sh"
 source "$compat/pins.env"
 source "$compat/checks.sh"
+source "$here/../mutant.sh"
 
 # check.sh compares the replayed summary only. Hash the dumps again here.
 for side in base target; do
@@ -82,6 +83,11 @@ for side in base target; do
     echo "REJECTED $side report without: $line"
   done < <(grep '^REJECTED ' "$here/expected-$side.txt")
 done
+while IFS= read -r line; do
+  grep -Fxv -- "$line" "$tmp/result.txt" > "$tmp/fault.txt" || true
+  if compare "$here/expected.txt" "$tmp/fault.txt" > /dev/null; then die "accepted a report without: $line"; fi
+  echo "REJECTED transport report without: $line"
+done < <(grep '^REJECTED ' "$here/expected.txt")
 # The base terms must come from the base dump. With the target dump as base, the rebuild must stop.
 if report "$imports/.build/target/dump" > "$tmp/same.txt" 2>&1; then die 'accepted the target dump as base'; fi
 grep -Fq 'the base value of LeanRV64D.Functions.check_stateen_bit._mutual is the target value' "$tmp/same.txt" ||
@@ -91,7 +97,7 @@ echo 'REJECTED target dump as base: the base value is the target value'
 # The listed fault in the statements themselves. Omit the hstateen mask for VirtualUser in the free-monad
 # mask or in the interpreter mask. Each version must then reject exactly the theorem about the actual model.
 mutate() { # side, label, original line, faulty line, theorem
-  local side=$1 label=$2 from=$3 to=$4 theorem=$5 dir=$tmp/mutant-$1-$2 first next got
+  local side=$1 label=$2 from=$3 to=$4 theorem=$5 dir=$tmp/mutant-$1-$2 first next
   mkdir -p "$dir"
   [[ $(grep -cFx -- "$from" "$here/EnableNative.lean") == 1 ]] || die "no unique line for the $label mutant"
   awk -v from="$from" -v to="$to" '$0 == from { print to; next } 1' "$here/EnableNative.lean" > "$dir/EnableNative.lean"
@@ -100,19 +106,11 @@ mutate() { # side, label, original line, faulty line, theorem
   [[ -n $first && -n $next ]] || die "no theorem $theorem"
   local path=$base_path
   [[ $side == target ]] && path=$target_path
-  if (cd "$imports/.build/$side" && PATH="$path" lake env lean "${flags[@]}" "$dir/EnableNative.lean") > "$dir/out.txt" 2>&1; then
-    die "the $label mutant passed on $side"
-  fi
-  # A resource limit is not a rejection. These are the messages of the pinned Lean binaries.
-  local limits='heartbeats|deterministic timeout|maximum recursion depth|deep recursion|stack overflow'
-  limits+='|excessive memory|out of memory|maximum number of steps exceeded'
-  if grep -Eiq "$limits" "$dir/out.txt"; then
-    head -20 "$dir/out.txt"; die "the $label mutant hit a resource limit on $side"
-  fi
-  got=$(sed -n "s|^$dir/EnableNative.lean:\([0-9]*\):[0-9]*: error.*|\1|p" "$dir/out.txt" | head -1)
-  [[ -n $got && $got -ge $first && $got -lt $next ]] ||
-    { head -20 "$dir/out.txt"; die "the $label mutant failed outside $theorem on $side"; }
-  echo "REJECTED $side mutant without the VirtualUser hstateen mask in $label: $theorem fails at line $got"
+  local rc=0
+  (cd "$imports/.build/$side" && PATH="$path" lake env lean "${flags[@]}" "$dir/EnableNative.lean") > "$dir/out.txt" 2>&1 ||
+    rc=$?
+  check_mutant "$dir/out.txt" "$rc" "$dir/EnableNative.lean" "$theorem" "$first" "$next" "$label" "$side"
+  echo "REJECTED $side mutant without the VirtualUser hstateen mask in $label: $theorem fails at line $mutant_line"
 }
 for side in base target; do
   mutate "$side" stateenMask \

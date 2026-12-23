@@ -2,7 +2,9 @@
 
 Each test copies one case and its inputs to a temporary tree, replaces the P5a import check by a stub, and
 puts a fake `lake` and `lean` where the runner looks for the pinned toolchains. The unchanged `check.sh` then
-runs. The fake Lean prints the tracked expected reports, so this tests only the runner, never a proof.
+runs. The fake Lean prints the tracked expected reports, and for each mutant an output that the test gives. The
+mutant outputs follow the forms of the real outputs on Lean 4.29.0 and 4.36.0. So this tests only the runner,
+never a proof.
 Run from the fork root: python3 -B -m unittest discover -s SpinalLean/profiles/add/transportCases -v
 """
 
@@ -24,6 +26,23 @@ CASES = {
     "Config": ("architecture", {}),
     "Decode": ("encdec_backwards", {}),
 }
+# The two runners with a mutant control, and the label of their first mutant.
+MUTANTS = {"Enable": "stateenMask", "Decode": "with swapped rs1 and rs2"}
+
+# The output of the fake Lean for a mutant. @FILE@ is the mutant file, @THEOREM@ the theorem that the mutant must
+# fail, @LINE@ a line inside it and @END@ the last line of the file, outside the theorem.
+PROOF = "@FILE@:@LINE@:2: error: Tactic `rfl` failed: The left-hand side\n  encdec_backwards (encode 0 d i j)"
+AUDIT = "@FILE@:@END@:0: error: SpinalLean.Add.Case.@THEOREM@ uses the axioms [sorryAx]"
+# The forms of a real rejection on Lean 4.29.0 and 4.36.0: the proof fails inside the theorem, later proofs
+# can fail too, and the audit stops at the theorem, which the failed proof closed with sorryAx.
+GENUINE = PROOF + "\n" + AUDIT
+GENUINE_FORMS = (
+    GENUINE,
+    "@FILE@:@LINE@:2: error: Type mismatch\n  h\nhas type\n@FILE@:@END@:6: error: Tactic `rewrite` failed: Did "
+    "not find an occurrence of the pattern\n@FILE@:@END@:4: error: unsolved goals\n⊢ False\n" + AUDIT,
+    PROOF + "\n@FILE@:@END@:2: error: Tactic `rfl` failed: The left-hand side\n@FILE@:@END@:39: error: This "
+    "simp argument is unused:\n  h\n" + AUDIT,
+)
 
 # Messages of the pinned Lean 4.29.0 and 4.36.0 binaries for a resource limit, not for a false statement.
 LIMITS = {
@@ -64,15 +83,15 @@ case $file in
   */mutant-*)
     dir=${file%/*}
     label=${dir##*/mutant-$side-}
-    theorem=${FAKE_THEOREM:-decode_term}
+    theorem=decode_term
     for pair in ${FAKE_THEOREMS:-}; do [[ ${pair%%=*} == "$label" ]] && theorem=${pair#*=}; done
     line=$(( $(grep -n "^theorem $theorem " "$file" | cut -d: -f1) + 1 ))
-    case $FAKE_MUTANT in
-      pass) exit 0 ;;
-      outside) echo "$file:1:0: error: unknown identifier"; exit 1 ;;
-      reject) echo "$file:$line:2: error: type mismatch"; exit 1 ;;
-      *) echo "$file:$line:2: error: $FAKE_MUTANT"; exit 1 ;;
-    esac ;;
+    text=${FAKE_MUTANT//@FILE@/$file}
+    text=${text//@LINE@/$line}
+    text=${text//@THEOREM@/$theorem}
+    text=${text//@END@/$(wc -l < "$file" | tr -d ' ')}
+    [[ -n $text ]] && printf '%b\n' "$text"
+    exit "$FAKE_EXIT" ;;
   *Native.lean) report "expected-$side.txt" ;;
   */Transport.lean | */P5b.lean) ;;
   *)
@@ -90,14 +109,22 @@ class Runner(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp(prefix="spinallean-runners-"))
         self.addCleanup(shutil.rmtree, self.tmp)
 
-    def tree(self, case, recorded=None):
-        """Copy the case and its inputs to a new tree. `recorded` replaces the P5a hash of both model dumps."""
+    def tree(self, case, recorded=None, patch=None):
+        """Copy the case and its inputs to a new tree. `recorded` replaces the P5a hash of both model dumps.
+        `patch` is a pair (old, new): the copied check.sh gets new in place of its one line old."""
         sl = Path(tempfile.mkdtemp(dir=self.tmp)) / "SpinalLean"
         add, imports = sl / "profiles/add", sl / "profiles/add/import"
         for name in ("checks.sh", "pins.env", "lean/Transport.lean"):
             (sl / "compat" / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(SL / "compat" / name, sl / "compat" / name)
         shutil.copytree(HERE / case, add / "transportCases" / case)
+        if (HERE / "mutant.sh").exists():
+            shutil.copy(HERE / "mutant.sh", add / "transportCases/mutant.sh")
+        if patch:
+            check = add / "transportCases" / case / "check.sh"
+            text = check.read_text()
+            self.assertEqual(text.count(patch[0] + "\n"), 1, patch[0])
+            check.write_text(text.replace(patch[0] + "\n", patch[1] + "\n"))
         shutil.copytree(SL / "profiles/add/decode", add / "decode")
         (imports / "evidence").mkdir(parents=True)
         (imports / "check.sh").write_text("#!/usr/bin/env bash\nexit 0\n")
@@ -128,11 +155,11 @@ class Runner(unittest.TestCase):
                 (bin_dir / name).chmod(0o755)
         return add / "transportCases" / case
 
-    def run_case(self, case, mutant="reject", recorded=None):
+    def run_case(self, case, mutant=GENUINE, status=1, recorded=None, patch=None):
         same, theorems = CASES[case]
         env = {k: v for k, v in os.environ.items() if not k.startswith(("LEAN", "LAKE", "ELAN"))}
-        here = self.tree(case, recorded)
-        env.update(FAKE_CASE=str(here), FAKE_SAME=same, FAKE_MUTANT=mutant,
+        here = self.tree(case, recorded, patch)
+        env.update(FAKE_CASE=str(here), FAKE_SAME=same, FAKE_MUTANT=mutant, FAKE_EXIT=str(status),
                    FAKE_THEOREMS=" ".join(f"{k}={v}" for k, v in theorems.items()))
         return subprocess.run(["bash", here / "check.sh"], capture_output=True, text=True, env=env)
 
@@ -142,16 +169,33 @@ class Runner(unittest.TestCase):
         self.assertNotIn("command not found", result.stderr)
         self.assertNotIn("PASS ", result.stdout)
 
+    def mutant_fails_closed(self, outputs, message):
+        """Each (fake Lean output, exit status) for every mutant must stop both runners with message."""
+        for case, label in MUTANTS.items():
+            for mutant, status in outputs:
+                with self.subTest(case=case, mutant=mutant, status=status):
+                    result = self.run_case(case, mutant, status)
+                    self.fails_closed(result, f"the {label} mutant ")
+                    self.assertIn(message, result.stderr)
+
     def test_expected_rejections_pass(self):
         for case in CASES:
-            with self.subTest(case=case):
-                result = self.run_case(case)
-                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                self.assertIn("REJECTED target dump as base: the base value is the target value", result.stdout)
-                self.assertTrue(result.stdout.splitlines()[-2].startswith(f"PASS P5t{case} "), result.stdout)
-                mutants = [l for l in result.stdout.splitlines() if " mutant " in l]
-                self.assertEqual(len(mutants), {"Enable": 4, "Config": 0, "Decode": 8}[case], result.stdout)
-                self.assertTrue(all(l.startswith("REJECTED ") for l in mutants), mutants)
+            for mutant in GENUINE_FORMS:
+                with self.subTest(case=case, mutant=mutant):
+                    result = self.run_case(case, mutant)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    lines = result.stdout.splitlines()
+                    self.assertIn("REJECTED target dump as base: the base value is the target value", lines)
+                    self.assertTrue(lines[-2].startswith(f"PASS P5t{case} "), result.stdout)
+                    mutants = [l for l in lines if " mutant " in l]
+                    self.assertEqual(len(mutants), {"Enable": 4, "Config": 0, "Decode": 8}[case], result.stdout)
+                    self.assertTrue(all(l.startswith("REJECTED ") for l in mutants), mutants)
+                    # Each REJECTED line of expected.txt has its removal control.
+                    want = [l for l in (HERE / case / "expected.txt").read_text().splitlines()
+                            if l.startswith("REJECTED ")]
+                    got = [l for l in lines if l.startswith("REJECTED transport report without: ")]
+                    self.assertEqual(got, ["REJECTED transport report without: " + l for l in want])
+                    self.assertEqual(len(want), {"Enable": 1, "Config": 0, "Decode": 3}[case])
 
     def test_failed_check_names_its_reason(self):
         for case in CASES:
@@ -159,18 +203,66 @@ class Runner(unittest.TestCase):
                 self.fails_closed(self.run_case(case, recorded="0" * 64),
                                   "base dump/model.txt is ")
 
+    def test_mutant_that_passes(self):
+        self.mutant_fails_closed([("", 0), (GENUINE, 0)], "passed on base")
+
     def test_mutant_without_error_in_theorem(self):
-        for case in ("Enable", "Decode"):
-            for mutant, message in (("pass", "mutant passed on base"), ("outside", "mutant failed outside")):
-                with self.subTest(case=case, mutant=mutant):
-                    result = self.run_case(case, mutant)
-                    self.fails_closed(result, "the ")
-                    self.assertIn(message, result.stderr)
+        self.mutant_fails_closed([
+            ("", 1),
+            ("@FILE@:1:0: error: unsolved goals", 1),
+            ("@FILE@:@END@:0: error: unsolved goals\n" + GENUINE, 1),
+            ("@FILE@:1:0: error: unsolved goals\n" + GENUINE, 1),
+            # An error in another file, first or after the rejection.
+            ("@FILE@.lean:@LINE@:2: error: unsolved goals\n" + AUDIT, 1),
+            ("/elsewhere/P5b.lean:@LINE@:2: error: unsolved goals\n" + AUDIT, 1),
+            (PROOF + "\n/elsewhere/P5b.lean:1:0: error: unsolved goals\n" + AUDIT, 1),
+        ], "failed outside")
 
     def test_resource_limit_is_not_a_rejection(self):
-        for name, error in LIMITS.items():
-            with self.subTest(limit=name):
-                self.fails_closed(self.run_case("Enable", error), "the stateenMask mutant hit a resource limit on base")
+        self.mutant_fails_closed([(f"@FILE@:@LINE@:2: error: {error}", 1) for error in LIMITS.values()]
+                                 + [(GENUINE + "\n" + LIMITS["stack"], 134)], "hit a resource limit on base")
+
+    def test_abnormal_exit_is_not_a_rejection(self):
+        self.mutant_fails_closed([(GENUINE, status) for status in (2, 127, 134, 137, 139)],
+                                 "stopped Lean with exit status")
+        self.mutant_fails_closed([(GENUINE + "\n" + crash, 1) for crash in (
+            "INTERNAL PANIC: unreachable code has been reached", "PANIC at Lean.Expr.bindingBody!",
+            "uncaught exception: failed to read file", "Segmentation fault: 11",
+        )], "crashed Lean on base")
+        self.mutant_fails_closed([(GENUINE + "\nerror: build failed", 1)], "has an error without a position")
+
+    def test_error_in_theorem_must_be_a_proof_failure(self):
+        self.mutant_fails_closed([(f"@FILE@:@LINE@:2: {error}\n" + AUDIT, 1) for error in (
+            "error(lean.unknownIdentifier): Unknown identifier `decodeTerm`",
+            "error: unknown identifier 'decodeTerm'",
+            "error: unexpected token 'by'; expected term",
+            "error: declaration uses 'sorry'",
+            "error: ",
+            "error: unsolved",
+        )] + [(PROOF + "\n@FILE@:@END@:0: error: " + error + "\n" + AUDIT, 1) for error in (
+            "unknown constant 'x'",
+            "declaration uses 'sorry'",
+            "This simp argument is used",
+        )], "proof failure on base")
+
+    def test_audit_must_name_the_theorem_with_sorryax(self):
+        self.mutant_fails_closed([(PROOF, 1), (PROOF + "\n@FILE@:@END@:2: error: unsolved goals", 1)],
+                                 "has no audit line for")
+        self.mutant_fails_closed([(PROOF + "\n" + AUDIT.replace("@THEOREM@", name), 1)
+                                  for name in ("other_term", "x_@THEOREM@", "@THEOREM@.x")]
+                                 + [(PROOF + "\n" + AUDIT.replace("[sorryAx]", axioms), 1) for axioms in (
+                                     "[sorryAx, Classical.choice]", "[Lean.ofReduceBool]", "[sorryAx] ", "[]")],
+                                 "has an audit error for another theorem or axiom")
+        self.mutant_fails_closed([(GENUINE + "\n" + AUDIT, 1), (GENUINE + "\n" + PROOF, 1)],
+                                 "has an error after the audit")
+
+    def test_report_control_notices_a_removed_rejection(self):
+        # A comparison that accepts any report for expected.txt must stop the run at the REJECTED control.
+        for case in MUTANTS:
+            with self.subTest(case=case):
+                broken = '  local missing=0 line; [[ $1 == */expected.txt && $2 == */fault.txt ]] && return 0'
+                result = self.run_case(case, patch=("  local missing=0 line", broken))
+                self.fails_closed(result, "accepted a report without: REJECTED ")
 
 
 if __name__ == "__main__":

@@ -10,6 +10,7 @@ compat=$(cd "$here/../../../../compat" && pwd)
 source "$imports/.build/riscv/scripts/common.sh"
 source "$compat/pins.env"
 source "$compat/checks.sh"
+source "$here/../mutant.sh"
 
 # check.sh compares the replayed summary only. Hash the dumps again here.
 for side in base target; do
@@ -105,24 +106,17 @@ echo 'REJECTED target dump as base: the base value is the target value'
 # Faulty specifications. Each one changes one line of decodeTerm. Each version must then reject exactly the
 # theorem about the actual compiled decoder.
 mutate() { # side, label, original line, faulty line
-  local side=$1 label=$2 from=$3 to=$4 theorem=decode_term dir=$tmp/mutant-$1-$2 first next got
+  local side=$1 label=$2 from=$3 to=$4 theorem=decode_term dir=$tmp/mutant-$1-$2 first next
   mkdir -p "$dir"
   [[ $(grep -cFx -- "$from" "$here/DecodeNative.lean") == 1 ]] || die "no unique line for the $label mutant"
   awk -v from="$from" -v to="$to" '$0 == from { print to; next } 1' "$here/DecodeNative.lean" > "$dir/DecodeNative.lean"
   first=$(grep -n "^theorem $theorem " "$dir/DecodeNative.lean" | cut -d: -f1)
   next=$(awk -v start="$first" 'NR > start && /^(theorem|def|private|\/-)/ { print NR; exit }' "$dir/DecodeNative.lean")
   [[ -n $first && -n $next ]] || die "no theorem $theorem"
-  if side_lean "$side" "${flags[@]}" "$dir/DecodeNative.lean" > "$dir/out.txt" 2>&1; then
-    die "the $label mutant passed on $side"
-  fi
-  # A resource limit is not a rejection.
-  if grep -Eq 'heartbeats|maximum recursion depth|deterministic timeout|stack overflow' "$dir/out.txt"; then
-    head -20 "$dir/out.txt"; die "the $label mutant hit a resource limit on $side"
-  fi
-  got=$(sed -n "s|^$dir/DecodeNative.lean:\([0-9]*\):[0-9]*: error.*|\1|p" "$dir/out.txt" | head -1)
-  [[ -n $got && $got -ge $first && $got -lt $next ]] ||
-    { head -20 "$dir/out.txt"; die "the $label mutant failed outside $theorem on $side"; }
-  echo "REJECTED $side mutant $label: $theorem fails at line $got"
+  local rc=0
+  side_lean "$side" "${flags[@]}" "$dir/DecodeNative.lean" > "$dir/out.txt" 2>&1 || rc=$?
+  check_mutant "$dir/out.txt" "$rc" "$dir/DecodeNative.lean" "$theorem" "$first" "$next" "$label" "$side"
+  echo "REJECTED $side mutant $label: $theorem fails at line $mutant_line"
 }
 add_line='    pure (.RTYPE (.Regidx j, .Regidx i, .Regidx d, .ADD))'
 for side in base target; do
