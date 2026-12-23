@@ -40,7 +40,7 @@ runs every check and prints `OK` or `FAIL` for each, then `ACCEPTED` or
 ### Open export
 
 * The header names export format 3.1.0 and the commit of the toolchain.
-* No name is a specialization theorem, `original_word`, an original root or one of the 74 reviewed external operations.
+* No name is a specialization theorem, `original_word`, an original root or one of the 73 reviewed external operations.
 * Each copy of an `Init` or `Std` name equals the toolchain declaration. Unsafe and partial declarations are refused, because `replay` skips them.
 * `Kernel.Environment.replay` accepts all new declarations.
 * For each root, the closure in the replayed environment uses only `propext`, `Classical.choice` and `Quot.sound`. Every new declaration is in the closure of a root.
@@ -52,7 +52,7 @@ runs every check and prints `OK` or `FAIL` for each, then `ACCEPTED` or
 ### Link export
 
 * Every declaration also in the open export is identical to it. The four open roots are present.
-* The new axioms are exactly the 74 reviewed external operations. Only `plat_term_write` has a universe parameter. It is used at level 1.
+* The new axioms are exactly the 73 distinct reviewed external operations. The one decoder external, `sys_enable_experimental_extensions`, is also one of the 73 dispatcher externals. Only `plat_term_write` has a universe parameter. It is used at level 1.
 * The two specialization theorems, `original_word`, `execute` and `ext_decode` each depend on exactly the reviewed externals of their root. The original roots use no `SpinalLean` declaration.
 * `Specialize.execute` has the type `@Eq.{1} T (open execute a₁ … a₇₃) execute`. The program computes the arguments from the P5a report in name order. `Specialize.ext_decode` is checked in the same way.
 * Each parameter of each open root has the name and the type of its original operation.

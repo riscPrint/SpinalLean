@@ -6,7 +6,7 @@ links to the original Sail roots in a separate export. See the
 
 | File | Purpose |
 |---|---|
-| `check.sh` | Builds P5u, P5b, P5d and P5j, writes the exports, builds the replay program and runs all checks on both Lean versions. Run it under `scripts/with-lock.sh boom` after `../import/run.sh`. |
+| `check.sh` | Builds P5u, P5b, P5d and P5j, writes the exports, builds the replay program and runs all checks on Lean 4.36.0 only. On Lean 4.29.0 it only checks that `leanexport` and `nanoda_bin` are absent. No 4.29.0 export is written or replayed. Run it under `scripts/with-lock.sh boom` after `../import/run.sh`. |
 | `Replay.lean`, `Walk.lean` | The replay program. It loads `Init` and `Std` of its own toolchain and reads the exports as data. It loads no `.olean` file of the model or of a proof. |
 | `Required.lean` | The required statements. They restate the P5j claim without an import of P5u, P5b, P5d or P5j. |
 | `Deps.lean` | Lists the dependencies in the elaborated environment with the same walk. The replay must list the same closures. |
@@ -28,3 +28,6 @@ The replay program accepts an export only if all of these hold:
 
 `leanchecker --from-export` and nanoda also replay both exports from an empty
 environment. They check terms only. They do not check statements or links.
+In the recorded runs, the Lean kernel and `leanchecker` accepted both exports
+on Lean 4.36.0. nanoda accepted the open export and gave no verdict on the
+link export, so that result is unknown. The 4.29.0 export replay is also unknown.
