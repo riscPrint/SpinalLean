@@ -32,6 +32,48 @@ in all four accepted runs. Of the 210 transpositions of the 21 fields, 47
 have equal widths and pass. The other 163 fail on the first moved field.
 A digest identifies the submitted bytes. It does not identify a correct map.
 
+The structure tests assert this limit as it is today. If a later change
+strengthens the checker, for example with an expected field-to-port map,
+`test_named_swaps_are_structure_only_with_new_digest` and
+`test_every_transposition_by_width` fail on purpose. That failure is not a
+regression. Update the tests in the same review, so that they assert the
+new refusal.
+
+### Seven swaps that no P0 observation can see
+
+Seven of the 47 equal-width swaps give the same P0 verdict as the correct
+binding on every observation stream:
+
+* trap ↔ halt, trap ↔ intr and halt ↔ intr;
+* mem_rmask ↔ mem_wmask;
+* mem_addr ↔ mem_rdata, mem_addr ↔ mem_wdata and mem_rdata ↔ mem_wdata.
+
+The reason is in the contract text, not in a trace.
+The [P0 event relation](../../../profiles/add/README.md#event-relation-v2)
+and V0 `Effect` require trap, halt and intr to be 0 (NORMAL) and both
+masks to be 0 (MEMORY). The constraint is the same on both fields of each
+pair, so the swap cannot change an accept or a reject. Only the failing
+field name in the message can change. MEMORY leaves mem_addr, mem_rdata
+and mem_wdata unconstrained. Neither the Python relation nor `Effect`
+reads them. On stutter and reset edges, `observe` and `replay` ignore the
+whole report. The progress rules use only ready, valid and the grant.
+
+This differs from the equal-operand cases below. An rs1_rdata ↔
+rs2_rdata swap is blind only when the two source values are equal on that
+trace. START allows distinct values, so another legal input or a proof
+over all legal starts finds it. For the seven swaps, no legal input,
+finite run or proof over P0 observations can find them. Only a check of
+the exact map can refuse them: the V4a per-field adapter proof and the V5
+map comparison. A swap of a constrained 64-bit field with one of the
+three free memory buses is different again. It is found only when the
+free wire carries a different value, and the contract does not fix that
+value.
+
+The committed tests do not contain a dedicated test for the seven. A
+throwaway probe, not committed, replayed the P0 trace and 300 random
+one-event epochs, some with a corrupted field. Exactly these seven of the
+47 swaps kept every accept and every reject.
+
 ## Tests
 
 [test_contract.py](test_contract.py) imports the unchanged checker, the
@@ -69,8 +111,14 @@ the swapped names. No fixture is emitted. The examples remain synthetic.
 | Timing | dropped report, held projection | prefix passes. Tail: `lost pending request` |
 | Timing | report with no grant | `unserviced event` |
 
-The relation checks fields in `WIDTHS` order. A swap therefore fails on
-the earlier of the two fields. The tests assert the exact message.
+On an event, the relation first checks `order` against the retirement
+count. It then checks the fields that `expected()` returns, in this order:
+valid, order, insn, trap, halt, intr, mode, ixl, rs1_addr, rs2_addr,
+rd_addr, rs1_rdata, rs2_rdata, rd_wdata, pc_rdata, pc_wdata, mem_rmask,
+mem_wmask. This omits mem_addr, mem_rdata and mem_wdata. For the fields it
+checks, the order is the same as in `WIDTHS`. A swap of two checked fields
+with different values therefore fails on the earlier field. The tests
+assert the exact message.
 
 [Permutation.lean](Permutation.lean) states the same facts for the V0
 `Effect` and `observe` definitions, for all states and reports.
@@ -102,9 +150,11 @@ trap field, which a stutter ignores. Three results follow.
    `architectural state`. This needs a projection that does not come from
    RVFI. A projection rebuilt from reported events stays at boot.
 3. **Liveness.** With a held projection and ready low after acceptance, every
-   checked prefix passes, up to 100 extra granted edges. Only the explicit
-   infinite fair tail fails, with `lost pending request`. A second handshake
-   while the slot is full fails safety with `second acceptance`.
+   checked prefix passes, up to 100 extra granted edges. Each result is
+   `([], 1, 2)`, the same as a correct prefix that ends with the request
+   still pending. No finite prefix separates the two. `fair_silent_tail`
+   fails on both, with `lost pending request`, as explained below. A second
+   handshake while the slot is full fails safety with `second acceptance`.
 
 Not every stutter is unchanged by this swap. RVFI leaves trap undefined
 when valid is low. The P0 examples drive junk trap high on stutters.
@@ -113,9 +163,17 @@ intr are low on those edges, so valid ↔ halt and valid ↔ intr keep the
 stutters. The trap-low result applies only to a stream whose trap wire is
 low on every active edge. That is a property of the hardware, not of RVFI.
 
-`fair_silent_tail` checks one infinite suffix form: no reset, grant high,
-ready and valid low, state held. It is not a general liveness decision.
-A finite prefix gives no liveness verdict. P0 progress needs the V3 and
+`fair_silent_tail` does not observe a tail. It assumes one: an infinite
+fair suffix with no reset, grant high, ready and valid low, and state held.
+Given that suffix, a pending request never retires. So a correct prefix
+that ends with a pending request also fails. In
+`test_trap_low_prefix_passes_and_tail_fails`, the swapped prefix and the
+unswapped `ex.TRACE[:4]` give the same result, and the tail fails on that
+one result. The failure says only that this prefix followed by that
+assumed suffix violates RETIRE. It says nothing about the hardware until a
+proof shows that the hardware produces that suffix. A finite delay alone
+gives no verdict: `test_permitted_delay` passes with two extra stutters.
+The function is not a general liveness decision. P0 progress needs the V3 and
 V3a obligations under `Schedule.FairFrom`. The two processor assumptions,
 **RVFI fidelity** and **translation fidelity**, do not imply a correct map,
 a correct result or progress.
@@ -130,8 +188,13 @@ These are requirements for review. They change no policy and give no credit.
   valid ↔ trap with junk trap high on a stutter. Include x1 = 7, x2 = 9 at
   PC `2^64-4`, an x0 destination and all four NTL words with nonzero
   encoded sources. Report the encoded operand reads for NTL. Record which
-  mutants a finite run cannot see: equal source values, aliases and x0
-  sources.
+  mutants a finite run cannot see on its inputs: equal source values,
+  aliases and x0 sources. These are trace-specific. Record separately the
+  seven swaps that no P0 observation can see: trap ↔ halt, trap ↔ intr,
+  halt ↔ intr, mem_rmask ↔ mem_wmask, mem_addr ↔ mem_rdata, mem_addr ↔
+  mem_wdata and mem_rdata ↔ mem_wdata. No V4 run can find them, with any
+  input. Do not report them as covered by the mutant runs. Hand them to the
+  exact map checks in V4a and V5.
 * **V4a.** Derive the adapter from the exact checked binding bytes and
   their digest. Prove that each V0 `Output` field equals the named
   generated port, through the translated model. Do not use **RVFI
@@ -141,9 +204,11 @@ These are requirements for review. They change no policy and give no credit.
 * **RV3.** Prove progress as well as safety. The held-projection case
   passes every finite prefix. Only READY, RETIRE and REPEAT refute it.
 * **V5.** Fix the expected field-to-port map independently. Compare the
-  full map, not only the digest of the submitted file. Refuse a mismatch,
-  even when the structural checker accepts it. Recheck that the projection
-  and the progress goals are present.
+  full map exactly, field by field, not only the digest of the submitted
+  file. Refuse a mismatch, even when the structural checker accepts it.
+  This is the only check that refuses the seven P0-invisible swaps. A
+  passing trace, mutant run or P0 proof is not a substitute. Recheck that
+  the projection and the progress goals are present.
 
 ## Replay
 
@@ -178,12 +243,15 @@ Run on 23 December 2026 on macOS (arm64) at base `8f95b549c`, with the
 files of this directory as committed.
 
 * `unittest`: 21 tests passed on Python 3.11.18 and on Python 3.15.2.
-* `--report`: the table under **Finding**, byte for byte.
+* `--report`: one line per run. Its labels, exit codes, statuses, binding
+  digests, manifest digest and refusal message match the values in the
+  table under **Finding**. The output is not the table's bytes.
 * Lean 4.36.0 (`611c117bf`), from a clean `.lake` in both packages, under
   the `boom` lock: `lake build` passed, and `Permutation.lean` checked with
   `-DwarningAsError=true` and no diagnostics. Its output equals
   [axioms.txt](axioms.txt). The theorems use only `propext` and
-  `Quot.sound`. Three use none. No `sorry` and no new axiom.
+  `Quot.sound`. Two use none: `src_swap_detected` and `x1_x2_detected`.
+  No `sorry` and no new axiom.
 * `SpinalLean.profiles.add.examples`: 11 tests passed.
   `spinallean-smoke.py`: `Repository checks passed. No proof replayed.`
 * `git diff --check` is clean. Only this directory changes.
@@ -201,5 +269,12 @@ The `.lake` directories were removed after the run.
 * Blind cases are blind for the stated finite inputs. A proof over all
   legal starts can still separate them, because START allows distinct
   values. A finite test suite cannot.
+* Seven swaps are blind for every P0 observation, not only for the stated
+  inputs: trap ↔ halt, trap ↔ intr, halt ↔ intr, mem_rmask ↔ mem_wmask,
+  mem_addr ↔ mem_rdata, mem_addr ↔ mem_wdata and mem_rdata ↔ mem_wdata.
+  P0 requires equal values for the first four pairs and leaves the three
+  memory buses unconstrained. No test, run or proof over P0 observations
+  can separate them. Only the exact map check in V5, with the per-field
+  adapter proof in V4a, can. No committed test or theorem covers them.
 * The existing structural checker and P0 examples stay unchanged. These
   results do not close V4, V4a, RV3 or V5.
