@@ -1,0 +1,10 @@
+'SpinalLean.RVFI.Add.SLA7.pc_swap_detected' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Add.SLA7.src_swap_blind' depends on axioms: [Quot.sound]
+'SpinalLean.RVFI.Add.SLA7.src_swap_detected' does not depend on any axioms
+'SpinalLean.RVFI.Add.SLA7.x1_x2_detected' does not depend on any axioms
+'SpinalLean.RVFI.Add.SLA7.wrap_pc_detected' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Add.SLA7.ntl_detected' depends on axioms: [propext, Quot.sound]
+'SpinalLean.RVFI.Add.SLA7.alias_blind' depends on axioms: [Quot.sound]
+'SpinalLean.RVFI.Add.SLA7.trap_low_stutters' depends on axioms: [propext]
+'SpinalLean.RVFI.Add.SLA7.junk_trap_is_event' depends on axioms: [propext]
+'SpinalLean.RVFI.Add.SLA7.reset_ignores' depends on axioms: [propext]
