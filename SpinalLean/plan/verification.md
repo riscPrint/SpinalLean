@@ -157,6 +157,38 @@ dependency in the result and refuse the affected claim.
 | BO1 | - | examples/boom/ | spec | Pin one Spinal BOOM configuration. List first refusal, clocks, memories and explicit retirement ports | Present standalone Rocket evidence as processor coverage |
 | PORT | API1 RV3 | tests/portability/ | spec | Prepare blind onboarding instructions and a mock failure. Keep a reserved implementation unseen | Need source inspection or hand-written Lean to run the mock |
 
+## Research experiments from the literature
+
+These rows test methods from recent processor proofs. The [research notes](research/README.md) give the verified sources and rules. The [experiment cards](research/cards.md) give the owner role, question, evidence, scale limit, exit criterion and decision for each row. Research rows end in a decision record. Build rows start only after a positive decision. Rows under `automation/` are the generic engine and must not import the Sail or RVFI adapter. No row here gates plain Lean emission or a row of the ADD path. Start with LB0, LG1, LC1 and LW1.
+
+### Research questions
+
+| ID | Needs | Write | Suite | Deliverable and positive check | Negative control |
+|---|---|---|---|---|---|
+| LB0 | T1 T3 T4 C4 | automation/baseline/ | bind | Record search and replay wall time, CPU, peak memory, queue wait, assumptions and manual inputs for T1, T3, T4, C4, V3a and S1b from clean runs | Count a warm cache run as a replay or a timeout as a pass |
+| LF1 | - | automation/faults/ | bind | Replay recorded negative controls of closed tasks and classify each as rejected as stated, rejected otherwise, accepted or not reproducible | Classify a build failure or missing file as rejected as stated |
+| LG1 | T0 T3 | automation/graph/ | lean | Check assume-guarantee proof graphs with same-cycle and delayed cross-cycle edges. Prove soundness and report open leaves as CONDITIONAL on a two-register fixture | Accept a same-cycle cycle or assume a child lemma in the reset cycle |
+| LC1 | T4 C4 | automation/cex/ | lean | Accept a DISPROVED trace only when the kernel replays the unabstracted model to a violation under the environment predicate. Measure the longest trace within the budget | Accept a trace of an abstraction with a free module output or one that breaks the environment |
+| LW1 | V3a | proposals/progress-ooo/ | spec | Compare WEB refinement, bounded response and the V3a recurrent form for a reordering core. Select one with its environment assumptions | Count a bounded failure counter or a trace inclusion as progress |
+| LI1 | V0 | proposals/intermediate/ | spec | Specify an executable in-order model between the emitted model and the Sail adapter with composition obligations that fit V0 | Give proof credit to a model that passed only differential runs |
+| LT1 | RV2b V0 | proposals/tracked/ | spec | Specify a read-only symbolic tracked-instruction monitor whose tag is a theorem parameter and relate it to the explicit RVFI trace | Choose the tracked entry from its result or derive RVFI fields from the monitor |
+| LS1 | BO1 | examples/boom-targets/ | spec | Select three public BOOM assertions. Record module paths, state bits, cut points, the first emitter refusal and simulator build cost under the lock | Use an unpublished configuration or report a subsystem size as the full design |
+| LP2 | LP1 | proposals/certificates/ | spec | Decide between checked model checking certificates and Lean re-proof. List the trusted tools of each route | Admit a solver verdict without a certificate or approve native code checking implicitly |
+| LM1 | LI1 V9 V10 | proposals/memory-model/ | spec | List the observations and reference a multi-hart claim needs and the single-hart limits of V9 and V10 | Infer cross-hart order from single-hart traces or claim weak memory from sequential tests |
+
+### Gated build commitments
+
+| ID | Needs | Write | Suite | Deliverable and positive check | Negative control |
+|---|---|---|---|---|---|
+| LP1 | LB0 T3 C4 | automation/discovery/ | lean | Map untrusted PDR invariants of the lowered counter and one more fixture to Lean predicates. Prove initiation, consecution and consequence | Accept an invariant that needs an unchecked strengthening or credit the solver verdict |
+| LG2 | LG1 LP1 V5c | automation/graphFixture/ | lean | Prove a proof graph with a cross-cycle handshake edge on the V5c model and replay it from storage with empty caches | Remove the delay from the cross-cycle edge |
+| LC2 | LC1 LS1 | examples/boom-cex/ | sim | Replay a candidate counterexample program with the target monitor on the full pinned BOOM in Verilator. Classify it as confirmed or spurious | Report a subsystem trace as confirmed |
+| LO1 | LT1 V5c | examples/add-reorder/ | lib | Emit an ADD fixture with a reorder buffer of depths 2 and 4, completion out of order and retirement in order, with a distinct explicit binding | Retire a younger completed entry before an older one |
+| LT2 | LO1 RV2b V5b | rvfi/refinement/tracked/ | lean | Prove the tracked-instruction relation for every slot at depth 2 and replay the unchanged proof at depth 4 | Prove depth 2 only and report depth 4 |
+| LW2 | LW1 LO1 V5e | rvfi/refinement/progressReorder/ | lean | Prove the LW1 progress form on the reorder fixture under the stated fairness rule | Accept a state where the oldest entry never completes |
+| LI2 | LI1 LT2 | rvfi/refinement/intermediate/ | lean | Prove the reorder fixture refines the in-order model, which refines the Sail ADD step. Compare effort with LT2 | Credit an intermediate model that passed only differential runs |
+| LX1 | LG2 LP1 LB0 | automation/transfer/ | lean | Run the unchanged engine with empty caches on a held-out design fixed by digest before search. Record all baseline fields | Tune the strategy after seeing the design or reuse a warm cache |
+
 ## Expansion rule
 
 These rows start the proof library. They do not cover a profile. For each missing instruction and configuration, create separately reviewed rows like P5 for dispatch, V2 for state effects, V4 for a fixture and RV3 for composition. Give each a stable profile and requirement ID, disjoint paths, a fault, a command and explicit prerequisites. Share an existing row only after proving its parameter range. Split traps, multi-hart ordering, device effects, translation, permission checks and progress by observable behavior. A maintainer registers these rows before assignment. Unknown and absent requirements remain open. Reserve the real [blind test](../../docs/SPINALLEAN_ACCEPTANCE.md#first-use-on-an-unseen-core) until a complete matching profile can run. PORT prepares the test only.
