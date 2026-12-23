@@ -33,6 +33,7 @@ LIMITS = {
     "kernel recursion": "(kernel) deep recursion detected",
     "stack": "Stack overflow detected. Aborting.",
     "memory": "(kernel) excessive memory consumption detected",
+    "out of memory": "out of memory",
     "simp steps": "`simp` failed: maximum number of steps exceeded",
 }
 

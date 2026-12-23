@@ -340,3 +340,100 @@ records for `ext_decode`. This result approves no new axiom and no export.
 Full transport stays OPEN. The integrator did not change the
 [P5t ledger](../P5t/review.md), `results.tsv`, `work.tsv` or the P5t
 counts. The [limits](#limits) still apply.
+
+## Runner follow-up
+
+This change is not a new proof. It changes only the shell logic of
+[check.sh](../../../profiles/add/transportCases/Enable/check.sh) and of the
+[Config runner](../P5tConfig/review.md#runner-follow-up). The Lean sources
+and the expected reports are unchanged. No planner row covers it, so
+`spinallean_tasks.py scope` reports `Config/check.sh` and
+`transportCases/test_runners.py` outside the P5tEnable paths.
+
+Two defects came from the P5tDecode integration record:
+
+1. The runner did not source `compat/checks.sh`, so `die` was not defined.
+   A failed check still stopped the run, but with
+   `die: command not found` (exit 127) instead of its message.
+2. The mutant control counted any first error inside the named theorem as a
+   rejection. A resource limit inside the theorem, for example a heartbeat
+   timeout on a true statement, was printed as `REJECTED`.
+
+The fix sources `compat/checks.sh`. After a mutant fails, the runner now
+stops if the output has a resource-limit message. The pattern is not case
+sensitive and covers the messages in the pinned Lean 4.29.0 and 4.36.0
+binaries: `maximum number of heartbeats`, `(kernel) deterministic timeout`,
+`maximum recursion depth has been reached`, `(kernel) deep recursion
+detected`, `Stack overflow detected`, `excessive memory consumption`,
+`out of memory` and `maximum number of steps exceeded`. The Decode runner
+matches only the first three and a lower-case `stack overflow`.
+
+[test_runners.py](../../../profiles/add/transportCases/test_runners.py) runs
+the unchanged runners of Enable, Config and Decode in a temporary copy. A
+stub replaces the P5a import check. A fake `lake` and `lean`, in the
+toolchain directories that the real `common.sh` names, print the tracked
+expected reports. So the test checks only the runner, never a proof.
+
+```sh
+python3 -B -m unittest discover -s SpinalLean/profiles/add/transportCases -v
+```
+
+| Test | Before the fix | After the fix |
+|---|---|---|
+| Expected rejections pass (all three runners) | pass | pass |
+| A wrong P5a dump hash stops with `FAIL: base dump/model.txt is ...` | Enable and Config print `die: command not found` | pass |
+| A mutant that passes, or fails outside the theorem, stops with its message | Enable prints `die: command not found` | pass |
+| Each of 8 resource-limit messages inside the theorem stops the run | Enable prints `PASS` for all 8 | pass |
+
+The same harness shows that the Decode runner accepts five of the eight
+messages as rejections: kernel deep recursion, stack overflow, excessive
+memory, out of memory and the `simp` step limit. Decode is not changed here.
+
+One other control differs from Decode. The Decode runner also checks that the
+comparison notices each removed `REJECTED` line of its `expected.txt`. The
+Enable runner has no such control for the one `REJECTED` line of its
+`expected.txt`, although the same `compare` function must find that line.
+This change does not add the control.
+
+### Locked replay of the changed runners
+
+The runner commit is `2c3b68280b18263c84fa28d9f27185da2937be9d`. The replay
+used a `git archive` of it in a directory that is not below a Git checkout,
+under `scripts/with-lock.sh boom`, after `source spinal-boom/env.sh`. On
+macOS arm64 on 2026-12-23:
+
+- A clean `import/run.sh` exited 0 in 602 s and printed
+  `PASS P5a import inventory and negative controls only`. The model dumps
+  are the P5a values: base
+  `2e6a2bf46631e52718703354416c353342ae20736386ca9539904353a0926864`,
+  target
+  `11f2577c5e2c761851d4663f40251e9b3627114ff0d7e6c213e78a8a205f685e`.
+- `transportCases/Enable/check.sh` exited 0 in 38 s with Lean 4.29.0
+  (commit `98dc76e3c0a9b856c9b98726b713fb04fab16740`) and Lean 4.36.0
+  (commit `611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9`). Its last lines are
+  the lines in [Reproduction](#reproduction): the four mutants fail at
+  lines 51 and 410 on both versions, then `PASS` and `OPEN`.
+- `transportCases/Config/check.sh` exited 0 in 17 s and printed the `PASS`
+  and `OPEN` lines of its review.
+- A real resource limit, in the same lock: a copy of `EnableNative.lean`
+  with `set_option maxHeartbeats 1 in` before the true theorem
+  `check_stateen_bit_reads`. On both versions the first error is at line 48,
+  inside the theorem (lines 48 to 52):
+
+  ```text
+  48:83: error: (deterministic) timeout at `elaborator`, maximum number of heartbeats (1) has been reached
+  ```
+
+  The old classification gives `REJECTED at line 48`. The new runner stops.
+
+Logs, the batch and demo scripts, and the test output before and after the
+fix are in the workspace directory
+`.spinallean-paused-20261216/evidence/p5t-runner-fix/`. They are not in this
+fork. The archive and its 7.1 GB P5a import were removed after the jobs
+stopped.
+
+This change does not change the Lean sources or expected reports of
+P5tEnable and P5tConfig, the [completion registry](../../completed.json), the
+P5t ledger, the pins or the trust base. An integrator who merges this change must replay
+both runners again on the merged tree. The Decode runner keeps its narrower
+pattern; a fix there needs its own review and Decode replay.
