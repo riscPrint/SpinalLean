@@ -232,3 +232,30 @@ digest was `8a7f465473d5e2cf369e990ad6df6a0169364e8a9c010f099bd697b3a5c93e87`.
 The network-restricted checker reproduced both stored reports exactly.
 All seven obligations passed on the production ALU. The zero-extension
 mutant failed ADDW. This covers the fixed ADD and ADDW controls only.
+
+## Lock guard integration
+
+The lock guard `a8b3197b1` (base `6e28c490b`) was merged with `--no-ff` as
+`63d815e8772a5cf7db328410a6dbce5a0cb102cb` on `c0be36171`. The diff from
+`c0be36171` to the merge is byte-identical to the reviewed diff from
+`6e28c490b` to `a8b3197b1`. No file under `plan/results/N2/` or `scripts/`
+changed between `6e28c490b` and `c0be36171`. An independent review accepted
+the guard. It changes only the start of `compare.py`. The comparison, its
+pins and the N2 registration `92f3cf2ba` do not change.
+
+On the merge:
+
+| Check | Result |
+|---|---|
+| `test_compare_lock.py` with isolated locks and a stub sbt | 6 tests OK on Python 3.15.2 and 3.11.18 |
+| `python3 -B SpinalLean/plan/results/N2/compare.py 63d815e87`, standalone from the fork root, outside any lock | Exit 0. Each of the four sbt runs took the `boom` lock itself. Scala 2.13.14 and 2.12.18 each matched all 79 manifests (23 combinational, 25 sequential, 31 refusals) and checked 40 failed regenerations |
+
+Known limit, from the independent review: the guard can stop a standalone
+run by mistake when it sees a stale lock descriptor or owner record as
+live. The risk is low. Such a stop happens before any work, skips no lock
+and accepts nothing. Run the script again standalone. Never run it under
+`scripts/with-lock.sh`, and never nest it in another locked job.
+
+Logs are in the workspace directory
+`.spinallean-paused-20261216/evidence/n2guard-merged/`. They are not in
+this fork.
