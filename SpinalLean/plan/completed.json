@@ -286,5 +286,9 @@
   "P5roots": {
     "commit": "b68b68cffe95f3d96413ce4a7e0df420cdadbb42",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "QA2": {
+    "commit": "6e28c490b629d47ec2ef373285e65a47e8da7f5b",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }

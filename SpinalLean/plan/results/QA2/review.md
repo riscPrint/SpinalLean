@@ -364,3 +364,72 @@ fixed before its runs. They are not SL-A5 drafts:
 The builds are under `SpinalLean/backend/target/lean-tests/QA2-*`, which
 git ignores. The SL-A5 run script removed them after the last mutation.
 Logs were in the session scratch directory and are not in the fork.
+
+## Integration
+
+The reviewed commit `02a2cc360` (base `5b5e5cf23`) was merged with `--no-ff`
+as `6e28c490b629d47ec2ef373285e65a47e8da7f5b` on `2a6e002cb`. The diff from
+`2a6e002cb` to the merge is byte-identical to the reviewed diff from
+`5b5e5cf23` to `02a2cc360`. The scope check of the reviewed checkout against
+`5b5e5cf23` passed; its planner tool and graph files are those of the base.
+Before the merge, a fetch showed that `origin/spinallean` was `2a6e002cb` and
+contained `8f95b549c`, so the merge is a fast-forward of `origin`.
+
+An independent review accepted the change, including the final wording. It
+saw 11 of 11 on each of the four builds and ran its own probes.
+
+The merged tree contains both SL-A5 log fixes: `e7eefc2df` for
+`Equivalence.run` and `cdfe88b66` for four more specs. The last item of
+[Limits](#limits) and the second draft problem in
+[Observed results](#observed-results) are therefore historical:
+`Equivalence.run` now appends each line to a `StringBuffer` in one call. The
+driver still writes its diagnostics to stdout only.
+
+The integrator ran these checks on a `git archive` of the merge (tree
+`23938eefe`), in one `scripts/with-lock.sh boom` job with
+`spinal-boom/env.sh`:
+
+| Run | Result |
+|---|---|
+| Full backend suite, release 1.15.0, Scala 2.13.14 | 238 of 238 passed. QA2Spec 11 of 11 |
+| Full backend suite, release 1.15.0, Scala 2.12.18 | 238 of 238 passed. QA2Spec 11 of 11 |
+| Full backend suite, source axis (SpinalHDL built from the merge tree), Scala 2.13.14 | 238 of 238 passed. QA2Spec 11 of 11 |
+| Full backend suite, source axis, Scala 2.12.18 | 238 of 238 passed. QA2Spec 11 of 11 |
+
+The named fault and its rotated control are tests in QA2Spec, so these runs
+include them. No log of these runs has an exception in a logger thread.
+
+The integrator then made each edit of the [mutation table](#mutations) in a
+second copy of the merge, ran only the named test on the release axis with
+Scala 2.13.14, and restored the file from the merge (`cmp`). Each mutation
+failed in its own test, for the reason in the table:
+
+| Mutation | Observed failure |
+|---|---|
+| `ports(); m = memory();` to `m = memory();` | Pin refusals: no exception was thrown |
+| VPI type check to `if (false) fail(` | Array type: no exception was thrown |
+| `.take(0)` on the output fit check | Value fit: no exception was thrown |
+| Delete the `require` line in the model's `index` | Depth 5: `IndexOutOfBoundsException` instead of `IllegalArgumentException` |
+
+The source mutation `execute(traces, 1)` in `Simulation.run` also ran, on
+all 11 tests of the merge. 6 failed and 5 passed. The known trace, all
+small states, seeded wide states and initial block tests failed with the
+same values as in [Source mutation replay](#source-mutation-replay). The
+array type test failed, because the refusal of `[0:3][0:0]` named the word
+at index 1, not at index 0. The depth 5 test failed, because the observed
+run differed from its table. The two shift tests, the shape refusals, the pin refusals and the
+value fit test passed. The recorded 4 failed and 3 passed belong to the
+seven tests of `894702895` only. After the mutations, the sources of the
+second copy were equal to the merge.
+
+Smoke on Python 3.15.2 and 3.11.18 and `git diff --check` passed on the
+merge. Logs and test reports are in the workspace directory
+`.spinallean-paused-20261216/evidence/qa2-merged/`. They are not in this fork.
+
+The registration records accepted work, not RTL equivalence. QA2 gives no
+emitter support, counts no construct and runs no Lean model. The rows for
+addresses 5 to 7 of the depth 5 fixture are an observation of this
+Verilator version with the harness flags only. They are not a policy for
+other tools, flags or hardware. The harness still sets and records only the
+listed inputs. A claim must list every input that can change its result.
+The other [limits](#limits) still apply.
