@@ -29,8 +29,10 @@ accepts a model that wraps the reference and a theorem closed by `rfl`.
   export, but only when the model export does not carry its own identical
   declaration (`!ds.contains u`). `dependenciesMatching` refuses a model
   that uses a requirement reference or a pinned semantics name at any
-  depth. For the approved profiles these names cover all the pinned
-  reference's own new declarations. This is the claim of independence.
+  depth. For the two fixture profiles these names cover all the pinned
+  reference's own new declarations. For the Rocket profile they do not;
+  that profile also pins the model export digest (`modelSha`). This is the
+  claim of independence.
 
 T2 also uses the local check to certify a bridge from the model to a slice
 of the model's own body. So the local check cannot require that the two

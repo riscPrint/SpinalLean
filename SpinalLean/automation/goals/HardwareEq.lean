@@ -110,8 +110,9 @@ transitively. It cannot show that two definitions are independent: a shared
 helper, or a copy of the same body, passes. The offline checker loads the
 model and the reference as separate exports. It refuses a model that uses,
 at any depth, a requirement reference or a pinned semantics name. For the
-approved profiles these names cover all the pinned reference's own new
-declarations. -/
+two fixture profiles these names cover all the pinned reference's own new
+declarations. For the Rocket profile they do not; that profile also pins the
+model export digest. -/
 def check (binding : Binding) (request : Request) (claim : Name) : CoreM Unit := do
   let expected ← reconstruct binding request
   let some (.thmInfo t) := (← getEnv).checked.get.find? claim
