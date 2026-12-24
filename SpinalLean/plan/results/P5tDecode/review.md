@@ -544,3 +544,43 @@ and a disproved mutant stay different things. The [fault](#faults) checks
 such as `fault_rejected` prove that the faulty term differs from the model.
 A statement mutant shows only that the proof of `decode_term` fails on each
 version. It is not a proof that the mutated statement is false.
+
+### Runner integration
+
+The runner follow-up `2b09feaec` (base `49772d25b`; commits `2c3b68280`,
+`a3e9546b7`, `6fc8b47e0`, `a110962e2` and `2b09feaec`) was merged with
+`--no-ff` as `dab9256c6e002a79fdeed6dfe90dc5d4c29e28c3` on `d7778965f`. The
+diff from `d7778965f` to the merge is byte-identical to the reviewed diff
+from `49772d25b` to `2b09feaec`. No file of that diff changed between
+`49772d25b` and `d7778965f`. Independent reviews covered `a3e9546b7` and
+`a110962e2`. The review of `a110962e2` found the test gap that `2b09feaec`
+closes, and an independent review accepted `2b09feaec`.
+
+Scope. `spinallean_tasks.py --base d7778965f scope` exits 1 for each of
+P5tDecode, P5tEnable and P5tConfig. Together the three rows cover each
+runner and each `review.md`. No planner row covers the shared
+`transportCases/mutant.sh` and `transportCases/test_runners.py`. Mahir, the
+maintainer, explicitly approved this scope exception and the merge on
+24 December 2026. No registry entry changes.
+
+The integrator ran these checks on a `git archive` of the merge (tree
+`fea2b6444`), in a directory that is not below a Git checkout:
+
+- `python3 -B scripts/spinallean-smoke.py`, the planner check (190 tasks, 75
+  closed, 41 ready), the 25 compat unit tests and
+  `python3 -m unittest discover -s SpinalLean/profiles/add/transportCases`
+  (9 of 9) passed on Python 3.11.18 and 3.15.2. `git diff --check` from
+  `d7778965f` passed.
+- Under `scripts/with-lock.sh boom` with `spinal-boom/env.sh`, a clean
+  `import/run.sh` exited 0 in 705 s. `Decode/check.sh` (98 s),
+  `Enable/check.sh` (67 s) and `Config/check.sh` (19 s) each exited 0. They
+  printed 31, 31 and 29 `REJECTED` lines, with 7, 9 and 10 report controls.
+  The statement mutants fail at line 151 in `decode_term`, and at lines 51
+  and 410 in the two Enable theorems, on both versions. Every `PASS`,
+  `LOCAL`, `OPEN`, `UNRESTRICTED` and `REJECTED` line equals the locked
+  replay of `6fc8b47e0`.
+
+The results stay LOCAL. The unrestricted comparison and full transport stay
+OPEN. The pins, the P5t ledger, the trust base, `completed.json` and the
+P5roots hold are unchanged. The logs are in the workspace directory
+`.spinallean-paused-20261216/evidence/p5t-runner-merged/`.
