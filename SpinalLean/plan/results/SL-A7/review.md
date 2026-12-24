@@ -278,3 +278,39 @@ The `.lake` directories were removed after the run.
   adapter proof in V4a, can. No committed test or theorem covers them.
 * The existing structural checker and P0 examples stay unchanged. These
   results do not close V4, V4a, RV3 or V5.
+
+## Integration
+
+The reviewed commit `2d2975462` (base `8f95b549c`) was merged with `--no-ff`
+as `3a43348d8c29d5055bf215fd90bcd71da85c261e` on `3aee158e1`. The diff from
+`3aee158e1` to the merge is byte-identical to the reviewed diff from
+`8f95b549c` to `2d2975462`. It changes only this directory. Between
+`8f95b549c` and `3aee158e1`, no file changed under `rvfi/`, in
+`profiles/add/slice.py` or `profiles/add/examples.py`, or in this directory.
+Before the merge, a fetch showed that `origin/spinallean` was `3aee158e1` and
+contained `8f95b549c`. An independent review accepted the work with its
+corrections. SL-A7 is an audit ID: no planner task closes, and
+`completed.json` does not change.
+
+The integrator ran the [replay](#replay) on a `git archive` of the merge
+(tree `8e08a4802`):
+
+| Check | Result |
+|---|---|
+| `unittest`, Python 3.15.2 and 3.11.18 | 21 tests OK on each |
+| `test_contract.py --report`, both versions | Exit 0. The same output on both. Labels, exit codes, statuses, the four binding digests, the manifest digest `5abde109…` and the `valid ↔ order` refusal message match the [Finding](#finding) table |
+| `SpinalLean.profiles.add.examples`, both versions | 11 tests OK on each |
+| Lean 4.36.0 (`611c117bf`), clean `.lake` in both packages, one `scripts/with-lock.sh boom` job | `lake build` passed. `Permutation.lean` checked with `-DwarningAsError=true`, and its output is byte-identical to [axioms.txt](axioms.txt). No `sorry`, `admit` or new axiom. The `.lake` directories were removed |
+| Smoke on Python 3.15.2 and 3.11.18, planner check, `git diff --check` | Passed |
+
+Logs are in the workspace directory
+`.spinallean-paused-20261216/evidence/sla7-merged/`. They are not in this
+fork.
+
+SL-A7 stays OPEN. It closes only when V4, V4a, RV3 and V5 meet the
+[gates](#gates-for-later-rows). In particular, V4a must prove that the
+adapter reads the ports of the exact submitted and checked binding map, and
+V5 must refuse each of the seven P0-invisible swaps (trap ↔ halt,
+trap ↔ intr, halt ↔ intr, mem_rmask ↔ mem_wmask, mem_addr ↔ mem_rdata,
+mem_addr ↔ mem_wdata and mem_rdata ↔ mem_wdata) by an exact field-to-port
+comparison. These results give no hardware credit and close no row.
