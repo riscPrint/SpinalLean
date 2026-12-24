@@ -6,8 +6,10 @@ import SpinalLeanRiscv.Audit
 P5u. Pass external operations as ordinary, universally quantified inputs.
 Start from the already elaborated P5a declarations on this toolchain.
 Keep unaffected constants unchanged. Specialize the new functions back to
-the original externals and require the kernel to accept both equalities by rfl.
-The specializations still depend on the original axioms.
+the original externals and require the kernel to accept both equalities.
+Prove one equality for each rebuilt definition, children first, and compose
+the root equalities from them. The statements of the two root equalities are
+unchanged. The specializations still depend on the original axioms.
 -/
 namespace SpinalLean.Parameterize
 open Lean Meta LeanRV64D.Functions
@@ -78,6 +80,32 @@ private def copyDefinition (env : Environment) (n : Name) (ds inputs : Array Nam
   emit (.defnDecl {name := openName n, type := ty, value, levelParams := [], hints := v.hints, safety := .safe})
   return ps
 
+/-- `open n e₁ … eₘ = n` with the original externals. The body of `n` is abstracted over its
+affected children `d₁ … dₖ` as `B`. Then `open n e…` and `n` unfold to `B (open d₁ …) …` and
+`B d₁ …`, and `congrArg`/`congr` with the children's equalities prove the step. -/
+def proveStep (env : Environment) (n : Name) (ds : Array Name) (externs : NameSet)
+    (original : Std.HashMap Name Expr) (args : Std.HashMap Name (Array Name)) : MetaM Unit := do
+  let some (.defnInfo v) := env.find? n | throwError "unexpected affected kind: {n}"
+  let children := ds.filter (!externs.contains ·)
+  let spec (d : Name) := mkAppN (mkConst (openName d)) (args[d]!.map (original[·]!))
+  let name := `SpinalLean.Add.Specialize ++ n
+  let type ← mkEq (spec n) (mkConst n)
+  let value ← if children.isEmpty then mkEqRefl (mkConst n) else do
+    let decls ← children.mapM fun d => do
+      let some ci := env.find? d | throwError "missing {d}"
+      return (`c, ci.type)
+    let B ← withLocalDeclsDND decls fun cs => do
+      let mut sub : Std.HashMap Name Expr := {}
+      for d in children, c in cs do sub := sub.insert d c
+      mkLambdaFVars cs (v.value.replace fun t => match t with
+        | .const name _ => sub[name]?
+        | _ => none)
+    let mut p ← mkCongrArg B (mkConst (`SpinalLean.Add.Specialize ++ children[0]!))
+    for d in children[1:] do
+      p ← mkCongr p (mkConst (`SpinalLean.Add.Specialize ++ d))
+    pure p
+  emit (.thmDecl {name, type, value, levelParams := []})
+
 def build : MetaM Unit := do
   let env ← getEnv
   let mut names : NameSet := {}
@@ -113,6 +141,7 @@ def build : MetaM Unit := do
   -- Process parents after their children. Never use hash iteration to order
   -- parameters. Reuse the same free variable at every use of one operation.
   let count := todo.size
+  let mut order : Array (Name × Array Name) := #[]
   while !todo.isEmpty do
     let mut next := #[]
     for n in todo do
@@ -122,9 +151,15 @@ def build : MetaM Unit := do
         continue
       let ps ← copyDefinition env n ds inputs affected original args
       args := args.insert n ps
+      order := order.push (n, ds)
     if next.size == todo.size then throwError "dependency cycle"
     todo := next
   logInfo m!"rebuilt {count} definitions"
+  -- One equality per affected definition, children first. Each proof abstracts the original
+  -- body over its affected children and rewrites them with the children's equalities.
+  for (n, ds) in order do
+    proveStep env n ds externs original args
+  logInfo m!"proved {order.size} specialization steps"
   for root in rootNames do
     let ps := args[root]!
     let gen := mkAppN (mkConst (openName root)) (ps.map (original[·]!))
@@ -133,9 +168,9 @@ def build : MetaM Unit := do
     let axs ← collectAxioms (openName root)
     unless axs.all SpinalLean.Audit.foundations.contains do throwError "external leak for {root}"
     logInfo m!"{root}: {ps.size} parameters"
-    emit (.thmDecl {name := `SpinalLean.Add.Specialize ++ root, levelParams := [],
-                     type := ← mkEq gen old, value := ← mkEqRefl old})
     let specialize := `SpinalLean.Add.Specialize ++ root
+    let some (.thmInfo t) := (← getEnv).find? specialize | throwError "missing {specialize}"
+    unless t.type == (← mkEq gen old) && t.levelParams.isEmpty do throwError "wrong statement: {specialize}"
     let deps ← collectAxioms specialize
     let used := deps.filter (!SpinalLean.Audit.foundations.contains ·)
     unless used.size == ps.size && used.all ps.contains do

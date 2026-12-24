@@ -1,0 +1,15 @@
+lean 4.36.0 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9
+nanoda strict (foundations only) on new link: exit 1 after 0 s: Error: export file declares unpermitted axiom "sys_enable_experimental_extensions"
+leanchecker --help exit 0
+leanchecker link: exit 0 after 11 s: Lean default kernel accepts the solution
+leanchecker open: exit 0 after 8 s: Lean default kernel accepts the solution
+
+# nanoda, foundations and 73 externals permitted
+Checked 13906 declarations with no typechecker errors, 1 pretty printer errors: [
+    "Unable to print axioms",
+]
+[19:17:06] exit 0 after 11 s: perl -e alarm shift; exec @ARGV or die 600 SpinalLean/profiles/add/import/.build/riscv/.build/lean-4.36.0-darwin_aarch64/bin/nanoda_bin nanoda-link.json
+# nanoda, foundations only
+Error: export file declares unpermitted axiom "sys_enable_experimental_extensions"
+
+run with `-h` or `--help` for help

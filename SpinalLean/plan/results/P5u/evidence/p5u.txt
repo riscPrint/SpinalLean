@@ -1,0 +1,223 @@
+PASS SpinalLean/profiles/add/import/.build/riscv/.build/lean-4.29.0-darwin_aarch64 equals the pinned archive, 13313 files
+PASS SpinalLean/profiles/add/import/.build/riscv/.build/lean-4.36.0-darwin_aarch64 equals the pinned archive, 18224 files
+base: Lean 4.29.0, commit 98dc76e3c0a9b856c9b98726b713fb04fab16740
+Lean 4.29.0: 5925 model constants, 1352 toolchain constants
+base 2e6a2bf46631e52718703354416c353342ae20736386ca9539904353a0926864  dump/model.txt
+base a0b1a179411b7c5a8fb0835bfe11c382162d3f1e98a4b55faa858049bbb4c9b5  dump/core.txt
+base 17acc028b84b33c820d489f86c6181385b87cb6d1e62ae5325ba22c42c0c9eaf  audit.txt
+target: Lean 4.36.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9
+Lean 4.36.0: 5934 model constants, 1530 toolchain constants
+target 11f2577c5e2c761851d4663f40251e9b3627114ff0d7e6c213e78a8a205f685e  dump/model.txt
+target bedaacc29776d7a237a3e4ef0e30009bfd709826178ff915f27f3c9f08a0cf84  dump/core.txt
+target 17acc028b84b33c820d489f86c6181385b87cb6d1e62ae5325ba22c42c0c9eaf  audit.txt
+P5a base to target (text only):
+  Sail, generated and support constants: 5211 identical, 710 different, 4 only in A, 13 only in B
+  Lean toolchain constants: 1194 identical, 94 different, 64 only in A, 242 only in B
+REJECTED: clause-only reference digest cannot cover decode and dispatch
+REJECTED: missing explicit root ext_decode
+REJECTED: missing explicit root execute
+REJECTED: missing explicit root execute_RTYPE
+REJECTED: missing explicit root execute_NTL
+REJECTED: missing explicit root preparePC
+REJECTED: missing explicit root tick_pc
+REJECTED: missing explicit root run
+PASS P5a import inventory and negative controls only
+Checking base with Lean 4.29.0
+inhabited domains for 73 external operations
+rebuilt 434 definitions
+proved 434 specialization steps
+LeanRV64D.Functions.execute: 73 parameters
+checked original: LeanRV64D.Functions.execute, retains 73 external dependencies
+LeanRV64D.Functions.ext_decode: 1 parameters
+checked original: LeanRV64D.Functions.ext_decode, retains 1 external dependencies
+REJECTED: swapped riscv_f16Add and riscv_f16Sub
+'CheckParameters.add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.Add.Open.LeanRV64D.Functions.ext_decode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.Add.Open.LeanRV64D.Functions.execute' depends on axioms: [propext, Classical.choice, Quot.sound]
+CheckParameters.add
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: []
+SpinalLean.Add.Open.LeanRV64D.Functions.ext_decode
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: []
+SpinalLean.Add.Open.LeanRV64D.Functions.execute
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: []
+SpinalLean.Add.Specialize.LeanRV64D.Functions.ext_decode
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: [sys_enable_experimental_extensions]
+SpinalLean.Add.Specialize.LeanRV64D.Functions.execute
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: [cancel_reservation,
+ get_16_random_bits,
+ load_reservation,
+ match_reservation,
+ plat_term_write,
+ riscv_f16Add,
+ riscv_f16Div,
+ riscv_f16Eq,
+ riscv_f16Le,
+ riscv_f16Le_quiet,
+ riscv_f16Lt,
+ riscv_f16Lt_quiet,
+ riscv_f16Mul,
+ riscv_f16MulAdd,
+ riscv_f16Sqrt,
+ riscv_f16Sub,
+ riscv_f16ToF32,
+ riscv_f16ToF64,
+ riscv_f16ToI32,
+ riscv_f16ToI64,
+ riscv_f16ToUi32,
+ riscv_f16ToUi64,
+ riscv_f16roundToInt,
+ riscv_f32Add,
+ riscv_f32Div,
+ riscv_f32Eq,
+ riscv_f32Le,
+ riscv_f32Le_quiet,
+ riscv_f32Lt,
+ riscv_f32Lt_quiet,
+ riscv_f32Mul,
+ riscv_f32MulAdd,
+ riscv_f32Sqrt,
+ riscv_f32Sub,
+ riscv_f32ToBF16,
+ riscv_f32ToF16,
+ riscv_f32ToF64,
+ riscv_f32ToI32,
+ riscv_f32ToI64,
+ riscv_f32ToUi32,
+ riscv_f32ToUi64,
+ riscv_f32roundToInt,
+ riscv_f64Add,
+ riscv_f64Div,
+ riscv_f64Eq,
+ riscv_f64Le,
+ riscv_f64Le_quiet,
+ riscv_f64Lt,
+ riscv_f64Lt_quiet,
+ riscv_f64Mul,
+ riscv_f64MulAdd,
+ riscv_f64Sqrt,
+ riscv_f64Sub,
+ riscv_f64ToF16,
+ riscv_f64ToF32,
+ riscv_f64ToI32,
+ riscv_f64ToI64,
+ riscv_f64ToUi32,
+ riscv_f64ToUi64,
+ riscv_f64roundToInt,
+ riscv_i32ToF16,
+ riscv_i32ToF32,
+ riscv_i32ToF64,
+ riscv_i64ToF16,
+ riscv_i64ToF32,
+ riscv_i64ToF64,
+ riscv_ui32ToF16,
+ riscv_ui32ToF32,
+ riscv_ui32ToF64,
+ riscv_ui64ToF16,
+ riscv_ui64ToF32,
+ riscv_ui64ToF64,
+ sys_enable_experimental_extensions]
+Checking target with Lean 4.36.0
+inhabited domains for 73 external operations
+rebuilt 434 definitions
+proved 434 specialization steps
+LeanRV64D.Functions.execute: 73 parameters
+checked original: LeanRV64D.Functions.execute, retains 73 external dependencies
+LeanRV64D.Functions.ext_decode: 1 parameters
+checked original: LeanRV64D.Functions.ext_decode, retains 1 external dependencies
+REJECTED: swapped riscv_f16Add and riscv_f16Sub
+'CheckParameters.add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.Add.Open.LeanRV64D.Functions.ext_decode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinalLean.Add.Open.LeanRV64D.Functions.execute' depends on axioms: [propext, Classical.choice, Quot.sound]
+CheckParameters.add
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: []
+SpinalLean.Add.Open.LeanRV64D.Functions.ext_decode
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: []
+SpinalLean.Add.Open.LeanRV64D.Functions.execute
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: []
+SpinalLean.Add.Specialize.LeanRV64D.Functions.ext_decode
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: [sys_enable_experimental_extensions]
+SpinalLean.Add.Specialize.LeanRV64D.Functions.execute
+  foundations: [Classical.choice, Quot.sound, propext]
+  sail-riscv external axioms: [cancel_reservation,
+ get_16_random_bits,
+ load_reservation,
+ match_reservation,
+ plat_term_write,
+ riscv_f16Add,
+ riscv_f16Div,
+ riscv_f16Eq,
+ riscv_f16Le,
+ riscv_f16Le_quiet,
+ riscv_f16Lt,
+ riscv_f16Lt_quiet,
+ riscv_f16Mul,
+ riscv_f16MulAdd,
+ riscv_f16Sqrt,
+ riscv_f16Sub,
+ riscv_f16ToF32,
+ riscv_f16ToF64,
+ riscv_f16ToI32,
+ riscv_f16ToI64,
+ riscv_f16ToUi32,
+ riscv_f16ToUi64,
+ riscv_f16roundToInt,
+ riscv_f32Add,
+ riscv_f32Div,
+ riscv_f32Eq,
+ riscv_f32Le,
+ riscv_f32Le_quiet,
+ riscv_f32Lt,
+ riscv_f32Lt_quiet,
+ riscv_f32Mul,
+ riscv_f32MulAdd,
+ riscv_f32Sqrt,
+ riscv_f32Sub,
+ riscv_f32ToBF16,
+ riscv_f32ToF16,
+ riscv_f32ToF64,
+ riscv_f32ToI32,
+ riscv_f32ToI64,
+ riscv_f32ToUi32,
+ riscv_f32ToUi64,
+ riscv_f32roundToInt,
+ riscv_f64Add,
+ riscv_f64Div,
+ riscv_f64Eq,
+ riscv_f64Le,
+ riscv_f64Le_quiet,
+ riscv_f64Lt,
+ riscv_f64Lt_quiet,
+ riscv_f64Mul,
+ riscv_f64MulAdd,
+ riscv_f64Sqrt,
+ riscv_f64Sub,
+ riscv_f64ToF16,
+ riscv_f64ToF32,
+ riscv_f64ToI32,
+ riscv_f64ToI64,
+ riscv_f64ToUi32,
+ riscv_f64ToUi64,
+ riscv_f64roundToInt,
+ riscv_i32ToF16,
+ riscv_i32ToF32,
+ riscv_i32ToF64,
+ riscv_i64ToF16,
+ riscv_i64ToF32,
+ riscv_i64ToF64,
+ riscv_ui32ToF16,
+ riscv_ui32ToF32,
+ riscv_ui32ToF64,
+ riscv_ui64ToF16,
+ riscv_ui64ToF32,
+ riscv_ui64ToF64,
+ sys_enable_experimental_extensions]
+PASS parameter and specialization checks only

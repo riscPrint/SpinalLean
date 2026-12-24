@@ -1,0 +1,29 @@
+read link export: 13906 declarations
+read open export: 12964 declarations
+OK 12964 declarations of the link export are also in the open export
+OK link export: 7020 declarations identical to the trusted environment, 6886 new
+OK link export: the kernel accepts all 6886 new declarations
+OK SpinalLean.Add.Specialize.LeanRV64D.Functions.ext_decode is a theorem
+OK SpinalLean.Add.Specialize.LeanRV64D.Functions.execute is a theorem
+OK SpinalLean.P5j.original_word is a theorem
+OK LeanRV64D.Functions.execute is a def
+OK LeanRV64D.Functions.ext_decode is a def
+OK SpinalLean.Add.Specialize.LeanRV64D.Functions.ext_decode keeps exactly the 1 reviewed external axioms
+OK SpinalLean.Add.Specialize.LeanRV64D.Functions.execute keeps exactly the 73 reviewed external axioms
+OK SpinalLean.P5j.original_word keeps exactly the 73 reviewed external axioms
+OK LeanRV64D.Functions.execute keeps exactly the 73 reviewed external axioms
+OK LeanRV64D.Functions.execute uses no SpinalLean declaration
+OK LeanRV64D.Functions.ext_decode keeps exactly the 1 reviewed external axioms
+OK LeanRV64D.Functions.ext_decode uses no SpinalLean declaration
+OK SpinalLean.Add.Specialize.LeanRV64D.Functions.execute equates the open term at the original operations with LeanRV64D.Functions.execute
+OK each parameter of SpinalLean.Add.Open.LeanRV64D.Functions.execute has the type of its operation
+OK SpinalLean.Add.Specialize.LeanRV64D.Functions.ext_decode equates the open term at the original operations with LeanRV64D.Functions.ext_decode
+OK each parameter of SpinalLean.Add.Open.LeanRV64D.Functions.ext_decode has the type of its operation
+OK SpinalLean.P5j.original_word is Composes ext_decode execute selected
+read required statements: 5665 declarations
+OK required statements: 5661 declarations identical to the trusted environment, 4 new
+OK required statements: the kernel accepts all 4 new declarations
+OK SpinalLean.P5j.selected is the required term
+OK SpinalLean.P5b.addResult is the required term
+OK SpinalLean.P5j.Composes is the required statement (kernel definitional equality)
+ACCEPTED link
