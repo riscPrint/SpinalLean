@@ -250,3 +250,13 @@ target kernel and library check the transport proofs. Full transport stays
 OPEN. The integrator did not change the [P5t ledger](../P5t/review.md),
 `results.tsv`, `work.tsv` or the P5t counts. The [limits](#limits) still
 apply.
+
+## Runner follow-up
+
+[check.sh](../../../profiles/add/transportCases/Config/check.sh) did not
+source `compat/checks.sh`, so `die` was not defined. A failed check stopped
+the run with `die: command not found` (exit 127) and without its message.
+The runner now sources `compat/checks.sh`. Nothing else changes. Config has
+no statement mutants, so the resource-limit fix of the
+[Enable runner](../P5tEnable/review.md#runner-follow-up) does not apply.
+The test, the commands and the locked replay are in that section.

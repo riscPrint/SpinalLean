@@ -8,6 +8,7 @@ compat=$(cd "$here/../../../../compat" && pwd)
 "$imports/check.sh"
 source "$imports/.build/riscv/scripts/common.sh"
 source "$compat/pins.env"
+source "$compat/checks.sh"
 
 # check.sh compares the replayed summary only. Hash the dumps again here.
 for side in base target; do
