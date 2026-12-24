@@ -8,7 +8,9 @@ directory. It does not change the [P5t ledger](../P5t/review.md), the
 It adds no axiom, export or trust root. A later correction on base
 `48ee0c9764756523c177c092f50d455caf789069` changes only the roots case and
 this record. [The correction](#correction-the-scope-of-the-library-rows)
-gives its reason, its rule and its evidence.
+gives its reason, its rule and its evidence. A later
+[guard hardening](#guard-hardening) makes `classify.py` and `scope.py`
+stricter about the guard facts. It changes no class, status or table byte.
 
 **Result, as corrected on 24 December 2026.** All 727 P5t ledger entries are
 classified: 17 SELECTED, 710 BYPASSED and 0 OUTSIDE. The wide closure of
@@ -108,7 +110,9 @@ entry. So the 17 SELECTED and 710 BYPASSED entries stay in their classes.
   declaration that the kernel proved. 116 names are changed. All are
   toolchain names, and all are LIBRARY rows of each kernel. The guard is OK
   in both kernels. A failed guard, or a guard fact that is missing, gives
-  each BYPASSED entry the status OPEN.
+  each BYPASSED entry the status OPEN. After the
+  [guard hardening](#guard-hardening), an ambiguous guard or incomplete
+  domain facts also give OPEN.
 
 | Class and status | Conditions after the correction |
 |---|---|
@@ -130,7 +134,8 @@ outside `S`, the domain rows and the guard. Then it runs the scope controls.
 | The rule without theorem types | The five roots miss 7 and 17 dumped names. The 137 LIBRARY rows stay. Rejected. |
 | The narrow rule of `b68b68cff` | The five roots miss 136 and 166 dumped names. 40 LIBRARY rows drop out. Rejected. |
 | Facts of the Lean 4.36.0 kernel, or the table, without the row `List.map` or `Std.DHashMap.Internal.AssocList.erase` | Rejected |
-| `LeanRV64D.Privilege.Machine` changes on Lean 4.36.0 | The statement dumps stay identical. The guard fails in both kernels: the changed constructor is a model name that no kernel proved. Rejected. |
+| Facts of either kernel with a second GUARD fact (FAILED, then OK), with the GUARD OK and no DOMAIN facts, with a DOMAIN fact twice, or without one DOMAIN fact | Rejected. Added by the [guard hardening](#guard-hardening). |
+| `LeanRV64D.Privilege.Machine` changes on Lean 4.36.0 | The statement dumps stay identical. The guard fails in both kernels: the changed constructor is a model name that no kernel proved. The name is outside `S`. The statement and `obsP0` use it, and `W` of `obs` also reaches it, as a constructor of `LeanRV64D.Privilege`. Rejected. |
 | `obs` loses its `Std.ExtDHashMap.get?` path, and `Std.ExtDHashMap.get?` changes | The statement dumps stay identical. The guard fails in both kernels: `Std.ExtDHashMap.get?` is no LIBRARY row. Rejected. |
 | `obs` loses the same path, and nothing changes | The guard stays OK. The wide closure reaches every changed name of the domain on another path. |
 | `BitVec.extractLsb` changes on Lean 4.36.0 | It is in `S`. It becomes one more LIBRARY row in both kernels, 138 rows. The guard stays OK. Accepted. |
@@ -143,6 +148,8 @@ outside `S`, the domain rows and the guard. Then it runs the scope controls.
 | The guard of one kernel fails, with `Std.DHashMap.Internal.AssocList.getCast?` uncovered | all 710 BYPASSED rows become OPEN |
 | The guard fact of one kernel is missing | all 710 BYPASSED rows become OPEN |
 | One kernel lacks the LIBRARY row of `Std.DHashMap.Internal.AssocList.getCast?`, a domain name | all 710 BYPASSED rows become OPEN |
+| One kernel, or both, with the GUARD facts FAILED and then OK, or OK twice, with the GUARD OK and no DOMAIN facts, or with a DOMAIN fact twice | all 710 BYPASSED rows become OPEN ([guard hardening](#guard-hardening)) |
+| One kernel without a DOMAIN fact, with an extra DOMAIN fact, or with another name in place of one | all 710 BYPASSED rows become OPEN ([guard hardening](#guard-hardening)) |
 | A BYPASSED entry is changed and only in `W` of `obs` | that row becomes SELECTED OPEN |
 
 The runner also rejects a scope report without any one of its `KERNEL`,
@@ -481,6 +488,84 @@ output. The logs and reports of both runs are in the workspace directory
 This correction approves no LIBRARY row, axiom, export, pin or trust entry. It
 changes no other task, the P5t ledger, `results.tsv` or `work.tsv`.
 
+## Guard hardening
+
+**Provenance.** On 24 December 2026 an independent adversarial review of
+`48ee0c976..bd0414232` accepted the 137-row correction. It found two gaps
+in `classify.py`. `read_facts` kept only the last GUARD fact and kept the
+DOMAIN facts in a dictionary. So the GUARD facts FAILED and then OK gave
+BYPASSED credit, and so did a GUARD OK with no DOMAIN fact. A DOMAIN fact
+twice also gave credit. The review evidence is in the workspace directory
+`.p5roots-review-20261224/`, which is not in this fork.
+
+**The rule after the hardening.** `classify.py` keeps every GUARD and DOMAIN
+fact. A kernel's guard is OK only if all these conditions are true:
+
+* The kernel has exactly one GUARD fact, and it is OK. No GUARD fact gives
+  MISSING, more than one gives AMBIGUOUS and FAILED gives FAILED.
+* The kernel has at least one DOMAIN fact (else EMPTY), and no name occurs
+  twice (else DUPLICATE).
+* Each DOMAIN fact is a toolchain name with a LIBRARY row of the kernel, or
+  a model name with a proof of the kernel (else FAILED).
+* Both kernels name the same (name, kind) pairs. Both compute the domain
+  from both dumps, so the pairs must agree. Otherwise each OK guard becomes
+  MISMATCHED.
+
+Only OK in both kernels gives NOT_RELIED. Each other status gives the 710
+BYPASSED rows the status OPEN, with the same evidence text as before. A
+GUARD fact other than `p0_sel` OK or FAILED, a DOMAIN fact without three
+fields, an unknown cover, and a single GUARD OK with an UNCOVERED fact still
+stop the run.
+
+`classify.py` cannot see that the same DOMAIN fact is missing in both
+kernels. The fact table has no count of the domain. `scope.py` computes the
+domain again from the dumps and stops the run in that case. Its parser now
+also stops the run on a second GUARD or STATEMENT fact and on a DOMAIN name
+twice. The runner runs `scope.py` after `classify.py` and stops at the first
+failure.
+
+The scope control on `LeanRV64D.Privilege.Machine` said that only the
+statement and `obsP0` use the constructor. `W` of `obs` also reaches it, as
+a constructor of `LeanRV64D.Privilege`. It is outside `S`, so no kernel
+proves it. The label in `scope.py` and in the scope controls table now says
+this. The result of the control is unchanged.
+
+**Delta.** `classify.py`, `scope.py`, `expected-scope.txt` and this record.
+`Roots.lean`, `RootsNative.lean`, `check.sh` and the other expected reports
+do not change. The classify report and `classification.tsv` (SHA-256
+`39496340…`) do not change. The scope report gets eight `REJECTED` lines for
+the fact-table controls and the new label of the `Privilege.Machine` line.
+`classify.py --controls` prints 18 more `REJECTED` lines: ten fact faults in
+each kernel instead of three, and four faults in both kernels. A run of the
+runner must print 71 `REJECTED` lines instead of 45.
+
+**Checks.** These used Python 3.15.2 and 3.11.18 on macOS 27.2.1, with the
+kept inputs and no Lean job. The fact tables and native reports are those of
+the review replay of `bd0414232`. The dumps are the audit dumps of
+`.p5roots-scope-gap-20261224/`, from the same `RootsNative.lean`.
+
+| Check | Result |
+|---|---|
+| `classify.py` on the kept facts | The report equals `expected-classify.txt`. The table equals `classification.tsv` byte for byte. |
+| `classify.py --controls` | exit 0, 36 `REJECTED` lines, the same on both Python versions |
+| `scope.py` on the dumps and the kept facts | exit 0, the report equals the new `expected-scope.txt`, the same on both Python versions |
+| The fault inputs of the review with `classify.py` of `bd0414232` | GUARD FAILED then OK, GUARD OK without DOMAIN facts and a DOMAIN fact twice each give 710 NOT_RELIED, in one kernel or in both |
+| The same inputs with the new `classify.py` | 0 NOT_RELIED, 710 BYPASSED OPEN. The guards are AMBIGUOUS, EMPTY or MISMATCHED, and DUPLICATE. |
+| One DOMAIN fact missing in both kernels | Both versions of `classify.py` give 710 NOT_RELIED. Both versions of `scope.py` stop the run. |
+| GUARD FAILED then OK, or a DOMAIN fact twice, with `scope.py` of `bd0414232` | exit 0 |
+| The same with the new `scope.py` | stops the run |
+
+The evidence of these checks is in the workspace directory
+`.p5roots-guard-20261224/`, which is not in this fork. No locked replay of
+the hardened tree has run yet. A merged, locked replay of
+`import/run.sh` and `transportCases/roots/check.sh` is still required before
+integration.
+
+`.p5roots-fix-20261224/evidence/SHA256SUMS` lists itself with the hash of an
+empty file, because the file was hashed while it was being written. So
+`shasum -c` reports FAILED for that one line and OK for every other file.
+The file is left unchanged.
+
 ## Limits
 
 - The classification covers the P0 domain of P5j: every word with
@@ -519,6 +604,10 @@ changes no other task, the P5t ledger, `results.tsv` or `work.tsv`.
 - The rebuild and `observable_transport` still use the narrow closure. A
   changed model name that only the wide closure reaches would stay OPEN. On
   these pins there is none.
+- `classify.py` checks that the DOMAIN facts are distinct, not empty and
+  the same in both kernels. It cannot check that they are complete: the same
+  fact missing in both kernels needs `scope.py`, which computes the domain
+  from the dumps. Credit is valid only for a run in which both pass.
 - The dump reader of `compat/lean/Transport.lean` and `Dump.lean` are trusted
   to print and read the kernel terms faithfully. The P5a import supplies the
   model dumps.

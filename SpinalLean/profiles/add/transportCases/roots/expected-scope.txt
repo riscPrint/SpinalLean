@@ -12,7 +12,15 @@ REJECTED Lean 4.36.0 kernel facts without the LIBRARY row List.map
 REJECTED a table without the LIBRARY row List.map
 REJECTED Lean 4.36.0 kernel facts without the LIBRARY row Std.DHashMap.Internal.AssocList.erase
 REJECTED a table without the LIBRARY row Std.DHashMap.Internal.AssocList.erase
-REJECTED LeanRV64D.Privilege.Machine changes (a constructor that only the statement and obsP0 use): identical p0_sel statements, the domain guard fails in both kernels, uncovered LeanRV64D.Privilege.Machine
+REJECTED Lean 4.36.0 kernel facts with GUARD FAILED then OK
+REJECTED Lean 4.36.0 kernel facts with the GUARD OK and no DOMAIN facts
+REJECTED Lean 4.36.0 kernel facts with the DOMAIN fact Std.DHashMap.Internal.AssocList.getCast? twice
+REJECTED Lean 4.36.0 kernel facts with no DOMAIN fact Std.DHashMap.Internal.AssocList.getCast?
+REJECTED Lean 4.29.0 kernel facts with GUARD FAILED then OK
+REJECTED Lean 4.29.0 kernel facts with the GUARD OK and no DOMAIN facts
+REJECTED Lean 4.29.0 kernel facts with the DOMAIN fact Std.DHashMap.Internal.AssocList.getCast? twice
+REJECTED Lean 4.29.0 kernel facts with no DOMAIN fact Std.DHashMap.Internal.AssocList.getCast?
+REJECTED LeanRV64D.Privilege.Machine changes (a model constructor outside the narrow closure of obs; the statement and obsP0 use it, the wide closure of obs reaches it as a constructor of LeanRV64D.Privilege): identical p0_sel statements, the domain guard fails in both kernels, uncovered LeanRV64D.Privilege.Machine
 REJECTED obs loses its Std.ExtDHashMap.get? path and Std.ExtDHashMap.get? changes: identical p0_sel statements, the domain guard fails in both kernels, uncovered Std.ExtDHashMap.get?
 NOTE obs without its Std.ExtDHashMap.get? path and no change: the guard stays OK, because the wide closure of obs reaches every changed domain name another way
 ACCEPTED BitVec.extractLsb changes (a statement name in the closure of obs): one more LIBRARY row in both kernels, 138 rows, the domain guard stays OK

@@ -16,8 +16,9 @@ This file repeats the closure rules of Roots.lean on the dumped blocks, independ
 
 It checks that the facts of both kernels equal its own result: the narrow names, the LIBRARY names, the
 changed model names outside the narrow closure, the domain rows and the guard. A changed model name of
-the domain is covered only if the kernel proved it (a PROOF fact). Then it changes one input at a time.
-Each control must give its stated result, or the run stops.
+the domain is covered only if the kernel proved it (a PROOF fact). A fact table with more than one GUARD
+or STATEMENT fact, or with a DOMAIN name twice, stops the run. Then it changes one input at a time. Each
+control must give its stated result, or the run stops.
 """
 
 import copy
@@ -128,17 +129,25 @@ def scope(base, target, proved, lib_rule=None, skip=()):
 
 
 def read_facts(path):
+    return parse_facts(Path(path).read_text())
+
+
+def parse_facts(text):
     facts = {"S": set(), "R": set(), "B": set(), "LIB": set(), "WIDE_ONLY": set(), "DOMAIN": {}, "PROOF": set(),
              "GUARD": None, "STATEMENT": None}
-    for line in Path(path).read_text().splitlines():
+    for line in text.splitlines():
         kind, *rest = line.split("\t")
         if kind in ("S", "R", "B", "WIDE_ONLY", "PROOF"):
             facts[kind].add(rest[0])
         elif kind == "LIB":
             facts["LIB"].add(rest[0])
         elif kind == "DOMAIN":
+            if len(rest) != 3 or rest[0] in facts["DOMAIN"]:
+                raise ValueError(f"a malformed or repeated DOMAIN fact: {line}")
             facts["DOMAIN"][rest[0]] = (rest[1], rest[2])
         elif kind in ("GUARD", "STATEMENT"):
+            if facts[kind] is not None:
+                raise ValueError(f"a second {kind} fact: {line}")
             facts[kind] = rest[1]
     return facts
 
@@ -209,14 +218,45 @@ def main(argv):
             raise ValueError(f"accepted a table without {name}")
         print(f"REJECTED a table without the LIBRARY row {name}")
 
-    # 3. Simulated changes of the Lean 4.36.0 dump. Each runs both kernel directions on the changed dump.
+    # 3. Fact tables with an ambiguous guard or an incomplete or repeated domain. Each must stop the check.
+    #    classify.py cannot notice the same DOMAIN fact missing in both kernels; this comparison does.
+    name = "Std.DHashMap.Internal.AssocList.getCast?"
+    for version, path, other, own in ((TARGET, argv[2], base, target), (BASE, argv[3], target, base)):
+        lines = Path(path).read_text().splitlines()
+        row = [line for line in lines if line.startswith(f"DOMAIN\t{name}\t")]
+        rest = [line for line in lines if not line.startswith(("GUARD\t", "DOMAIN\t"))]
+        guard = [line for line in lines if line.startswith("GUARD\t")]
+        domain = [line for line in lines if line.startswith("DOMAIN\t")]
+        if len(row) != 1 or guard != ["GUARD\tp0_sel\tOK"]:
+            raise ValueError(f"the Lean {version} kernel facts lack the DOMAIN fact {name} or the OK guard")
+        same = parse_facts("\n".join(rest + domain + guard) + "\n")
+        compare(f"reordered Lean {version} kernel", same, scope(other, own, same["PROOF"]))
+        for label, changed, reason in (
+                ("GUARD FAILED then OK", rest + domain + ["GUARD\tp0_sel\tFAILED"] + guard, "a second GUARD fact"),
+                ("the GUARD OK and no DOMAIN facts", rest + guard, "facts differ in DOMAIN"),
+                (f"the DOMAIN fact {name} twice", rest + domain + row + guard, "repeated DOMAIN fact"),
+                (f"no DOMAIN fact {name}", rest + [d for d in domain if d not in row] + guard,
+                 "facts differ in DOMAIN")):
+            try:
+                bad = parse_facts("\n".join(changed) + "\n")
+                compare("changed", bad, scope(other, own, bad["PROOF"]))
+            except ValueError as e:
+                if reason not in str(e):
+                    raise ValueError(f"the control '{label}' failed for another reason: {e}")
+                print(f"REJECTED Lean {version} kernel facts with {label}")
+            else:
+                raise ValueError(f"accepted Lean {version} kernel facts with {label}")
+
+    # 4. Simulated changes of the Lean 4.36.0 dump. Each runs both kernel directions on the changed dump.
     def simulate(names, skip=()):
         changed = perturb(target, names)
         out = [scope(base, changed, forward["PROOF"], skip=skip), scope(changed, base, reverse["PROOF"], skip=skip)]
         return out
 
     for label, names, skip, uncovered in (
-            ("LeanRV64D.Privilege.Machine changes (a constructor that only the statement and obsP0 use)",
+            ("LeanRV64D.Privilege.Machine changes (a model constructor outside the narrow closure of obs; the"
+             " statement and obsP0 use it, the wide closure of obs reaches it as a constructor of"
+             " LeanRV64D.Privilege)",
              ["LeanRV64D.Privilege.Machine"], (), ["LeanRV64D.Privilege.Machine"]),
             ("obs loses its Std.ExtDHashMap.get? path and Std.ExtDHashMap.get? changes",
              ["Std.ExtDHashMap.get?"], ["Std.ExtDHashMap.get?"], ["Std.ExtDHashMap.get?"])):
