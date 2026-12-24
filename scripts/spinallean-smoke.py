@@ -1,7 +1,9 @@
 """Offline repository checks. No Lean proof is executed by this command."""
 from pathlib import Path
+import functools
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -19,6 +21,17 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+@functools.cache
+def names(folder):
+    return set(os.listdir(folder))
+
+
+def exists(path):
+    """Compare each name exactly, so that a case-insensitive file system also finds the links that fail on Linux."""
+    parts = path.relative_to(root).parts
+    return path.exists() and all(part in names(root.joinpath(*parts[:i])) for i, part in enumerate(parts))
+
+
 for folder in (sl, root / "docs"):
     for doc in folder.rglob("*.md"):
         if any(d.startswith(".") or d == "target" for d in doc.relative_to(root).parts):
@@ -27,7 +40,7 @@ for folder in (sl, root / "docs"):
             if "://" in link or link.startswith("#"):
                 continue
             dest = (doc.parent / link.split("#")[0]).resolve()
-            require(dest.is_relative_to(root) and dest.exists(), f"{doc}: broken link {link}")
+            require(dest.is_relative_to(root) and exists(dest), f"{doc}: broken link {link}")
 
 # Check the work contracts on every smoke run.
 for command in (["spinallean_tasks.py", "check"], ["test_spinallean_tasks.py"]):
