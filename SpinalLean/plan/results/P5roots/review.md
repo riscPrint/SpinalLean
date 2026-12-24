@@ -452,6 +452,35 @@ now the tracked `classification.tsv`. On the kept outputs of that run,
 `classify.py --controls` and `scope.py` passed, and the scope report equals
 `expected-scope.txt`.
 
+Clean replay. The commit `f94198712` (tree `f4481937e`) was extracted with
+`git archive` into a directory that is not below a Git checkout. One job
+under `scripts/with-lock.sh boom`, with `spinal-boom/env.sh`, ran on macOS
+27.2.1 on arm64 with Python 3.15.2. It started at 21:06 London time on 24
+December 2026.
+
+- `import/run.sh` exited 0 in 11 min 35 s from an empty `import/.build`. The
+  P5a model dump hashes are `2e6a2bf4…` (base) and `11f2577c…` (target), as
+  in the audit and the P5a record.
+- `transportCases/roots/check.sh` exited 0 in 2 min 1 s. Both kernels gave
+  their expected reports. The rebuild lines are those of `b68b68cff`, and
+  `observable_transport` uses only `propext`, `Classical.choice` and
+  `Quot.sound` in both kernels. The LIBRARY lines are 84 + 53 and 114 + 23.
+  The guard is OK in both kernels, with 116 changed domain names, all
+  LIBRARY rows. The classes are 17 SELECTED PROVED, 710 BYPASSED NOT_RELIED
+  and 137 LIBRARY ASSUMED. The new table has SHA-256 `39496340…`, the hash of
+  the tracked `classification.tsv`. The scope report equals
+  `expected-scope.txt`. The run printed 45 `REJECTED` lines and ended with
+  both `PASS` lines.
+
+On the committed tree, `scripts/spinallean-smoke.py` passed with Python
+3.15.2 and 3.11.18, `spinallean_tasks.py scope P5roots --base 48ee0c976…`
+found all changes in the declared paths, and `git diff --check` gave no
+output. The logs and reports of both runs are in the workspace directory
+`.p5roots-fix-20261224/evidence/`. They are not in this fork.
+
+This correction approves no LIBRARY row, axiom, export, pin or trust entry. It
+changes no other task, the P5t ledger, `results.tsv` or `work.tsv`.
+
 ## Limits
 
 - The classification covers the P0 domain of P5j: every word with
