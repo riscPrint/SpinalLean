@@ -32,11 +32,44 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: sbt/setup-sbt@v1
-      - run: sudo apt-get update && sudo apt-get install -y elan verilator
-      - working-directory: SpinalLean/backend
+      - name: Install elan (apt)
+        run: sudo apt-get update && sudo apt-get install -y elan
+      # The backend tests need the Yosys that spinallean_rtl/netlist.py pins and the Verilator and Icarus of the
+      # recorded runs. Ubuntu's Verilator 5.020 fails the QA2 VPI checks, and Ubuntu has no such Yosys.
+      # SUITE_SHA256 is the asset digest of the GitHub release API. It is checked before extraction.
+      - name: Install OSS CAD Suite 2026-05-01 (Yosys, Verilator, Icarus Verilog)
+        env:
+          SUITE_URL: https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-05-01/oss-cad-suite-linux-x64-20260501.tgz
+          SUITE_SHA256: 1beaa8967fa156d5fbc9911bd7a09822365fc6f2384b27bdbbc739010bdd2e7e
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/oss-cad-suite.tgz"
+          curl -fsSL --proto '=https' --retry 3 -o "$archive" "$SUITE_URL"
+          echo "$SUITE_SHA256  $archive" | sha256sum --check --strict -
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          rm -f "$archive"
+          bin="$RUNNER_TEMP/oss-cad-suite/bin"
+          expect() {
+            local out first
+            out=$("$bin/$1" "$2" 2>&1 < /dev/null) || true
+            first=${out%%$'\n'*}
+            case "$first" in
+              "$3"*) echo "$1: $first" ;;
+              *) echo "::error::$1 reports '$first', expected '$3...'"; return 1 ;;
+            esac
+          }
+          expect yosys -V 'Yosys 0.64+174 (git sha1 18b832247'
+          expect verilator --version 'Verilator 5.049 devel rev v5.048-26-g25d4827bd'
+          expect iverilog -V 'Icarus Verilog version 14.0 (devel) (s20251012-154-'
+          echo "$bin" >> "$GITHUB_PATH"
+      - name: Install Lean toolchain
+        working-directory: SpinalLean/backend
+        run: elan toolchain install "$(cat lean-toolchain)"
+      - name: Build Lean plan (lake)
+        working-directory: SpinalLean/plan/lean
+        run: ../../../scripts/with-lock.sh boom lake build
+      - name: Backend tests (sbt, ${{ matrix.spinal }} SpinalHDL)
+        working-directory: SpinalLean/backend
         env:
           RVW_SPINAL_SOURCE: ${{ matrix.spinal == 'source' && github.workspace || '' }}
-        run: |
-          elan toolchain install "$(cat lean-toolchain)"
-          (cd ../plan/lean && ../../../scripts/with-lock.sh boom lake build)
-          ../../scripts/with-lock.sh boom sbt -batch '++2.13.14!' test
+        run: ../../scripts/with-lock.sh boom sbt -batch '++2.13.14!' test
