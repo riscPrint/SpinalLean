@@ -14,12 +14,16 @@ Classes:
             observable result. PROVED needs a proof in each kernel. A kernel proves an entry if it rebuilds
             the other version's term and proves it equal to its own constant, or if the entry is only on
             the kernel's side and `observable_transport` holds in that kernel. Otherwise the entry is OPEN.
+            PROVED is conditional on every LIBRARY row. An entry that only the wide closure of `obs`
+            (the rule of Dump.lean) reaches is outside the rebuild and stays OPEN.
   BYPASSED  The closure of `p0` reaches the entry, the closure of `obs` does not. On every P0 word and every
-            allowed state, `p0_sel` replaces `p0` by `obs`. NOT_RELIED needs `p0_sel` on both Lean versions
-            and identical statements. Otherwise the entry is OPEN.
+            allowed state, `p0_sel` replaces `p0` by `obs`. NOT_RELIED needs `p0_sel` on both Lean versions,
+            identical statements and the domain guard in each kernel: every changed name in the wide
+            closure of the statement, besides `obs` and `obsP0`, is a LIBRARY row of that kernel or a model
+            declaration that the kernel proved. A missing or failed guard gives OPEN.
   OUTSIDE   Neither closure reaches the entry.
-  LIBRARY   A changed toolchain constant in the closure of `obs`. Always ASSUMED. The evidence column gives
-            the local check in each kernel, which is no proof of the library.
+  LIBRARY   A changed toolchain constant in the wide closure of `obs`. Always ASSUMED. The evidence column
+            gives the local check in each kernel, which is no proof of the library.
 
 A sample of P0 words never decides a class. Only the closures of `obs` and `p0` and the theorems do.
 """
@@ -34,6 +38,7 @@ SAMPLES = {
     "ONLYHINT": "REJECTED sample ntl.p1: the word add x1, x1, x2 dispatches to the ADD clause",
 }
 RTYPE = "LeanRV64D.Functions.execute_RTYPE"
+DOMAIN_NAME = "Std.DHashMap.Internal.AssocList.getCast?"
 
 
 def read_ledger(path):
@@ -50,11 +55,11 @@ def read_ledger(path):
 
 
 def read_facts(path):
-    facts = {"S": set(), "R": set(), "B": set(), "ONLYADD": set(), "ONLYHINT": set(), "PROOF": {},
-             "OPEN": {}, "LIB": {}, "ROOT": None, "STATEMENT": None}
+    facts = {"S": set(), "R": set(), "B": set(), "ONLYADD": set(), "ONLYHINT": set(), "WIDE_ONLY": set(),
+             "PROOF": {}, "OPEN": {}, "LIB": {}, "DOMAIN": {}, "ROOT": None, "STATEMENT": None, "GUARD": None}
     for line in Path(path).read_text().splitlines():
         kind, *rest = line.split("\t")
-        if kind in ("S", "R", "B", "ONLYADD", "ONLYHINT"):
+        if kind in ("S", "R", "B", "ONLYADD", "ONLYHINT", "WIDE_ONLY"):
             facts[kind].add(rest[0])
         elif kind == "PROOF":
             facts["PROOF"][rest[0]] = rest[1:]
@@ -66,6 +71,10 @@ def read_facts(path):
             facts["ROOT"] = rest[1]
         elif kind == "STATEMENT":
             facts["STATEMENT"] = rest[1]
+        elif kind == "DOMAIN":
+            facts["DOMAIN"][rest[0]] = (rest[1], rest[2])
+        elif kind == "GUARD":
+            facts["GUARD"] = rest[1]
         elif kind not in ("IMPORT", "CLOSURE"):
             raise ValueError(f"unexpected fact {line}")
     model = model_names(facts["S"])
@@ -75,6 +84,11 @@ def read_facts(path):
         raise ValueError("missing root or statement fact")
     if set(facts["PROOF"]) & set(facts["OPEN"]):
         raise ValueError("an entry is both proved and open")
+    if facts["GUARD"] not in (None, "OK", "FAILED"):
+        raise ValueError(f"unexpected guard {facts['GUARD']}")
+    covers = {cover for _, cover in facts["DOMAIN"].values()}
+    if not covers <= {"LIBRARY", "PROVED", "UNCOVERED"} or (facts["GUARD"] == "OK" and "UNCOVERED" in covers):
+        raise ValueError("the domain rows do not support the guard")
     return facts
 
 
@@ -84,6 +98,18 @@ def model_names(names):
 
 def proved_on(report):
     return P0_SEL in Path(report).read_text().splitlines()
+
+
+def guard(facts):
+    """The domain guard of one kernel: OK, FAILED or MISSING. Only OK gives BYPASSED entries credit."""
+    if facts["GUARD"] is None:
+        return "MISSING"
+    for name, (kind, cover) in facts["DOMAIN"].items():
+        if (kind, cover) not in (("toolchain", "LIBRARY"), ("model", "PROVED")):
+            return "FAILED"
+        if cover == "LIBRARY" and name not in facts["LIB"] or cover == "PROVED" and name not in facts["PROOF"]:
+            return "FAILED"
+    return facts["GUARD"]
 
 
 def kernel(facts, name, version):
@@ -103,11 +129,12 @@ def kernel(facts, name, version):
 
 
 def classify(ledger, forward, reverse, pins, selected=None):
-    if forward["S"] != reverse["S"] or forward["R"] != reverse["R"]:
+    if forward["S"] != reverse["S"] or forward["R"] != reverse["R"] or forward["WIDE_ONLY"] != reverse["WIDE_ONLY"]:
         raise ValueError("the two kernels report different closures")
     selected = forward["S"] if selected is None else selected
     rows = [HEADER]
-    both = pins == (True, True) and forward["STATEMENT"] == reverse["STATEMENT"] == "identical"
+    both = (pins == (True, True) and forward["STATEMENT"] == reverse["STATEMENT"] == "identical"
+            and guard(forward) == guard(reverse) == "OK")
     for tag, kind, name, result, gap in sorted(ledger, key=lambda r: r[2]):
         p5t = result if result != "OPEN" else f"OPEN:{gap}"
         if name in selected:
@@ -116,12 +143,17 @@ def classify(ledger, forward, reverse, pins, selected=None):
             ok29, text29 = kernel(reverse, name, "4.29.0 kernel")
             status = "PROVED" if ok36 and ok29 else "OPEN"
             evidence = f"{text36}; {text29}"
+        elif name in forward["WIDE_ONLY"]:
+            cls, status = "SELECTED", "OPEN"
+            evidence = "reached from obs only through theorem types or constructors, outside the rebuild"
         elif name in forward["R"]:
             cls = "BYPASSED"
             if both:
-                status, evidence = "NOT_RELIED", "p0_sel on Lean 4.29.0 and 4.36.0, identical statements"
+                status = "NOT_RELIED"
+                evidence = "p0_sel on Lean 4.29.0 and 4.36.0, identical statements, domain guard OK in both kernels"
             else:
-                status, evidence = "OPEN", "p0_sel is missing on a Lean version or the statements differ"
+                status = "OPEN"
+                evidence = "p0_sel is missing on a Lean version, the statements differ or a domain guard is not OK"
         else:
             cls, status, evidence = "OUTSIDE", "NOT_REACHED", "neither closure reaches it"
         rows.append("\t".join((cls, status, tag, kind, name, p5t, evidence)))
@@ -179,6 +211,28 @@ def controls(ledger, forward, reverse, base, target, tracked):
     other = dict(reverse, STATEMENT="different")
     moved = reject("different statements", classify(ledger, forward, other, pins), bypassed)
     print(f"REJECTED different p0_sel statements: {len(moved)} BYPASSED entries stay OPEN")
+
+    # The domain guard of each kernel: failed, missing, or a LIBRARY cover without the LIBRARY row.
+    for label, facts in (("4.36.0", forward), ("4.29.0", reverse)):
+        listed = sorted(n for n, (_, cover) in facts["DOMAIN"].items() if cover == "LIBRARY")
+        if guard(facts) != "OK" or not listed:
+            raise ValueError(f"the domain guard of the Lean {label} kernel is not OK")
+        name = DOMAIN_NAME if DOMAIN_NAME in listed else listed[0]
+        variants = (
+            ("FAILED", dict(facts, GUARD="FAILED",
+                            DOMAIN=dict(facts["DOMAIN"], **{name: ("toolchain", "UNCOVERED")}))),
+            ("MISSING", dict(facts, GUARD=None)),
+            (f"no LIBRARY row {name}", dict(facts, LIB={k: v for k, v in facts["LIB"].items() if k != name})),
+        )
+        for what, bad in variants:
+            args = (bad, reverse) if label == "4.36.0" else (forward, bad)
+            moved = reject(f"domain guard {what} in {label}", classify(ledger, *args, pins), bypassed)
+            print(f"REJECTED domain guard {what} in the Lean {label} kernel: {len(moved)} BYPASSED entries stay OPEN")
+    # A changed model name that only the wide closure of obs reaches is outside the rebuild.
+    name = bypassed[0]
+    wide = (dict(forward, WIDE_ONLY=forward["WIDE_ONLY"] | {name}), dict(reverse, WIDE_ONLY=reverse["WIDE_ONLY"] | {name}))
+    reject("wide only", classify(ledger, *wide, pins), [name])
+    print(f"REJECTED a BYPASSED entry that only the wide closure of obs reaches: {name} stays SELECTED OPEN")
 
     # Proof in one kernel only.
     empty = dict(reverse, PROOF={}, OPEN={}, ROOT="OPEN")
@@ -240,6 +294,11 @@ def main(argv):
     print(f"PINS p0_sel on Lean 4.29.0: {pins[0]}, on Lean 4.36.0: {pins[1]};"
           f" observable_transport in the Lean 4.36.0 kernel {forward['ROOT']}, in the Lean 4.29.0 kernel"
           f" {reverse['ROOT']}")
+    for label, facts in (("4.36.0", forward), ("4.29.0", reverse)):
+        covers = [cover for _, cover in facts["DOMAIN"].values()]
+        print(f"GUARD p0_sel domain in the Lean {label} kernel: {guard(facts)}; {len(covers)} changed names,"
+              f" {covers.count('LIBRARY')} LIBRARY rows, {covers.count('PROVED')} proved model names,"
+              f" {covers.count('UNCOVERED')} uncovered")
     return 0
 
 

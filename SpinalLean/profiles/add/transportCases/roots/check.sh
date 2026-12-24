@@ -10,6 +10,7 @@ compat=$(cd "$add/../../compat" && pwd)
 "$imports/check.sh"
 source "$imports/.build/riscv/scripts/common.sh"
 source "$compat/pins.env"
+source "$compat/checks.sh"
 
 # check.sh compares the replayed summary only. Hash the dumps again here.
 for side in base target; do
@@ -92,6 +93,11 @@ python3 -I -B "$here/classify.py" "$add/transport/results.tsv" "$tmp/forward.tsv
   "$tmp/native-base.txt" "$tmp/native-target.txt" "$tmp/classification.tsv" | tee "$tmp/classify.txt"
 compare "$here/expected-classify.txt" "$tmp/classify.txt" || die 'the class counts differ from expected-classify.txt'
 cmp "$here/classification.tsv" "$tmp/classification.tsv" || die 'the classification differs from classification.tsv'
+# 4. The scope facts again from the dumps, independently of Lean: the Dump.lean rule, the LIBRARY rows and
+# the domain guard of p0_sel, with the scope controls.
+python3 -I -B "$here/scope.py" "$tmp/base/dump" "$tmp/target/dump" "$tmp/forward.tsv" "$tmp/reverse.tsv" \
+  "$tmp/classification.tsv" | tee "$tmp/scope.txt"
+compare "$here/expected-scope.txt" "$tmp/scope.txt" || die 'the scope check differs from expected-scope.txt'
 
 # Controls of the harness. The comparison must notice each removed rejection.
 for side in base target; do
@@ -101,6 +107,11 @@ for side in base target; do
     echo "REJECTED $side report without: $line"
   done < <(grep '^REJECTED ' "$here/expected-$side.txt")
 done
+while IFS= read -r line; do
+  grep -Fxv -- "$line" "$tmp/scope.txt" > "$tmp/fault.txt" || true
+  if compare "$here/expected-scope.txt" "$tmp/fault.txt" > /dev/null; then die "accepted a scope report without: $line"; fi
+done < <(grep -E '^(REJECTED|GUARD|ACCEPTED) |^KERNEL ' "$here/expected-scope.txt")
+echo 'REJECTED a scope report without any one of its KERNEL, REJECTED or ACCEPTED lines'
 # Controls of the classification. Each must change the tracked table for the stated reason.
 python3 -I -B "$here/classify.py" --controls "$add/transport/results.tsv" "$tmp/forward.tsv" "$tmp/reverse.tsv" \
   "$tmp/native-base.txt" "$tmp/native-target.txt" "$here/classification.tsv"

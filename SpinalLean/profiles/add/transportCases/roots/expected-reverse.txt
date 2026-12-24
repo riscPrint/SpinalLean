@@ -17,5 +17,8 @@ DEEP: 54 of 59 affected declarations rebuilt and proved, definitions equal to th
   OPEN Nat.decLe._proof_1 NO_PROOF_OF_STATEMENT
   AXIOMS observable_transport: [Classical.choice, Quot.sound, propext]
 PROVED observable_transport: the Lean 4.36.0 term of obs equals the Lean 4.29.0 term in the Lean 4.29.0 kernel
-LIBRARY: 79 changed toolchain names in the Lean 4.36.0 closure of obs, 18 only in the Lean 4.29.0 closure, all assumed
+LIBRARY: 114 changed toolchain names in the Lean 4.36.0 wide closure of obs, 23 only in the Lean 4.29.0 wide closure, all assumed
+WIDE: the Dump.lean rule gives both dumps from the five roots; it reaches 2568 names from obs in Lean 4.36.0 and 2535 in Lean 4.29.0, 0 changed model or local names outside the narrow closure
+DOMAIN p0_sel: 2242 names, 116 changed: 116 LIBRARY rows of this kernel, 0 proved model names, 0 uncovered
+GUARD p0_sel domain: OK
 P5ROOTS CROSS FINISHED

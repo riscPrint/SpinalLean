@@ -12,7 +12,10 @@ P5roots dumps and the two P5a dumps. It does these steps.
    Check that the target dump equals the target environment for every block that `obs` reaches.
 2. Compare the statements of `p0_sel` of the two versions. Their dumps must be identical.
 3. Compute the reached names. `S` is the closure of `obs` and `R` is the closure of `obsP0`, each in both
-   dumps. Proof terms are not followed.
+   dumps. Proof terms are not followed, and neither are theorem types or constructors. This narrow
+   closure decides SELECTED and the rebuild. The wide closure `W` uses the rule of `Dump.lean`: it also
+   follows theorem types and the constructors of an inductive type. On each dump, `W` of the five roots
+   must be the whole dump.
 4. Rebuild the base closure of `obs` in the target kernel. A model or local constant of `S` is affected
    if it is changed or uses an affected constant. Each affected constant gets a `Deep` copy of its base
    term, in which the affected constants refer to their `Deep` copies. Toolchain constants refer to the
@@ -21,8 +24,13 @@ P5roots dumps and the two P5a dumps. It does these steps.
    in the kernel with the P5t budget. Otherwise rewrite the affected dependencies with their proved
    equalities and use the P5t method of `Transport.lean` on the base term: `rfl` or the monad laws.
    The last constant is `obs`. Its equality is `observable_transport`.
-6. List the changed toolchain constants that the base closure of `obs` uses. For a safe definition on
-   both sides, try the local reflexivity proof of P5t. These stay assumptions in every case.
+6. List the changed toolchain constants in the wide base closure of `obs`, and the toolchain constants
+   of the wide target closure that the base lacks. For a safe definition on both sides, try the local
+   reflexivity proof of P5t. These stay assumptions in every case.
+7. List the changed model or local names in `W` of `obs` and outside `S`. The rebuild does not cover them.
+8. The domain guard. Take the names that the statement of `p0_sel` uses besides `obs` and `obsP0`, and
+   their wide closure in both dumps. Each changed name must be a LIBRARY row of this kernel or a model
+   declaration that this kernel proved in step 5. Otherwise the guard fails.
 
 The result is written to the file `P5ROOTS_FACTS` for `classify.py`, and summarized on standard output.
 -/
@@ -81,6 +89,22 @@ private def kernelTry (d : Declaration) : MetaM (Except String Unit) := do
 
 private def closureOf (dump : Std.HashMap String Entry) (root : String) : Std.HashSet String :=
   reach #[root] (fun n => (dump[n]?).elim #[] (·.block.uses)) (fun n => (dump[n]?).any (·.block.kind != "theorem"))
+
+/-- The constructors that the header of an inductive block names. -/
+private def ctorsOf (b : Block) : Array String :=
+  if b.kind != "inductive" then #[] else
+  match b.header.splitOn " ctors=[" with
+  | [_, rest] =>
+    (match rest.splitOn "]" with
+     | inner :: _ => if inner.isEmpty then #[] else (inner.splitOn ", ").toArray
+     | [] => #[])
+  | _ => #[]
+
+/-- The rule of `Dump.lean` on the dumped blocks: the type of a theorem, the terms of every other block and
+the constructors of an inductive type. The library rows and the domain guard use it. The rebuild keeps
+`closureOf`. -/
+private def wideOf (dump : Std.HashMap String Entry) (roots : Array String) : Std.HashSet String :=
+  reach roots (fun n => (dump[n]?).elim #[] fun e => e.block.uses ++ ctorsOf e.block) dump.contains
 
 private def sorted (s : Std.HashSet String) : Array String := s.toArray.qsort (· < ·)
 
@@ -200,6 +224,15 @@ run_cmd Command.liftTermElabM do
     for n in sorted all do
       if (base[n]?).any (·.model) || (target[n]?).any (·.model) || isLocal n then facts := facts.push s!"{tag}\t{n}"
 
+  -- 3b. The Dump.lean rule on the blocks must give each dump exactly from the five dumped roots.
+  let dumpRoots := #[obs, p0, stmt, "SpinalLean.P5roots.obsOnlyAdd", "SpinalLean.P5roots.obsOnlyHint"]
+  for (side, d) in [(s!"Lean {other}", base), (s!"Lean {home}", target)] do
+    let w := wideOf d dumpRoots
+    unless w.size == d.size && d.toList.all (fun (k, _) => w.contains k) do
+      throwError "the Dump.lean rule on the {side} blocks reaches {w.size} names, the dump has {d.size}"
+  let wBase := wideOf base #[obs]
+  let wTarget := wideOf target #[obs]
+
   -- 1b. The target dump equals the target environment on S.
   for n in sorted sTarget do
     let some e := target[n]? | throwError "the target dump lacks {n}"
@@ -216,8 +249,10 @@ run_cmd Command.liftTermElabM do
     | _, _ => true
   let mine (n : String) : Bool := (base[n]?).any fun e => e.model || isLocal n
   let changed := (sorted sBase).filter fun n => mine n && differs n
+  -- The rebuild uses the changed toolchain names of the narrow closure. Step 6 lists those of the wide one.
   let library := (sorted sBase).filter fun n => !mine n && differs n
-  let libraryTarget := (sorted sTarget).filter fun n => !((target[n]?).any fun e => e.model || isLocal n) && !base.contains n
+  let libraryWide := (sorted wBase).filter fun n => !mine n && differs n
+  let libraryTarget := (sorted wTarget).filter fun n => !((target[n]?).any fun e => e.model || isLocal n) && !base.contains n
   -- Toolchain constants that only the base has. Their base terms are rebuilt like the model.
   let onlyBaseLibrary := library.filter fun n => !names.contains n
   let rebuildable (n : String) : Bool := mine n || onlyBaseLibrary.contains n
@@ -374,8 +409,8 @@ run_cmd Command.liftTermElabM do
     IO.println s!"PROVED observable_transport: the Lean {other} term of obs equals the Lean {home} term in the Lean {home} kernel"
   facts := facts.push s!"ROOT\tobs\t{if rootOk then "PROVED" else "OPEN"}"
 
-  -- 6. The library assumptions.
-  for n in library do
+  -- 6. The library assumptions: the changed toolchain names of the wide closure of obs.
+  for n in libraryWide do
     let some e := base[n]? | throwError "no base block {n}"
     let some t := target[n]? |
       let status := if names.contains n then "OUTSIDE_KERNEL_CLOSURE" else if proved.contains n then "ABSENT_REBUILT" else "ABSENT_OPEN"
@@ -415,10 +450,46 @@ run_cmd Command.liftTermElabM do
     facts := facts.push s!"LIB\t{n}\t{e.block.kind}\t{status}"
   for n in libraryTarget do
     facts := facts.push s!"LIB\t{n}\t{(target[n]?).elim "?" (·.block.kind)}\tONLY_KERNEL_SIDE"
-  let libs := facts.filter (·.startsWith "LIB\t")
-  IO.println s!"LIBRARY: {library.size} changed toolchain names in the Lean {other} closure of obs, {libraryTarget.size} only in the Lean {home} closure, all assumed"
+  IO.println s!"LIBRARY: {libraryWide.size} changed toolchain names in the Lean {other} wide closure of obs, {libraryTarget.size} only in the Lean {home} wide closure, all assumed"
+
+  -- 7. Changed model or local names that only the wide closure of obs reaches. The rebuild does not
+  -- cover them, so classify.py keeps their ledger entries OPEN.
+  let sAll := sBase.fold (init := sTarget) fun acc n => acc.insert n
+  let wAll := wBase.fold (init := wTarget) fun acc n => acc.insert n
+  let modelAny (n : String) : Bool := (base[n]?).any (·.model) || (target[n]?).any (·.model) || isLocal n
+  let wideOnly := (sorted wAll).filter fun n => modelAny n && differs n && !sAll.contains n
+  for n in wideOnly do facts := facts.push s!"WIDE_ONLY\t{n}"
+  IO.println s!"WIDE: the Dump.lean rule gives both dumps from the five roots; it reaches {wBase.size} names from obs in Lean {other} and {wTarget.size} in Lean {home}, {wideOnly.size} changed model or local names outside the narrow closure"
+
+  -- 8. The domain guard of p0_sel. Both native statements quantify over states and words with the
+  -- names that the statement uses besides obs and obsP0. If such a name changed, the two statements
+  -- can mean different domains. Each changed name of their wide closure must be a LIBRARY row of this
+  -- kernel or a model declaration that this kernel proved. Otherwise the guard fails and no BYPASSED
+  -- entry gets credit.
+  let domainRoots (d : Std.HashMap String Entry) : Array String :=
+    ((d[stmt]?).elim #[] (·.block.uses)).filter fun u => u != obs && u != p0
+  let dom := (wideOf base (domainRoots base)).fold (init := wideOf target (domainRoots target)) fun acc n => acc.insert n
+  let listed : Std.HashSet String := .ofArray (libraryWide ++ libraryTarget)
+  let mut nChanged := 0
+  let mut nLibrary := 0
+  let mut nProved := 0
+  let mut uncovered : Array String := #[]
+  for n in sorted dom do
+    unless differs n do continue
+    nChanged := nChanged + 1
+    let (kind, cover) :=
+      if modelAny n then ("model", if proved.contains n then "PROVED" else "UNCOVERED")
+      else ("toolchain", if listed.contains n then "LIBRARY" else "UNCOVERED")
+    if cover == "LIBRARY" then nLibrary := nLibrary + 1
+    if cover == "PROVED" then nProved := nProved + 1
+    if cover == "UNCOVERED" then uncovered := uncovered.push s!"{kind} {n}"
+    facts := facts.push s!"DOMAIN\t{n}\t{kind}\t{cover}"
+  IO.println s!"DOMAIN p0_sel: {dom.size} names, {nChanged} changed: {nLibrary} LIBRARY rows of this kernel, {nProved} proved model names, {uncovered.size} uncovered"
+  for u in uncovered do IO.println s!"  UNCOVERED {u}"
+  let guard := if uncovered.isEmpty then "OK" else "FAILED"
+  IO.println s!"GUARD p0_sel domain: {guard}"
+  facts := facts.push s!"GUARD\tp0_sel\t{guard}"
   IO.FS.writeFile (← required "P5ROOTS_FACTS") ("\n".intercalate facts.toList ++ "\n")
-  let _ := libs
   IO.println "P5ROOTS CROSS FINISHED"
 
 end SpinalLean.P5roots.Cross
