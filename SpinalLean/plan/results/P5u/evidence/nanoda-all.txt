@@ -1,0 +1,9 @@
+Checked 12964 declarations with no typechecker errors, 1 pretty printer errors: [
+    "Unable to print axioms",
+]
+Checked 13906 declarations with no typechecker errors, 1 pretty printer errors: [
+    "Unable to print axioms",
+]
+Error: export file declares unpermitted axiom "riscv_f16Add"
+
+run with `-h` or `--help` for help

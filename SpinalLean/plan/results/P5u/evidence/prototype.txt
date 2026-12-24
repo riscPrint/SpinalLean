@@ -1,0 +1,24 @@
+# Prototype times (job1: the original P5u, whose link export gave the P5e digest 62a39209, then the decomposed P5u)
+nanoda-link-nospec: exit 0 after 9.1 s (limit 300)
+nanoda-link-noexec: exit 0 after 8.7 s (limit 300)
+leanchecker-open: exit 0 after 7.5 s (limit 600)
+leanchecker-link: exit 0 after 10.5 s (limit 600)
+compile Parameters.lean: exit 0 after 12.3 s
+compile P5d.lean: exit 0 after 2.7 s
+compile P5j.lean: exit 0 after 1.1 s
+split build exit 0
+7000593ceaaeed76d97defeb26ec3702ec7589185106a5633eb151040d7a332f  split/link.ndjson
+bfec4321af8c52fa98296f01fe9d936a80638d316b892d174249aa657680c1e6  split/open.ndjson
+bfec4321af8c52fa98296f01fe9d936a80638d316b892d174249aa657680c1e6  p5e/target/open.ndjson
+62a39209a5e4cca7e787a047df2213e0cedd8d4231b7aeaf319ea3230cccdacc  p5e/target/link.ndjson
+nanoda-split-link: exit 0 after 10.9 s (limit 600)
+leanchecker-split-link: exit 0 after 10.9 s (limit 600)
+replay-split-link: exit 0 after 15.6 s (limit 600)
+
+drop decl #3278 thm SpinalLean.Add.Specialize.LeanRV64D.Functions.ext_decode
+drop decl #9881 thm SpinalLean.Add.Specialize.LeanRV64D.Functions.execute
+drop decl #11094 thm SpinalLean.P5j.original_word
+11094 declaration lines
+drop decl #9881 thm SpinalLean.Add.Specialize.LeanRV64D.Functions.execute
+drop decl #11094 thm SpinalLean.P5j.original_word
+11094 declaration lines

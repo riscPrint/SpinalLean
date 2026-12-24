@@ -1,0 +1,48 @@
+# Export digests
+62a39209a5e4cca7e787a047df2213e0cedd8d4231b7aeaf319ea3230cccdacc  orig/link.ndjson
+bfec4321af8c52fa98296f01fe9d936a80638d316b892d174249aa657680c1e6  orig/open.ndjson
+bfec4321af8c52fa98296f01fe9d936a80638d316b892d174249aa657680c1e6  p5e/target/open.ndjson
+7000593ceaaeed76d97defeb26ec3702ec7589185106a5633eb151040d7a332f  p5e/target/link.ndjson
+824dc940f0cdcf1692671e75db8a501968de6a683143954a63aad76775e29712  p5e/target/required.ndjson
+
+# Dependency lists (sha256, lines)
+41f971660157df677f3e231a3210e2a8985419ee6e7bb582709abc06f212cdea 38278 lines orig/open-source.txt
+360951e14ed5301c0d6b097afd70aee3d2cf981792d14a44d151fde99f2e20e2 46824 lines orig/link-source.txt
+41f971660157df677f3e231a3210e2a8985419ee6e7bb582709abc06f212cdea 38278 lines p5e/target/open-source.txt
+3300eccc60c4fe72d2b0de2de8f57256fc0cfe7883bf255a768ebc854bc7d10d 47694 lines p5e/target/link-source.txt
+
+# Declaration records
+orig/link.ndjson: 11094 declaration records [('axiom', 76), ('def', 6249), ('inductive', 465), ('opaque', 4), ('quot', 4), ('thm', 4296)]
+p5e/target/link.ndjson: 11526 declaration records [('axiom', 76), ('def', 6249), ('inductive', 465), ('opaque', 4), ('quot', 4), ('thm', 4728)]
+p5e/target/open.ndjson: 10584 declaration records [('axiom', 3), ('def', 5815), ('inductive', 465), ('opaque', 4), ('quot', 4), ('thm', 4293)]
+
+# Link export, old (HEAD P5u) against new
+old 13474 declarations, sha256 62a39209a5e4cca7e787a047df2213e0cedd8d4231b7aeaf319ea3230cccdacc
+new 13906 declarations, sha256 7000593ceaaeed76d97defeb26ec3702ec7589185106a5633eb151040d7a332f
+identical 13472 changed 2 only-old 0 only-new 432
+changed SpinalLean.Add.Specialize.LeanRV64D.Functions.execute: kind thm->thm, levels equal True, type equal True
+changed SpinalLean.Add.Specialize.LeanRV64D.Functions.ext_decode: kind thm->thm, levels equal True, type equal True
+only-old: []
+only-new outside Specialize: []
+only-new kinds: ['thm']
+only-new Specialize theorems without an Open copy and an original in the export: 0 []
+Specialize theorems in new export: 434 (roots present: True)
+
+# Open export, old against new
+old 12964 declarations, sha256 bfec4321af8c52fa98296f01fe9d936a80638d316b892d174249aa657680c1e6
+new 12964 declarations, sha256 bfec4321af8c52fa98296f01fe9d936a80638d316b892d174249aa657680c1e6
+identical 12964 changed 0 only-old 0 only-new 0
+only-old: []
+only-new outside Specialize: []
+only-new kinds: []
+only-new Specialize theorems without an Open copy and an original in the export: 0 []
+Specialize theorems in new export: 0 (roots present: False)
+
+# Dependency lists per root, old against new
+roots equal: True
+SpinalLean.Add.Specialize.LeanRV64D.Functions.ext_decode: 5159 -> 5178, added 19, removed 0; added: [('SpinalLean.Add.Specialize.*', 19)]
+SpinalLean.Add.Specialize.LeanRV64D.Functions.execute: 11735 -> 12154, added 419, removed 0; added: [('SpinalLean.Add.Specialize.*', 419)]
+SpinalLean.P5j.original_word: 13473 -> 13905, added 432, removed 0; added: [('SpinalLean.Add.Specialize.*', 432)]
+LeanRV64D.Functions.execute: 11314 -> 11314, added 0, removed 0; added: []
+LeanRV64D.Functions.ext_decode: 5138 -> 5138, added 0, removed 0; added: []
+open dependency lists identical

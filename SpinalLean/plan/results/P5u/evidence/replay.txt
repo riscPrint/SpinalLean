@@ -1,0 +1,56 @@
+REJECTED: clause-only reference digest cannot cover decode and dispatch
+REJECTED: missing explicit root ext_decode
+REJECTED: missing explicit root execute
+REJECTED: missing explicit root execute_RTYPE
+REJECTED: missing explicit root execute_NTL
+REJECTED: missing explicit root preparePC
+REJECTED: missing explicit root tick_pc
+REJECTED: missing explicit root run
+PASS P5a import inventory and negative controls only
+LeanRV64D.Functions.execute: 73 reviewed external axioms
+LeanRV64D.Functions.ext_decode: 1 reviewed external axioms
+base: Lean 4.29.0 has no leanexport or nanoda_bin, so no base export is replayed
+target: Lean 4.36.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9
+inhabited domains for 73 external operations
+rebuilt 434 definitions
+proved 434 specialization steps
+LeanRV64D.Functions.execute: 73 parameters
+checked original: LeanRV64D.Functions.execute, retains 73 external dependencies
+LeanRV64D.Functions.ext_decode: 1 parameters
+checked original: LeanRV64D.Functions.ext_decode, retains 1 external dependencies
+inhabited domains for 73 external operations
+rebuilt 434 definitions
+proved 434 specialization steps
+LeanRV64D.Functions.execute: 73 parameters
+checked original: LeanRV64D.Functions.execute, retains 73 external dependencies
+LeanRV64D.Functions.ext_decode: 1 parameters
+checked original: LeanRV64D.Functions.ext_decode, retains 1 external dependencies
+bfec4321af8c52fa98296f01fe9d936a80638d316b892d174249aa657680c1e6  open.ndjson
+7000593ceaaeed76d97defeb26ec3702ec7589185106a5633eb151040d7a332f  link.ndjson
+824dc940f0cdcf1692671e75db8a501968de6a683143954a63aad76775e29712  required.ndjson
+b3170ce31d03c2dbd327fe17b052156605fe99ecbf8f42390ed3969942ebf27e  open-hidden.ndjson
+92ae9efd58774c95d0d0da3e0a297313cc1d3684b1236ffcba7833749437a53f  link-changed.ndjson
+ACCEPTED open
+ACCEPTED link
+dependency lists of the replay equal the elaborated environment: open 38278 lines, link 47694 lines
+Lean default kernel accepts the solution
+Lean default kernel accepts the solution
+nanoda open.ndjson: exit 0 after 9 s
+Checked 12964 declarations with no typechecker errors, 1 pretty printer errors: [
+    "Unable to print axioms",
+]
+nanoda link.ndjson: exit 0 after 11 s
+Checked 13906 declarations with no typechecker errors, 1 pretty printer errors: [
+    "Unable to print axioms",
+]
+REJECTED open: [LINK_IN_OPEN_EXPORT, EXTERNAL_AXIOM]
+REJECTED open: [EXTERNAL_AXIOM, EXTRA]
+REJECTED link: [STATEMENT]
+Lean default kernel accepts the solution
+Lean default kernel accepts the solution
+nanoda open-hidden.ndjson: exit 1 after 0 s
+Error: export file declares unpermitted axiom "riscv_f16Add"
+
+run with `-h` or `--help` for help
+PASS target P5e replay of the open terms and the links, and all three controls
+PASS P5e on Lean 4.36.0
