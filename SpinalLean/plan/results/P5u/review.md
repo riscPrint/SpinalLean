@@ -240,3 +240,77 @@ P5E_LOGS=DIR scripts/with-lock.sh boom SpinalLean/profiles/add/replay/check.sh
 and prints its result. The local run used macOS arm64, a fresh
 `import/.build` with no Lake cache and one `boom` lock job. Logs are in
 [evidence](evidence/).
+
+## Integration of the decomposition
+
+An independent review accepted `c8b64fb6b9da5c07829a5b05afbadf839c105cb9`
+(base `48ee0c976`). It was merged with `--no-ff` as
+`cf8b849e3b07c363f9e8b25407d192768423bf38` on `11c205e3e`. The diff from
+`11c205e3e` to the merge is byte-identical to the reviewed diff from
+`48ee0c976` to `c8b64fb6b`. No file of the candidate changed between
+`48ee0c976` and `11c205e3e`. The P5a import, P5d, P5j, `replay/` and
+`transportCases/roots/` did not change. Before the merge, a fetch showed
+that `origin/spinallean` was `11c205e3e` and contained `8f95b549c`.
+`completed.json` is not changed. P5u was already registered for the first
+construction.
+
+The integrator ran these checks on a `git archive` of the merge (tree
+`01003d41a`). The heavy checks ran under `scripts/with-lock.sh boom` with
+`spinal-boom/env.sh`, a fresh `import/.build` and no Lake cache.
+
+| Check | Result |
+|---|---|
+| P5u | `parameters/check.sh` exit 0 in 672 s, with the import. Both Lean trees equal their pinned archives. The log equals the [P5u evidence](evidence/p5u.txt) except for the absolute paths of the two toolchain lines. Both Lean versions prove 434 specialization steps. The two controls fail as before |
+| P5e replay | `replay/check.sh` exit 0 in 167 s. `ACCEPTED open`, `ACCEPTED link`. F1, F2 and F3 are rejected for the recorded reasons. The log equals the [replay evidence](evidence/replay.txt) except for times and paths |
+| Export digests on 4.36.0 | Link `7000593ceaaeed76d97defeb26ec3702ec7589185106a5633eb151040d7a332f`. Open `bfec4321…` (12964 declarations), required `824dc940…` and F1 `b3170ce3…`, unchanged from P5e. F2 `92ae9efd…`. Dependency lists: open `41f97166…` (38278 lines), link `3300eccc…` (47694 lines) |
+| nanoda 0.4.17 | Foundations and the 73 externals permitted: exit 0 in 11 s, `Checked 13906 declarations with no typechecker errors`. Foundations only: exit 1, `unpermitted axiom "sys_enable_experimental_extensions"`. Open export, foundations only: exit 0 in 8 s, 12964 declarations |
+| `leanchecker --from-export` | Link exit 0 in 11 s, open exit 0 in 6 s. Both print `Lean default kernel accepts the solution` |
+| P5roots | `roots/check.sh` exit 0 in 77 s. The log is byte-identical to the log of the independent review. The table equals the tracked `classification.tsv`: 17 SELECTED PROVED, 710 BYPASSED NOT_RELIED, 97 LIBRARY ASSUMED |
+| Light checks | Smoke on Python 3.11.18 and 3.15.2. The planner check gives 190 tasks, 75 closed. `scope P5u --base 48ee0c976` on the reviewed commit. `git diff --check` from `11c205e3e` |
+
+The permitted externals are the 73 names in [externals.txt](evidence/externals.txt).
+The integrator derived them again from the P5a report and got the same list.
+The P5e logs of this run are byte-identical to the logs of the independent
+review, and `target.txt` differs only in times.
+
+The first P5roots run of the integrator failed before any check. The job did
+not create the `P5ROOTS_TMP` directory, and `tee` could not write
+`native-base.txt`. The rerun created the directory first. This is a harness
+error, not a result.
+
+### Clarifications to the section above
+
+- Harness timing line. The last line of [kernels.txt](evidence/kernels.txt),
+  which starts with `[19:17:06] exit 0 after 11 s: perl …`, comes from the
+  local wrapper of the author. Neither nanoda nor `replay/check.sh` prints
+  it. Wall times vary between runs: nanoda took 11 s or 12 s on the link
+  export in the author, review and integration runs.
+- F2 counts. The F2 log also changes. It reads 13905 declarations and
+  6885 new declarations, where the P5e evidence has 13473 and 6453. The F2
+  export comes from the copy of P5j with the changed `original_word`
+  statement, so it now also holds the 432 new step theorems. As in P5e, it
+  has one declaration fewer than the link export. F2 is still
+  `REJECTED link: [STATEMENT]`, and its digest changed from `79c85bf9…` to
+  `92ae9efd…`. The nanoda section of the replay log now
+  shows the accepted link, where the P5e evidence shows no verdict.
+- Link. The P5e link `62a39209…` (13474 declarations) and the new link
+  `7000593c…` (13906 declarations) are different exports.
+
+### Effect on the P5e result
+
+P5e recorded the nanoda result on its link export `62a39209…` as UNKNOWN.
+That record stays unchanged as history. For the new Lean 4.36.0 link export
+`7000593ceaaeed76d97defeb26ec3702ec7589185106a5633eb151040d7a332f` only,
+the UNKNOWN is superseded: nanoda 0.4.17 accepts all 13906 declarations when
+it permits exactly `propext`, `Classical.choice`, `Quot.sound` and the 73
+externals of [externals.txt](evidence/externals.txt). With the three
+foundations only, nanoda refuses this export. The 73 external axioms are
+assumptions of this result. Nothing approves them.
+
+The Lean 4.29.0 export stays UNKNOWN, because that version has no
+`leanexport` or nanoda. This merge approves no trust root, assumption,
+external axiom, pin, checker, export or P5. It changes no registry entry.
+The P5roots library accounting hold stays: P5 R3, decision 3 and V2 remain
+held. Logs are in the workspace directory
+`.spinallean-paused-20261216/evidence/p5u-merged/`. They are not in this
+fork.

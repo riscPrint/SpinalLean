@@ -219,3 +219,14 @@ The registration records accepted work only. The limits above stay. The
 4.29.0 export replay and the nanoda result on the link export stay
 UNKNOWN. P5e approves no trust root, assumption, pin or external axiom,
 and it does not approve P5.
+
+## Later: the P5u decomposition
+
+The text above is unchanged. The P5u follow-up merge `cf8b849e3` writes a
+different link export, `7000593c…` with 13906 declarations. nanoda accepts
+that export with the foundations and the 73 reviewed externals permitted.
+This supersedes the UNKNOWN only for that new Lean 4.36.0 link export, and
+only with those external assumptions. See the
+[P5u integration record](../P5u/review.md#effect-on-the-p5e-result). The
+link export `62a39209…` of this record keeps its UNKNOWN nanoda result. The
+4.29.0 export replay stays UNKNOWN.
