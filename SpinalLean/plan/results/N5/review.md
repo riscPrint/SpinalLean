@@ -886,3 +886,82 @@ N5 does not print RTL. Thus none of these is checked here. N6 must:
 
 This record added no files. The reviewer's evidence stays in its scratchpad
 for the integrator. It can be removed after the merge replay.
+
+## Integration
+
+The reviewed head `85ee4f057` (base `f7d3d5414`; A1 and A2 independently
+accepted at `e38ca576f`, which holds the code of `32c7c996b`; the later
+commits change only this record) was merged with `--no-ff` as
+`a62ce56046143997ebe8b6e63308b37c58b48f0b` on `4f0ccd28d`. Before the merge, a
+fetch showed that `origin/spinallean` was `4f0ccd28d` and contained
+`8f95b549c`. Between `f7d3d5414` and `4f0ccd28d`, only SL-A6 changed a file
+of N5: `SpinalLean.scala` and `Translator.scala`.
+
+* Conflict. `SpinalLean.checkConfig` had the one expected conflict. The
+  merge keeps both checks: the SL-A6 `dumpWave` check, then the N5 `noAssert`
+  check. If a configuration sets both, the `dumpWave` diagnostic comes first.
+* Identity. Every N5 file other than `SpinalLean.scala` and `Translator.scala`
+  has the same blob as `85ee4f057`. For those two files, the added and removed
+  lines from `85ee4f057` to the merge are exactly the SL-A6 lines from
+  `f7d3d5414` to `4f0ccd28d`. The merge changes no other file.
+* `Translator.scala` has the `naming` parameter, `Translator.illegalVerilog`
+  and its two calls, in `Reader` and in `checkUnreadConditions`. The text
+  `ShiftLeftByUInt if o.left.isInstanceOf[Literal]` occurs once, in
+  `illegalVerilog`.
+* Scope exception. `scope N5 --base f7d3d5414` on the reviewed head reports one
+  path outside N5, `SpinalLean/contracts/compiler.md`. The integrator accepts
+  it. The change only replaces the stale "imported extension" sentence and
+  states the A1 rule (translate only the checked graph and compare) and the A2
+  rule (no Lean path accepts `noAssert`, with the timing for an attached
+  copy). It states nothing else. The contract keeps two imprecisions that the
+  [review](#corrections-to-the-revision-record) found: labels apply only to
+  signals and components, and a refusal with an equal problem list still
+  writes its diagnostic manifest. The contract text is not changed here.
+
+The integrator ran these checks in one `scripts/with-lock.sh boom` job with
+`spinal-boom/env.sh`. `native.sh` ran in a clean worktree of the merge. The
+other runs used `git archive` trees of the merge (tree `2b3063c06`).
+
+| Check | Result |
+|---|---|
+| Backend, release axis, 2.13.14, full | 250 of 250 passed. N5Spec is not compiled on this axis |
+| Backend, release axis, 2.12.18, focused | 113 of 113 passed |
+| Backend, source axis, 2.13.14, full | 271 of 271 passed. N5Spec, SLA6Spec, QA1Spec and ConstructSpec are included |
+| Backend, source axis, 2.12.18, focused | 134 of 134 passed. N5Spec, N5gSpec, N5mSpec, N5sSpec, OptionsSpec and N3aSpec are included |
+| N5Spec with a bare PATH | 21 of 21 passed. None of `lean`, `lake`, `verilator`, `yosys` or `iverilog` was found |
+| Root `core/compile lib/compile core/package`, `f7d3d5414` and the merge, 2.12.18 and 2.13.12 | All four exit 0. The printer outputs are identical (12 files, empty diff). The N1 client wrote only `Top.lean` and `Top.spinallean.json` in each directory |
+| Mill `core[2.12.18].jar` and `core[2.13.12].jar` | Exit 0. 1438 classes each, 121 in `spinal.core.internals.lean` |
+| `faults.py a62ce5604` | Baseline exit 0. All 22 faults detected. Each fault edit applied once |
+| `SLA6Spec`, `QA1Spec` and `ConstructSpec`, 2.12.18, both axes | 52 of 52 passed on each axis |
+| QA1 registry, the QA1 review command, both axes | 40 tests passed. SHA-256 `d009e289214b98053cfbf67e16de2104b9712af860ceca63130f8c3cadf5e481` on both axes |
+| Native probe (not committed), source axis, 2.13.14 and 2.12.18 | 4 of 4 passed on each. See below |
+| Standalone `compare.py a62ce5604` from the fork root, outside any lock | Exit 0. Scala 2.13.14 and 2.12.18 each matched all 79 manifests and checked 40 failed regenerations |
+
+The native probe called `SpinalConfig.generateLean` on the SL-A6 fixtures:
+
+* Empty `when` and `switch` bodies over division, signed literal shift and
+  index, in both naming modes: GENERATED, only `<top>.lean` and
+  `<top>.spinallean.json`. The pruned conditions stay supported.
+* Inline unread `when` and `switch` conditions with a signed literal shift:
+  `UnsupportedDesignException` with the one construct `illegal Verilog` and
+  the read-path detail. Only the diagnostic manifest is written.
+* Inline unread index in a `when` and a `switch`: GENERATED.
+* `dumpWave(0, "wave.vcd")` set: GENERATED, only the two usual files. The
+  standalone call prints no RTL, so `dumpWave` has no effect on its output.
+  The native call does not refuse it, as the review recorded.
+
+Smoke on Python 3.15.2 and 3.11.18, the planner check and `git diff --check`
+passed on the merge. Logs are in the workspace directory
+`.spinallean-paused-20261216/evidence/n5-merged/`. They are not in this
+fork.
+
+Open after this merge:
+
+* Metadata test gap. The reviewer mutation that removes `e.signals` from the
+  compared result still passes N5Spec. Some compared fields have no test of
+  their own. Names are not compared after the checks.
+* N6. The native paired member must enforce both the `noAssert` and the
+  `dumpWave` checks, also in a copy of an attached configuration. It must
+  extend the comparison to the printer state that the standalone comparison
+  ignores (attributes, names, memories and `noAssertAtTimeZero`), and meet
+  the other [N6 obligations](#n6-obligations).

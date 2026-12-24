@@ -294,5 +294,9 @@
   "P5e": {
     "commit": "7c74254b193094a545840fab0a6407370799a47c",
     "reviewer": "Claude Opus 5.5, adversarial review"
+  },
+  "N5": {
+    "commit": "a62ce56046143997ebe8b6e63308b37c58b48f0b",
+    "reviewer": "Claude Opus 5.5, adversarial review"
   }
 }
