@@ -100,6 +100,32 @@ class Guards(Case):
             self.accept(result) if good else self.refuse(result, "not the approved guard sites")
 
 
+class Counts(Case):
+    """count_lines must give the tracked blocker.txt with the BSD and the GNU format of `uniq -c`."""
+
+    def test_tracked_bytes(self):
+        tracked = (COMPAT / "evidence" / "blocker.txt").read_text()
+        raw = self.tmp / "raw"
+        raw.write_text("".join(int(n) * (rest + "\n") for n, rest in (s.split(None, 1) for s in tracked.splitlines())))
+        gnu = self.tmp / "gnu-format"
+        gnu.mkdir()
+        (gnu / "uniq").write_text("#!/bin/sh\nexec awk 'NR > 1 && $0 != p {printf \"%7d %s\\n\", n, p; n = 0} "
+                                  "{p = $0; n++} END {if (NR) printf \"%7d %s\\n\", n, p}'\n")
+        (gnu / "uniq").chmod(0o755)
+        paths = {"system": "", "GNU format": gnu}
+        if shutil.which("guniq"):  # GNU coreutils with the g prefix, as Homebrew installs it
+            (self.tmp / "guniq").mkdir()
+            (self.tmp / "guniq" / "uniq").symlink_to(shutil.which("guniq"))
+            paths["guniq"] = self.tmp / "guniq"
+        for name, path in paths.items():
+            with self.subTest(name):
+                result = call('PATH="$1${1:+:}$PATH" count_lines < "$2"', path, raw)
+                self.accept(result)
+                self.assertEqual(result.stdout, tracked)
+                if path:  # control: the plain GNU output differs from the tracked bytes
+                    self.assertNotEqual(call('PATH="$1:$PATH" uniq -c < "$2"', path, raw).stdout, tracked)
+
+
 class Terms(Case):
     def setUp(self):
         super().setUp()

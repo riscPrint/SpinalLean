@@ -12,6 +12,10 @@ same_terms() { # dump A, dump B
   done
 }
 
+# Count adjacent equal lines as BSD `uniq -c` does. GNU `uniq -c` pads the count to 7 columns, BSD to 4, and the
+# tracked evidence uses 4.
+count_lines() { uniq -c | LC_ALL=C awk '{n = $1; sub(/^ *[0-9]+ /, ""); printf "%4d %s\n", n, $0}'; }
+
 # Every error of the unmodified model must be at an approved site, and every site must have an error.
 check_blockers() { # blocker.txt, site...
   local lines; lines=$(sed -nE 's/^ *[0-9]+ line ([0-9]+): .*/\1/p' "$1" | sort -nu)

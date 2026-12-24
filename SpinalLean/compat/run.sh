@@ -64,7 +64,7 @@ if in_target lake env lean --tstack=400000 -DmaxErrors=0 "$DEFS" > "$OUT/blocker
   die "the unmodified model compiles now. Remove patches/generated-model.patch"
 fi
 grep -E '(error|error\([a-zA-Z.]*\)): ' "$OUT/blocker.log" | sed -E "s/^[^:]*:([0-9]+):[0-9]+: error(\([a-zA-Z.]*\))?: /line \1: /; s/'[^']*'/NAME/g; s/\`LeanRV64D[^\`]*\`/NAME/g" |
-  LC_ALL=C sort | uniq -c > "$EV/blocker.txt"
+  LC_ALL=C sort | count_lines > "$EV/blocker.txt"
 other=$(grep -vE 'line [0-9]+: (tag for constructor NAME is too big, this is a limitation of the current runtime|NAME was not compiled; `compileDecls` must run on inductive types first|failed to compile definition, consider marking it as NAME because it depends on NAME, which is NAME)$' "$EV/blocker.txt" || true)
 [[ -z $other ]] || die "the model has errors that are not code generation errors: $other"
 check_blockers "$EV/blocker.txt" "${GUARD_SITES[@]}"

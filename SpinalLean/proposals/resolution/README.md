@@ -84,7 +84,7 @@ with no resolution function. Verilog uses plain bits. v1 refuses it.
 | Rule | Basis | Case |
 |---|---|---|
 | 1. Treat digital assignments as separate drivers. Refuse any net bit that receives different bits of the same source signal in the same scope. PhaseAnalog can discard one of them. A later assignment does **not** override an earlier one. This differs from ordinary signals. | `AggregateKey(bt, scope)` in PhaseAnalog | Override, SameScope, Slices, Overlap |
-| 2. The enable is true when all enclosing conditions select that scope. At the root it is constant true. | [ConditionalContext.isTrue](../../../core/src/main/scala/spinal/core/When.scala) | Exclusive |
+| 2. The enable is true when all enclosing conditions select that scope. At the root it is constant true. | [ConditionalContext.isTrue](../../../core/src/main/scala/spinal/core/when.scala) | Exclusive |
 | 3. Resolve each bit alone. A bit without an active driver floats. | `Bit` and island construction in PhaseAnalog | Slices |
 | 4. Combine the drivers of connected nets. Refuse any connected net containing distinct bits of the same analog signal in any scope. PhaseAnalog can lose the external connection. | Island merge and the group host in PhaseAnalog | Children, Closed, Internal, SelfLink |
 | 5. Refuse a connection between two analog signals inside a `when` or `switch`. PhaseAnalog discards its condition without an error. | The child branch ignores `key.scope`. The alias branch skips other scopes. | CondChild, CondAlias, CondLost |
