@@ -5,15 +5,24 @@ Base `c4689bdb94d8bced4f44c31e8754bc49ac9adf7a`. The change adds
 directory. It does not change the [P5t ledger](../P5t/review.md), the
 [result table](../../../profiles/add/transport/results.tsv), the
 [work table](../../../profiles/add/transport/work.tsv) or any other row.
-It adds no axiom, export or trust root.
+It adds no axiom, export or trust root. A later correction on base
+`48ee0c9764756523c177c092f50d455caf789069` changes only the roots case and
+this record. [The correction](#correction-the-scope-of-the-library-rows)
+gives its reason, its rule and its evidence. A later
+[guard hardening](#guard-hardening) makes `classify.py` and `scope.py`
+stricter about the guard facts. It changes no class, status or table byte.
 
-**Result.** All 727 P5t ledger entries are classified: 17 SELECTED, 710
-BYPASSED and 0 OUTSIDE. The closure of `obs` also gives 97 LIBRARY rows.
+**Result, as corrected on 24 December 2026.** All 727 P5t ledger entries are
+classified: 17 SELECTED, 710 BYPASSED and 0 OUTSIDE. The wide closure of
+`obs` gives 137 LIBRARY rows. The merged result `b68b68cff` gave 97 LIBRARY
+rows. The correction adds 40 changed toolchain names that `obs` reaches only
+through the constructors of inductive types. The counts 17, 710 and 0 do not
+change.
 
 * SELECTED: 17 entries are in the closure of `obs` on one version or both.
   Each is PROVED in the Lean 4.36.0 kernel and in the Lean 4.29.0 kernel, and
   in each kernel `observable_transport` holds. This status is conditional on
-  the 97 LIBRARY assumptions, because each kernel reads the other version's
+  the 137 LIBRARY assumptions, because each kernel reads the other version's
   terms with its own library. The 17 entries do not all have the same
   evidence. Ten have a pointwise equality with the kernel's own constant in
   both kernels. Seven have no counterpart on one version and have narrower
@@ -26,9 +35,11 @@ BYPASSED and 0 OUTSIDE. The closure of `obs` also gives 97 LIBRARY rows.
   paired equality of these entries across the versions. This result does not
   claim that these entries are unreachable, that they have no effect on
   execution, that they can be replaced by arbitrary terms, or any other
-  property of their domain. NOT_RELIED depends only on `p0_sel` on both
-  versions and on identical statements. It does not depend on
-  `observable_transport`.
+  property of their domain. NOT_RELIED depends on `p0_sel` on both versions,
+  on identical statements and on the domain guard in both kernels. The guard
+  requires that each changed name in the domain of `p0_sel` is a LIBRARY row.
+  So NOT_RELIED is conditional on the 116 LIBRARY rows in that domain. It
+  does not depend on `observable_transport`.
 * No entry is outside both closures.
 
 This result approves no new assumption, axiom or export. Full transport of
@@ -41,6 +52,117 @@ observations unchanged, because each hint gives `Retire_Success ()` with no
 state change. So equal observations do not show distinct decoder identities.
 Distinct decoder identities need separate evidence, such as the
 [P5j audit](../P5j/review.md#checks).
+
+## Correction: the scope of the library rows
+
+**Provenance.** On 24 December 2026, an independent audit replayed the
+merged P5roots on a `git archive` of `48ee0c976`. It found a scope gap and
+reproduced it from the kept dumps. Its evidence is in the workspace directory
+`.p5roots-scope-gap-20261224/`, which is not in this fork. The merged runner
+was correct for the rebuild. The gap was in the list of LIBRARY rows.
+
+**The gap.** `compat/lean/Dump.lean` dumps a closure that follows the type of
+a theorem and the constructors of an inductive type. `Roots.lean` computed
+`S` with a narrower rule: it does not expand a theorem, and it does not
+follow constructors. The LIBRARY rows came from this narrow `S`. So 40
+changed toolchain names that `obs` reaches only through constructors were
+not LIBRARY rows. The paths pass through the constructors of `String` and
+`Std.DHashMap` and of their `Prop` invariants, such as
+`ByteArray.IsValidUTF8` and `Std.DHashMap.Raw.WF`. Two paths in the Lean
+4.36.0 dump:
+
+* `obs`, `Sail.Error`, `Sail.Error.Assertion`, `String`,
+  `String.ofByteArray`, `ByteArray.IsValidUTF8`,
+  `ByteArray.IsValidUTF8.intro`, `List.utf8Encode`, `List.flatMap`,
+  `List.map`.
+* `obs`, `SpinalLean.Riscv.run`, `Sail.ArchSem.interpretSailEffects`,
+  `Sail.ArchSem.interpretInstructionEffect`, `Std.ExtDHashMap.get?`,
+  `Std.DHashMap`, `Std.DHashMap.mk`, `Std.DHashMap.Raw.WF`,
+  `Std.DHashMap.Raw.WF.erase₀`, `Std.DHashMap.Internal.Raw₀.erase`,
+  `Std.DHashMap.Internal.AssocList.erase`.
+
+The 40 names are definitions and helpers of `Array`, `List`,
+`Std.DHashMap.Internal.AssocList` and `Std.Internal.List.keys`, and the
+theorem `Nat.lt_of_lt_of_le`. The wide rule adds 1136 model or local names
+to the closure of `obs`. None of them is changed, and none is a P5t ledger
+entry. So the 17 SELECTED and 710 BYPASSED entries stay in their classes.
+
+**The rule after the correction.**
+
+* The narrow closure `S` stays the rule for SELECTED, for the rebuild and for
+  `observable_transport`. Their report lines do not change.
+* The wide closure `W` uses the rule of `Dump.lean` on the dumped blocks: the
+  type of a theorem, the terms of every other block and the constructors of
+  an inductive type. In each kernel, `W` of the five dumped roots must give
+  the whole dump: 7289 names of Lean 4.29.0 and 7475 of Lean 4.36.0.
+* LIBRARY rows: the changed toolchain names in the other version's `W` of
+  `obs`, and the toolchain names in the kernel's own `W` of `obs` that the
+  other version lacks. The Lean 4.36.0 kernel lists 84 + 53 names and the
+  Lean 4.29.0 kernel lists 114 + 23. Both kernels list the same 137 names.
+* A changed model or local name in `W` of `obs` and outside `S` is outside the
+  rebuild. Its ledger entry would be SELECTED OPEN. There are none.
+* The domain guard of `p0_sel`. The two native statements of `p0_sel` have
+  identical dumps. But a name that the statement uses can mean different
+  things on the two versions. Then the two theorems are about different
+  domains. The guard takes the names that the statement uses besides `obs`
+  and `obsP0`, and their wide closure on both versions: 2242 names. Each
+  changed name among them must be a LIBRARY row of the kernel, or a model
+  declaration that the kernel proved. 116 names are changed. All are
+  toolchain names, and all are LIBRARY rows of each kernel. The guard is OK
+  in both kernels. A failed guard, or a guard fact that is missing, gives
+  each BYPASSED entry the status OPEN. After the
+  [guard hardening](#guard-hardening), an ambiguous guard or incomplete
+  domain facts also give OPEN.
+
+| Class and status | Conditions after the correction |
+|---|---|
+| SELECTED PROVED | In `S` on one version or both. Each kernel proves the entry as before. Conditional on all 137 LIBRARY rows. |
+| SELECTED OPEN | In `S`, without a proof in a kernel. Or changed, in `W` of `obs` and outside `S`. |
+| BYPASSED NOT_RELIED | In `R`, outside `S` and outside `W` of `obs` if changed. `p0_sel` on both versions, identical statement dumps and the domain guard OK in both kernels. Conditional on the 116 LIBRARY rows in the domain. |
+| BYPASSED OPEN | In `R`, outside `S`, and one of these conditions fails. |
+| LIBRARY ASSUMED | A changed toolchain name in `W` of `obs` on one version or both. Never approved. |
+
+[scope.py](../../../profiles/add/transportCases/roots/scope.py) checks the
+scope facts again from the two dumps, independently of Lean. It repeats the
+narrow and the wide rule. It checks that the facts of each kernel equal its
+own result: the narrow names, the LIBRARY names, the changed model names
+outside `S`, the domain rows and the guard. Then it runs the scope controls.
+
+| Scope control | Result |
+|---|---|
+| The rule without constructors | The five roots miss 130 and 150 dumped names. 40 LIBRARY rows drop out, among them `List.map` and `Std.DHashMap.Internal.AssocList.erase`. Rejected. |
+| The rule without theorem types | The five roots miss 7 and 17 dumped names. The 137 LIBRARY rows stay. Rejected. |
+| The narrow rule of `b68b68cff` | The five roots miss 136 and 166 dumped names. 40 LIBRARY rows drop out. Rejected. |
+| Facts of the Lean 4.36.0 kernel, or the table, without the row `List.map` or `Std.DHashMap.Internal.AssocList.erase` | Rejected |
+| Facts of either kernel with a second GUARD fact (FAILED, then OK), with the GUARD OK and no DOMAIN facts, with a DOMAIN fact twice, or without one DOMAIN fact | Rejected. Added by the [guard hardening](#guard-hardening). |
+| `LeanRV64D.Privilege.Machine` changes on Lean 4.36.0 | The statement dumps stay identical. The guard fails in both kernels: the changed constructor is a model name that no kernel proved. The name is outside `S`. The statement and `obsP0` use it, and `W` of `obs` also reaches it, as a constructor of `LeanRV64D.Privilege`. Rejected. |
+| `obs` loses its `Std.ExtDHashMap.get?` path, and `Std.ExtDHashMap.get?` changes | The statement dumps stay identical. The guard fails in both kernels: `Std.ExtDHashMap.get?` is no LIBRARY row. Rejected. |
+| `obs` loses the same path, and nothing changes | The guard stays OK. The wide closure reaches every changed name of the domain on another path. |
+| `BitVec.extractLsb` changes on Lean 4.36.0 | It is in `S`. It becomes one more LIBRARY row in both kernels, 138 rows. The guard stays OK. Accepted. |
+
+`classify.py --controls` adds these controls to those of
+[Faults and controls](#faults-and-controls):
+
+| Control | Rows that change |
+|---|---|
+| The guard of one kernel fails, with `Std.DHashMap.Internal.AssocList.getCast?` uncovered | all 710 BYPASSED rows become OPEN |
+| The guard fact of one kernel is missing | all 710 BYPASSED rows become OPEN |
+| One kernel lacks the LIBRARY row of `Std.DHashMap.Internal.AssocList.getCast?`, a domain name | all 710 BYPASSED rows become OPEN |
+| One kernel, or both, with the GUARD facts FAILED and then OK, or OK twice, with the GUARD OK and no DOMAIN facts, or with a DOMAIN fact twice | all 710 BYPASSED rows become OPEN ([guard hardening](#guard-hardening)) |
+| One kernel without a DOMAIN fact, with an extra DOMAIN fact, or with another name in place of one | all 710 BYPASSED rows become OPEN ([guard hardening](#guard-hardening)) |
+| A BYPASSED entry is changed and only in `W` of `obs` | that row becomes SELECTED OPEN |
+
+The runner also rejects a scope report without any one of its `KERNEL`,
+`REJECTED` or `ACCEPTED` lines.
+
+The new table has 40 more LIBRARY rows. The evidence text of the 710 BYPASSED
+rows now names the guard. No other row changes.
+[Correction evidence](#correction-evidence) gives the replay.
+
+**A defect of the merged runner.** `check.sh` called `die` but did not source
+`compat/checks.sh`, which defines it. Each failure path still stopped the
+runner with exit status 127, so the runner failed closed, but without its
+message. The correction sources `compat/checks.sh`.
 
 ## Goal and fault
 
@@ -98,9 +220,9 @@ gives each ledger entry one class. The tracked table is
 | Class | Rule | Status | Count |
 |---|---|---|---:|
 | SELECTED | In `S` on one version or both. The change can affect the observable result. | PROVED only if each kernel proves it, otherwise OPEN. PROVED is conditional on the LIBRARY rows. | 17 PROVED |
-| BYPASSED | In `R`, not in `S`. On each version, `p0_sel` proves `obsP0 = obs` for the terms of that version on the P0 domain. | NOT_RELIED only if `p0_sel` holds on both versions and the two statements are identical, otherwise OPEN. It does not depend on `observable_transport`. | 710 NOT_RELIED |
+| BYPASSED | In `R`, not in `S`. On each version, `p0_sel` proves `obsP0 = obs` for the terms of that version on the P0 domain. | NOT_RELIED only if `p0_sel` holds on both versions, the two statements are identical and the domain guard is OK in both kernels, otherwise OPEN. It does not depend on `observable_transport`. | 710 NOT_RELIED |
 | OUTSIDE | In neither closure | NOT_REACHED | 0 |
-| LIBRARY | A changed toolchain name in `S` | ASSUMED, always | 97 |
+| LIBRARY | A changed toolchain name in the wide closure `W` of `obs`. Before the correction: in `S` | ASSUMED, always | 137 (97 at `b68b68cff`) |
 
 No sample of P0 words decides a class. Only the two closures and the
 theorems do.
@@ -201,7 +323,8 @@ by `rfl`. `P5j.selected`, `sel` and `obs` need a rewrite with the
 
 A rebuilt term refers to the kernel's own toolchain constants. So each run
 reads the other version's terms with the kernel's library. Each changed
-toolchain name in `S` is a LIBRARY row. The evidence column gives a local
+toolchain name in the wide closure `W` of `obs` is a LIBRARY row. Before the
+correction, only those in `S` were rows. The evidence column gives a local
 check in each kernel. `LOCAL_RFL` means that the other version's term,
 read with this library, equals this constant by `rfl`. This is no proof of
 the library. Examples:
@@ -213,6 +336,12 @@ the library. Examples:
   `Nat.decEq` and `instDecidableEqFin` stay open in at least one kernel.
 * 26 definitions such as `Nat.add`, `List.length` and the `AssocList`
   helpers are `LOCAL_RFL` in both kernels.
+* None of the 40 rows that the correction adds is `LOCAL_RFL` in both
+  kernels. 14 of them, such as `List.map` and
+  `Std.DHashMap.Internal.AssocList.erase`, are `LOCAL_RFL` in the Lean 4.36.0
+  kernel and `OPEN_UNREADABLE` in the Lean 4.29.0 kernel, because their Lean
+  4.36.0 terms use `._f` helpers that Lean 4.29.0 lacks. The others are
+  helpers or proofs on one side only, or open in both kernels.
 
 The P5a compatibility support, the support patch, code generation and the
 Sail sources are not compared here.
@@ -253,7 +382,7 @@ network access for the first import.
 
 ```sh
 set -e
-base=c4689bdb94d8bced4f44c31e8754bc49ac9adf7a
+base=48ee0c9764756523c177c092f50d455caf789069   # c4689bdb9... before the correction
 d=SpinalLean/profiles/add
 python3 -B scripts/spinallean_tasks.py show P5roots
 scripts/with-lock.sh boom "$d/import/run.sh"
@@ -266,10 +395,10 @@ git diff --check "$base"
 The [runner](../../../profiles/add/transportCases/roots/check.sh) runs the
 P5a import check and hashes both model dumps again. On each Lean version it
 compiles P5u, P5b, P5d and P5j as the P5j runner does, then
-`RootsNative.lean`, then the dump. It runs `Roots.lean` in each kernel and
-`classify.py`. Each report must equal its expected file line by line, and
-the new table must equal `classification.tsv` byte for byte. The runner ends
-with:
+`RootsNative.lean`, then the dump. It runs `Roots.lean` in each kernel,
+`classify.py` and `scope.py`. Each report must equal its expected file line
+by line, and the new table must equal `classification.tsv` byte for byte.
+The runner ends with:
 
 ```text
 REJECTED the Lean 4.36.0 dump as the Lean 4.29.0 terms: its model blocks differ from the P5a base dump
@@ -282,6 +411,11 @@ P5j runner, it compiles `P5b.lean` into the private P5a projects. Remove
 `SpinalLean/profiles/add/import/.build` after all dependent jobs stop.
 
 ## Local evidence
+
+History. This section records the run of the change before the
+correction, with the narrow rule and 97 LIBRARY rows. Its table is
+superseded. [Correction evidence](#correction-evidence) gives the run of the
+correction.
 
 The final run used macOS 27.2.1 on arm64, at base
 `c4689bdb94d8bced4f44c31e8754bc49ac9adf7a` with the change uncommitted. It
@@ -306,6 +440,132 @@ Other checks on the same tree:
 | `spinallean_tasks.py scope P5roots --base c4689bdb9...` | all changes in the declared paths |
 | `git diff --check` | no output |
 
+## Correction evidence
+
+Development run. On 24 December 2026 one job under `scripts/with-lock.sh boom`,
+with `spinal-boom/env.sh`, ran in the review checkout at base `48ee0c976`
+with the change uncommitted. It started at 20:33 London time, after the job
+waited in the lock queue. `import/run.sh` exited 0 in 11 min 37 s from an
+empty `import/.build`. `transportCases/roots/check.sh` then ran in 1 min 37 s.
+Both kernels gave the expected reports, the rebuild lines unchanged and
+`observable_transport` with only `propext`, `Classical.choice` and
+`Quot.sound`. `classify.py` gave 17 SELECTED PROVED, 710 BYPASSED NOT_RELIED
+and 137 LIBRARY ASSUMED, and the guard OK in both kernels. The runner stopped
+at the comparison with the tracked table of `b68b68cff`, as expected. The
+new table differs from it only in the 40 added LIBRARY rows and in the
+evidence text of the 710 BYPASSED rows. It has SHA-256
+`394963404f368174a51649f6500a6692f8ecdabde0d2e53315aa210fb0bde8d9` and is
+now the tracked `classification.tsv`. On the kept outputs of that run,
+`classify.py --controls` and `scope.py` passed, and the scope report equals
+`expected-scope.txt`.
+
+Clean replay. The commit `f94198712` (tree `f4481937e`) was extracted with
+`git archive` into a directory that is not below a Git checkout. One job
+under `scripts/with-lock.sh boom`, with `spinal-boom/env.sh`, ran on macOS
+27.2.1 on arm64 with Python 3.15.2. It started at 21:06 London time on 24
+December 2026.
+
+- `import/run.sh` exited 0 in 11 min 35 s from an empty `import/.build`. The
+  P5a model dump hashes are `2e6a2bf4…` (base) and `11f2577c…` (target), as
+  in the audit and the P5a record.
+- `transportCases/roots/check.sh` exited 0 in 2 min 1 s. Both kernels gave
+  their expected reports. The rebuild lines are those of `b68b68cff`, and
+  `observable_transport` uses only `propext`, `Classical.choice` and
+  `Quot.sound` in both kernels. The LIBRARY lines are 84 + 53 and 114 + 23.
+  The guard is OK in both kernels, with 116 changed domain names, all
+  LIBRARY rows. The classes are 17 SELECTED PROVED, 710 BYPASSED NOT_RELIED
+  and 137 LIBRARY ASSUMED. The new table has SHA-256 `39496340…`, the hash of
+  the tracked `classification.tsv`. The scope report equals
+  `expected-scope.txt`. The run printed 45 `REJECTED` lines and ended with
+  both `PASS` lines.
+
+On the committed tree, `scripts/spinallean-smoke.py` passed with Python
+3.15.2 and 3.11.18, `spinallean_tasks.py scope P5roots --base 48ee0c976…`
+found all changes in the declared paths, and `git diff --check` gave no
+output. The logs and reports of both runs are in the workspace directory
+`.p5roots-fix-20261224/evidence/`. They are not in this fork.
+
+This correction approves no LIBRARY row, axiom, export, pin or trust entry. It
+changes no other task, the P5t ledger, `results.tsv` or `work.tsv`.
+
+## Guard hardening
+
+**Provenance.** On 24 December 2026 an independent adversarial review of
+`48ee0c976..bd0414232` accepted the 137-row correction. It found two gaps
+in `classify.py`. `read_facts` kept only the last GUARD fact and kept the
+DOMAIN facts in a dictionary. So the GUARD facts FAILED and then OK gave
+BYPASSED credit, and so did a GUARD OK with no DOMAIN fact. A DOMAIN fact
+twice also gave credit. The review evidence is in the workspace directory
+`.p5roots-review-20261224/`, which is not in this fork.
+
+**The rule after the hardening.** `classify.py` keeps every GUARD and DOMAIN
+fact. A kernel's guard is OK only if all these conditions are true:
+
+* The kernel has exactly one GUARD fact, and it is OK. No GUARD fact gives
+  MISSING, more than one gives AMBIGUOUS and FAILED gives FAILED.
+* The kernel has at least one DOMAIN fact (else EMPTY), and no name occurs
+  twice (else DUPLICATE).
+* Each DOMAIN fact is a toolchain name with a LIBRARY row of the kernel, or
+  a model name with a proof of the kernel (else FAILED).
+* Both kernels name the same (name, kind) pairs. Both compute the domain
+  from both dumps, so the pairs must agree. Otherwise each OK guard becomes
+  MISMATCHED.
+
+Only OK in both kernels gives NOT_RELIED. Each other status gives the 710
+BYPASSED rows the status OPEN, with the same evidence text as before. A
+GUARD fact other than `p0_sel` OK or FAILED, a DOMAIN fact without three
+fields, an unknown cover, and a single GUARD OK with an UNCOVERED fact still
+stop the run.
+
+`classify.py` cannot see that the same DOMAIN fact is missing in both
+kernels. The fact table has no count of the domain. `scope.py` computes the
+domain again from the dumps and stops the run in that case. Its parser now
+also stops the run on a second GUARD or STATEMENT fact and on a DOMAIN name
+twice. The runner runs `scope.py` after `classify.py` and stops at the first
+failure.
+
+The scope control on `LeanRV64D.Privilege.Machine` said that only the
+statement and `obsP0` use the constructor. `W` of `obs` also reaches it, as
+a constructor of `LeanRV64D.Privilege`. It is outside `S`, so no kernel
+proves it. The label in `scope.py` and in the scope controls table now says
+this. The result of the control is unchanged.
+
+**Delta.** `classify.py`, `scope.py`, `expected-scope.txt` and this record.
+`Roots.lean`, `RootsNative.lean`, `check.sh` and the other expected reports
+do not change. The classify report and `classification.tsv` (SHA-256
+`39496340…`) do not change. The scope report gets eight `REJECTED` lines for
+the fact-table controls and the new label of the `Privilege.Machine` line.
+`classify.py --controls` prints 18 more `REJECTED` lines: ten fact faults in
+each kernel instead of three, and four faults in both kernels. A run of the
+runner must print 71 `REJECTED` lines instead of 45.
+
+**Checks.** These used Python 3.15.2 and 3.11.18 on macOS 27.2.1, with the
+kept inputs and no Lean job. The fact tables and native reports are those of
+the review replay of `bd0414232`. The dumps are the audit dumps of
+`.p5roots-scope-gap-20261224/`, from the same `RootsNative.lean`.
+
+| Check | Result |
+|---|---|
+| `classify.py` on the kept facts | The report equals `expected-classify.txt`. The table equals `classification.tsv` byte for byte. |
+| `classify.py --controls` | exit 0, 36 `REJECTED` lines, the same on both Python versions |
+| `scope.py` on the dumps and the kept facts | exit 0, the report equals the new `expected-scope.txt`, the same on both Python versions |
+| The fault inputs of the review with `classify.py` of `bd0414232` | GUARD FAILED then OK, GUARD OK without DOMAIN facts and a DOMAIN fact twice each give 710 NOT_RELIED, in one kernel or in both |
+| The same inputs with the new `classify.py` | 0 NOT_RELIED, 710 BYPASSED OPEN. The guards are AMBIGUOUS, EMPTY or MISMATCHED, and DUPLICATE. |
+| One DOMAIN fact missing in both kernels | Both versions of `classify.py` give 710 NOT_RELIED. Both versions of `scope.py` stop the run. |
+| GUARD FAILED then OK, or a DOMAIN fact twice, with `scope.py` of `bd0414232` | exit 0 |
+| The same with the new `scope.py` | stops the run |
+
+The evidence of these checks is in the workspace directory
+`.p5roots-guard-20261224/`, which is not in this fork. No locked replay of
+the hardened tree has run yet. A merged, locked replay of
+`import/run.sh` and `transportCases/roots/check.sh` is still required before
+integration.
+
+`.p5roots-fix-20261224/evidence/SHA256SUMS` lists itself with the hash of an
+empty file, because the file was hashed while it was being written. So
+`shasum -c` reports FAILED for that one line and OK for every other file.
+The file is left unchanged.
+
 ## Limits
 
 - The classification covers the P0 domain of P5j: every word with
@@ -327,13 +587,27 @@ Other checks on the same tree:
 - A swap of `NTL_P1` and `NTL_PALL` leaves the observations unchanged. Equal
   observations do not show distinct decoder identities. That needs separate
   evidence.
-- Each kernel reads the other version's terms with its own library. The 97
+- Each kernel reads the other version's terms with its own library. The 137
   LIBRARY rows are assumptions, and SELECTED PROVED is conditional on them.
-  This result approves none of them. A local `rfl` check of a library name is
-  no proof that the two libraries agree.
+  BYPASSED NOT_RELIED is conditional on the 116 of them in the domain of
+  `p0_sel`. This result approves none of them. A local `rfl` check of a
+  library name is no proof that the two libraries agree.
 - The connection between the two statements of `p0_sel` is the byte equality
-  of their dumps and the kernel equality of `obs`. The two native proofs are
-  separate. No single kernel checks both.
+  of their dumps, the domain guard and the kernel equality of `obs`. The two
+  native proofs are separate. No single kernel checks both.
+- The LIBRARY rows and the domain guard use the closure rule of `Dump.lean`.
+  The check requires that this rule gives each dump from the five roots, and
+  `scope.py` repeats the rule outside Lean. A name that no term, theorem type
+  or constructor list of a dumped block names is outside both. The guard
+  counts a changed name as covered if it is a LIBRARY row. It does not ask on
+  which path `obs` reaches the name.
+- The rebuild and `observable_transport` still use the narrow closure. A
+  changed model name that only the wide closure reaches would stay OPEN. On
+  these pins there is none.
+- `classify.py` checks that the DOMAIN facts are distinct, not empty and
+  the same in both kernels. It cannot check that they are complete: the same
+  fact missing in both kernels needs `scope.py`, which computes the domain
+  from the dumps. Credit is valid only for a run in which both pass.
 - The dump reader of `compat/lean/Transport.lean` and `Dump.lean` are trusted
   to print and read the kernel terms faithfully. The P5a import supplies the
   model dumps.
@@ -341,6 +615,9 @@ Other checks on the same tree:
   does not expand the processor claim.
 
 ## Integration
+
+History. This section records the merge `b68b68cff` and its replay, with the
+narrow rule and 97 LIBRARY rows. The correction does not change it.
 
 The reviewed commit `610db5c52` (base `c4689bdb9`) was merged with
 `--no-ff` as `b68b68cffe95f3d96413ce4a7e0df420cdadbb42` on `aad7b0235`.

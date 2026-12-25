@@ -2,6 +2,8 @@
 # Every line must occur, in this order, and the report must have no other line.
 # classify.py on the two fact tables and the two native reports.
 CLASS BYPASSED NOT_RELIED: 710
-CLASS LIBRARY ASSUMED: 97
+CLASS LIBRARY ASSUMED: 137
 CLASS SELECTED PROVED: 17
 PINS p0_sel on Lean 4.29.0: True, on Lean 4.36.0: True; observable_transport in the Lean 4.36.0 kernel PROVED, in the Lean 4.29.0 kernel PROVED
+GUARD p0_sel domain in the Lean 4.36.0 kernel: OK; 116 changed names, 116 LIBRARY rows, 0 proved model names, 0 uncovered
+GUARD p0_sel domain in the Lean 4.29.0 kernel: OK; 116 changed names, 116 LIBRARY rows, 0 proved model names, 0 uncovered

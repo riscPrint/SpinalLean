@@ -1,0 +1,27 @@
+# The exact report. check.sh ignores lines that start with #.
+# Every line must occur, in this order, and the report must have no other line.
+# scope.py on the two P5roots dumps, the two fact tables and the new classification.
+DUMP RULE: the five roots give all 7289 Lean 4.29.0 and 7475 Lean 4.36.0 dumped names
+KERNEL Lean 4.36.0: the facts equal this check; LIBRARY 84 + 53 = 137 names, 0 changed model names outside the narrow closure, domain 116 changed names, 116 LIBRARY, 0 PROVED, 0 uncovered, guard OK
+KERNEL Lean 4.29.0: the facts equal this check; LIBRARY 114 + 23 = 137 names, 0 changed model names outside the narrow closure, domain 116 changed names, 116 LIBRARY, 0 PROVED, 0 uncovered, guard OK
+TABLE: 137 LIBRARY rows, the same names in both kernels
+REJECTED the rule without constructors: the five roots miss 130 Lean 4.29.0 and 150 Lean 4.36.0 dumped names, and it loses 40 LIBRARY rows, among them List.map and Std.DHashMap.Internal.AssocList.erase
+REJECTED the rule without theorem types: the five roots miss 7 Lean 4.29.0 and 17 Lean 4.36.0 dumped names; it keeps all 137 LIBRARY rows
+REJECTED the rule of the rebuild (narrow, as merged in b68b68cff): the five roots miss 136 Lean 4.29.0 and 166 Lean 4.36.0 dumped names, and it loses 40 LIBRARY rows, among them List.map and Std.DHashMap.Internal.AssocList.erase
+REJECTED Lean 4.36.0 kernel facts without the LIBRARY row List.map
+REJECTED a table without the LIBRARY row List.map
+REJECTED Lean 4.36.0 kernel facts without the LIBRARY row Std.DHashMap.Internal.AssocList.erase
+REJECTED a table without the LIBRARY row Std.DHashMap.Internal.AssocList.erase
+REJECTED Lean 4.36.0 kernel facts with GUARD FAILED then OK
+REJECTED Lean 4.36.0 kernel facts with the GUARD OK and no DOMAIN facts
+REJECTED Lean 4.36.0 kernel facts with the DOMAIN fact Std.DHashMap.Internal.AssocList.getCast? twice
+REJECTED Lean 4.36.0 kernel facts with no DOMAIN fact Std.DHashMap.Internal.AssocList.getCast?
+REJECTED Lean 4.29.0 kernel facts with GUARD FAILED then OK
+REJECTED Lean 4.29.0 kernel facts with the GUARD OK and no DOMAIN facts
+REJECTED Lean 4.29.0 kernel facts with the DOMAIN fact Std.DHashMap.Internal.AssocList.getCast? twice
+REJECTED Lean 4.29.0 kernel facts with no DOMAIN fact Std.DHashMap.Internal.AssocList.getCast?
+REJECTED LeanRV64D.Privilege.Machine changes (a model constructor outside the narrow closure of obs; the statement and obsP0 use it, the wide closure of obs reaches it as a constructor of LeanRV64D.Privilege): identical p0_sel statements, the domain guard fails in both kernels, uncovered LeanRV64D.Privilege.Machine
+REJECTED obs loses its Std.ExtDHashMap.get? path and Std.ExtDHashMap.get? changes: identical p0_sel statements, the domain guard fails in both kernels, uncovered Std.ExtDHashMap.get?
+NOTE obs without its Std.ExtDHashMap.get? path and no change: the guard stays OK, because the wide closure of obs reaches every changed domain name another way
+ACCEPTED BitVec.extractLsb changes (a statement name in the closure of obs): one more LIBRARY row in both kernels, 138 rows, the domain guard stays OK
+PASS P5roots scope: the facts of both kernels equal this check, controls rejected
