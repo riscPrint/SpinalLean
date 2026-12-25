@@ -52,7 +52,8 @@ object SequentialEquivalence {
       (m.registers.map(r => s"${r.lean} := ${read(r.tpe, position(at + r.lean))}") ++
         m.stateful.map(i => s"${i.lean} := ${state(i.module, s"$at${i.lean}.")}")).mkString("{ ", ", ", " }")
     val shown = m.outputs.map(p => s"r.out.${p.lean}") ++ registers(m).map(r => s"r.next.${r.lean}")
-    Equivalence.write(new File(dir, "Trace.lean"),
+    val traceFile = new File(dir, "Trace.lean")
+    Equivalence.write(traceFile,
       generated + "\n" +
       s"""section TraceRunner
          |open ${m.namespace}
@@ -72,10 +73,11 @@ object SequentialEquivalence {
          |  IO.FS.writeFile args[1]! ("\\n".intercalate out.toList ++ "\\n")
          |end TraceRunner
          |""".stripMargin)
-    Equivalence.write(new File(dir, "traces.txt"), file(ts, 10))
+    val tracesFile = new File(dir, "traces.txt")
+    Equivalence.write(tracesFile, file(ts, 10))
     val outFile = new File(dir, "lean-trace-out.txt")
-    val log = Equivalence.run(Seq("lean", "--run", "Trace.lean", "traces.txt", outFile.getName), dir)
-    require(log.isEmpty, s"Lean reported messages for ${report.lean}\n$log")
+    val totalCycles = ts.map(_.inputs.size).sum
+    LeanWorkerPool.run(traceFile, tracesFile, outFile, totalCycles)
     Equivalence.parse(new String(Files.readAllBytes(outFile.toPath), UTF_8), 10)
   }
 

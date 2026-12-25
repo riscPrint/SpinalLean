@@ -94,7 +94,7 @@ object Equivalence {
       val cxxVer = run(Seq(cxx, "--version"), cwd).linesIterator.take(2).mkString("\n")
       val isClang = cxxVer.toLowerCase.contains("clang")
       val ldFlags: Seq[String] =
-        if (isMac) Nil
+        if (isMac) Seq("-Wl,-U,__Z15vl_time_stamp64v,-U,__Z13sc_time_stampv,-U,_vlog_startup_routines")
         else {
           val ok = scala.util.Try(Process(Seq("ld.lld", "--version")).!(ProcessLogger(_ => ())) == 0).getOrElse(false)
           if (ok) Seq("-fuse-ld=lld") else Nil
@@ -194,8 +194,8 @@ object Equivalence {
   /** Compiles the generated Lean file unchanged. */
   def compileLean(report: LeanReport[_ <: Component]): File = {
     val dir = report.lean.getAbsoluteFile.getParentFile
-    val log = run(Seq("lean", "-o", report.lean.getName.stripSuffix(".lean") + ".olean", report.lean.getName), dir)
-    require(log.isEmpty, s"Lean reported messages for ${report.lean}\n$log")
+    val olean = new File(dir, report.lean.getName.stripSuffix(".lean") + ".olean")
+    LeanWorkerPool.compile(report.lean, olean)
     dir
   }
 
@@ -205,7 +205,8 @@ object Equivalence {
     val generated = new String(Files.readAllBytes(report.lean.toPath), UTF_8)
     def read(p: Port, n: Int) = if (p.tpe.spinal == "Bool") s"a[$n]! != 0" else s"BitVec.ofNat ${p.tpe.width} a[$n]!"
     def show(p: Port) = if (p.tpe.spinal == "Bool") s"toString o.${p.lean}.toNat" else s"toString o.${p.lean}.toNat"
-    write(new File(dir, "Run.lean"),
+    val runFile = new File(dir, "Run.lean")
+    write(runFile,
       generated + "\n" +
       s"""def main (args : List String) : IO Unit := do
          |  let mut out := #[]
@@ -215,10 +216,10 @@ object Equivalence {
          |    out := out.push (" ".intercalate [${m.outputs.map(show).mkString(", ")}])
          |  IO.FS.writeFile args[1]! ("\\n".intercalate out.toList ++ "\\n")
          |""".stripMargin)
-    write(new File(dir, "vectors.txt"), vs.map(_.mkString(" ")).mkString("", "\n", "\n"))
+    val vecFile = new File(dir, "vectors.txt")
+    write(vecFile, vs.map(_.mkString(" ")).mkString("", "\n", "\n"))
     val outFile = new File(dir, "lean-out.txt")
-    val log = run(Seq("lean", "--run", "Run.lean", "vectors.txt", outFile.getName), dir)
-    require(log.isEmpty, s"Lean reported messages for ${report.lean}\n$log")
+    LeanWorkerPool.run(runFile, vecFile, outFile, vs.size)
     parse(new String(Files.readAllBytes(outFile.toPath), UTF_8), 10)
   }
 
