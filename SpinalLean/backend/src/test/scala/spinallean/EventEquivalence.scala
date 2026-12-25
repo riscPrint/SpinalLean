@@ -63,8 +63,7 @@ object EventEquivalence {
          |  dut.final();
          |}
          |""".stripMargin)
-    Equivalence.run(Seq("verilator", "--cc", "--exe", "--build", "-j", "2", "--Mdir", "obj-events",
-      "--top-module", top, rtl.getName, "events.cpp"), dir)
+    Equivalence.buildVerilator("obj-events", top, Nil, rtl.getName, "events.cpp", dir)
     new Simulation(new File(dir, s"obj-events/V$top"), events.map(_.time), outputs.size)
   }
 

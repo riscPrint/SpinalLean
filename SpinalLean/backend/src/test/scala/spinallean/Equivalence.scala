@@ -68,6 +68,7 @@ object Equivalence {
     !sys.env.get("SPINALLEAN_FAST_VERILATOR").exists(v => v == "0" || v.equalsIgnoreCase("false"))
 
   private[spinallean] final case class VerilatorRuntime(
+      runtimeKey: String,
       cxx: String,
       isClang: Boolean,
       verilatorRoot: String,
@@ -82,6 +83,89 @@ object Equivalence {
 
   private def sha256Hex(s: String): String =
     MessageDigest.getInstance("SHA-256").digest(s.getBytes(UTF_8)).map("%02x".format(_)).mkString
+
+  private def defaultSharedCacheDir(sub: String): File = {
+    val base = sys.env.get("XDG_CACHE_HOME").filter(_.nonEmpty)
+      .map(new File(_))
+      .getOrElse(new File(System.getProperty("user.home", "."), ".cache"))
+    new File(new File(base, "spinallean"), sub)
+  }
+
+  private lazy val verilatorBinCacheDir: Option[File] = {
+    sys.env.get("SPINALLEAN_VERILATOR_BIN_CACHE").map(_.trim) match {
+      case Some(v) if v == "0" || v.equalsIgnoreCase("false") || v.equalsIgnoreCase("off") => None
+      case Some(v) if v.nonEmpty => Some(new File(v).getAbsoluteFile)
+      case _ => Some(defaultSharedCacheDir("verilator-bins").getAbsoluteFile)
+    }
+  }
+
+  private lazy val copyCachedBinaries: Boolean =
+    sys.env.get("SPINALLEAN_VERILATOR_BIN_COPY").exists(v => v == "1" || v.equalsIgnoreCase("true"))
+
+  private def verilatorBinKey(rt: VerilatorRuntime, top: String, extra: Seq[String], rtlFile: File, driverFile: File): String = {
+    val md = MessageDigest.getInstance("SHA-256")
+    def feed(s: String): Unit = {
+      val b = s.getBytes(UTF_8)
+      md.update(b)
+      md.update(0.toByte)
+    }
+    feed("vbin-v1")
+    feed(rt.runtimeKey)
+    feed(s"${System.getProperty("os.name", "")}-${System.getProperty("os.arch", "")}")
+    feed(rt.ldFlags.mkString(" "))
+    feed(top)
+    feed(extra.mkString("\u0001"))
+    md.update(Files.readAllBytes(rtlFile.toPath))
+    md.update(0.toByte)
+    md.update(Files.readAllBytes(driverFile.toPath))
+    md.digest().map("%02x".format(_)).mkString.take(32)
+  }
+
+  private def materializeCachedBinary(cachedBin: File, exe: File): Boolean = {
+    if (!cachedBin.isFile || cachedBin.length() <= 0) return false
+    exe.getParentFile.mkdirs()
+    Files.deleteIfExists(exe.toPath)
+    if (!copyCachedBinaries && cachedBin.canExecute) {
+      try {
+        Files.createSymbolicLink(exe.toPath, cachedBin.toPath.toAbsolutePath)
+        return true
+      } catch {
+        case _: Throwable => // Fall back to copy below (e.g. symlink unsupported).
+      }
+    }
+    try {
+      Files.copy(cachedBin.toPath, exe.toPath, StandardCopyOption.REPLACE_EXISTING)
+      exe.setExecutable(true)
+      true
+    } catch {
+      case _: Throwable =>
+        Files.deleteIfExists(exe.toPath)
+        false
+    }
+  }
+
+  private def storeCachedBinary(exe: File, cachedBin: File): Unit = {
+    try {
+      val shard = cachedBin.getParentFile
+      shard.mkdirs()
+      val tmp = Files.createTempFile(shard.toPath, s".tmp-${cachedBin.getName}-", ".bin")
+      try {
+        Files.copy(exe.toPath, tmp, StandardCopyOption.REPLACE_EXISTING)
+        tmp.toFile.setReadable(true, false)
+        tmp.toFile.setExecutable(true, false)
+        try {
+          Files.move(tmp, cachedBin.toPath, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        } catch {
+          case _: Throwable =>
+            Files.move(tmp, cachedBin.toPath, StandardCopyOption.REPLACE_EXISTING)
+        }
+      } finally {
+        Files.deleteIfExists(tmp)
+      }
+    } catch {
+      case _: Throwable => () // Cache write failure is non-fatal; exe is already built locally.
+    }
+  }
 
   private def ensureVerilatorRuntime(cwd: File): VerilatorRuntime = {
     cachedRuntime.foreach(return _)
@@ -103,7 +187,7 @@ object Equivalence {
       val key = sha256Hex(s"$vver\n$cxxVer\n$vroot\n${flags.mkString(" ")}\nfast-v1").take(16)
       val baseCache = sys.env.get("SPINALLEAN_VERILATOR_CACHE").filter(_.nonEmpty)
         .map(new File(_))
-        .getOrElse(new File("target/verilator-fast-cache"))
+        .getOrElse(defaultSharedCacheDir("verilator-fast"))
       val dir = new File(baseCache, key).getAbsoluteFile
       dir.mkdirs()
 
@@ -151,7 +235,7 @@ object Equivalence {
           rm(buildDir)
         }
       }
-      val rt = VerilatorRuntime(cxx, isClang, vroot, flags, ldFlags, lib, pchHeader, pchBinary)
+      val rt = VerilatorRuntime(key, cxx, isClang, vroot, flags, ldFlags, lib, pchHeader, pchBinary)
       cachedRuntime = Some(rt)
       rt
     }
@@ -163,8 +247,15 @@ object Equivalence {
       return
     }
     val rt = ensureVerilatorRuntime(dir)
-    run(Seq("verilator", "--cc") ++ extra ++ Seq("-Wno-fatal", "-Wno-lint", "-Wno-style", "-O0", "--Mdir", mdir, "--top-module", top, rtlName), dir)
     val objDir = new File(dir, mdir)
+    val exe = new File(objDir, s"V$top")
+    val cachedBinOpt: Option[File] = verilatorBinCacheDir.map { base =>
+      val key = verilatorBinKey(rt, top, extra, new File(dir, rtlName), new File(dir, driverCpp))
+      new File(new File(base, key.take(2)), key)
+    }
+    if (cachedBinOpt.exists(materializeCachedBinary(_, exe))) return
+
+    run(Seq("verilator", "--cc") ++ extra ++ Seq("-Wno-fatal", "-Wno-lint", "-Wno-style", "-O0", "--Mdir", mdir, "--top-module", top, rtlName), dir)
     val cpps = Option(objDir.listFiles).toSeq.flatten
       .map(_.getName)
       .filter(n => n.endsWith(".cpp") && n != "unity.cpp")
@@ -179,6 +270,7 @@ object Equivalence {
         Seq(s"$mdir/unity.cpp", driverCpp, rt.libPath.getPath, "-lpthread", "-o", s"$mdir/V$top"),
       dir
     )
+    cachedBinOpt.foreach(storeCachedBinary(exe, _))
   }
 
   private[spinallean] def run(cmd: Seq[String], cwd: File): String = {

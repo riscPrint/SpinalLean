@@ -135,9 +135,14 @@ private[spinallean] object LeanWorkerPool {
         val libdir = new File(new File(sysroot, "lib"), "lean").getAbsolutePath
         val osArch = s"${System.getProperty("os.name", "")}-${System.getProperty("os.arch", "")}"
         val key = sha256Hex(s"$leanVer\n$sysroot\n$osArch\n$WorkerSource\nv1").take(16)
+        val defaultCache = new File(
+          new File(sys.env.get("XDG_CACHE_HOME").filter(_.nonEmpty).map(new File(_))
+            .getOrElse(new File(System.getProperty("user.home", "."), ".cache")), "spinallean"),
+          "lean-worker"
+        )
         val baseCache = sys.env.get("SPINALLEAN_LEAN_WORKER_CACHE").filter(_.nonEmpty)
           .map(new File(_))
-          .getOrElse(new File("target/lean-worker-cache"))
+          .getOrElse(defaultCache)
         val dir = new File(baseCache, key).getAbsoluteFile
         dir.mkdirs()
         val bin = new File(dir, "spinallean-worker")

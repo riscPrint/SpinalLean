@@ -86,8 +86,7 @@ class SwitchSpec extends AnyFunSuite {
          |}
          |""".stripMargin)
     Equivalence.write(new File(dir, "vectors.txt"), vs.map(_.mkString(" ")).mkString("", "\n", "\n"))
-    Equivalence.run(Seq("verilator", "--cc", "--exe", "--build", "-j", "2", "-Wno-fatal", "-Wno-lint", "-Wno-style", "-O0",
-      "--Mdir", "obj", "--top-module", top, rtl.getName, "main.cpp"), dir)
+    Equivalence.buildVerilator("obj", top, Nil, rtl.getName, "main.cpp", dir)
     val rows = Equivalence.parse(Equivalence.run(Seq(s"${dir.getPath}/obj/V$top", "vectors.txt"), dir), 16)
     assert(rows.size == vs.size && rows.forall(_.size == outputs.size))
     rows.map(r => outputs.zip(r).toMap)
