@@ -1,9 +1,13 @@
 package spinallean
 
 import java.io.File
+import java.nio.charset.StandardCharsets.UTF_8
+import java.nio.file.Files
 
 import spinal.core._
 
+import scala.concurrent.{Await, ExecutionContext, Future}
+import scala.concurrent.duration.Duration
 import scala.util.Random
 
 /** Runs the generated Lean model and the emitted Verilog over several clock edges.
@@ -39,8 +43,9 @@ object SequentialEquivalence {
   }
 
   def runLean(report: LeanReport[_ <: Component], ts: Seq[Trace]): Seq[Seq[BigInt]] = {
-    val dir = Equivalence.compileLean(report)
+    val dir = report.lean.getAbsoluteFile.getParentFile
     val m = report.design.top.module
+    val generated = new String(Files.readAllBytes(report.lean.toPath), UTF_8)
     def read(t: HwType, n: Int) = if (t.spinal == "Bool") s"a[$n]! != 0" else s"BitVec.ofNat ${t.width} a[$n]!"
     val position = registers(m).map(_.lean).zipWithIndex.toMap
     def state(m: LeanModule, at: String): String =
@@ -48,23 +53,30 @@ object SequentialEquivalence {
         m.stateful.map(i => s"${i.lean} := ${state(i.module, s"$at${i.lean}.")}")).mkString("{ ", ", ", " }")
     val shown = m.outputs.map(p => s"r.out.${p.lean}") ++ registers(m).map(r => s"r.next.${r.lean}")
     Equivalence.write(new File(dir, "Trace.lean"),
-      s"""import ${report.lean.getName.stripSuffix(".lean")}
+      generated + "\n" +
+      s"""section TraceRunner
          |open ${m.namespace}
-         |def state (a : Array Nat) : State := ${state(m, "")}
-         |def inputs (a : Array Nat) : Inputs := ${m.inputs.zipWithIndex.map { case (p, n) => s"${p.lean} := ${read(p.tpe, n)}" }.mkString("{ ", ", ", " }")}
+         |private def traceState (a : Array Nat) : State := ${state(m, "")}
+         |private def traceInputs (a : Array Nat) : Inputs := ${m.inputs.zipWithIndex.map { case (p, n) => s"${p.lean} := ${read(p.tpe, n)}" }.mkString("{ ", ", ", " }")}
          |def main (args : List String) : IO Unit := do
-         |  let mut s := state (Array.replicate ${position.size} 0)
+         |  let mut s := traceState (Array.replicate ${position.size} 0)
+         |  let mut out := #[]
          |  for line in (← IO.FS.lines args.head!) do
          |    let words := line.splitOn " "
          |    let a := (words.tail!.map String.toNat!).toArray
-         |    if words.head! == "S" then s := state a
+         |    if words.head! == "S" then s := traceState a
          |    else
-         |      let r := SpinalLean.Generated.${m.namespace.split('.').last}.step s (inputs a)
+         |      let r := SpinalLean.Generated.${m.namespace.split('.').last}.step s (traceInputs a)
          |      s := r.next
-         |      IO.println (" ".intercalate [${shown.map(x => s"toString $x.toNat").mkString(", ")}])
+         |      out := out.push (" ".intercalate [${shown.map(x => s"toString $x.toNat").mkString(", ")}])
+         |  IO.FS.writeFile args[1]! ("\\n".intercalate out.toList ++ "\\n")
+         |end TraceRunner
          |""".stripMargin)
     Equivalence.write(new File(dir, "traces.txt"), file(ts, 10))
-    Equivalence.parse(Equivalence.run(Seq("env", "LEAN_PATH=.", "lean", "--run", "Trace.lean", "traces.txt"), dir), 10)
+    val outFile = new File(dir, "lean-trace-out.txt")
+    val log = Equivalence.run(Seq("lean", "--run", "Trace.lean", "traces.txt", outFile.getName), dir)
+    require(log.isEmpty, s"Lean reported messages for ${report.lean}\n$log")
+    Equivalence.parse(new String(Files.readAllBytes(outFile.toPath), UTF_8), 10)
   }
 
   def runVerilator(report: LeanReport[_ <: Component], ts: Seq[Trace]): Seq[Seq[BigInt]] = {
@@ -121,14 +133,17 @@ object SequentialEquivalence {
          |}
          |""".stripMargin)
     Equivalence.write(new File(dir, "traces.hex"), file(ts, 16))
-    Equivalence.run(Equivalence.verilatorBuildArgs("obj-trace", top, Seq("--vpi", "--public-flat-rw"), Seq(report.rtl.getName, "trace.cpp")), dir)
+    Equivalence.buildVerilator("obj-trace", top, Seq("--vpi", "--public-flat-rw"), report.rtl.getName, "trace.cpp", dir)
     Equivalence.parse(Equivalence.run(Seq(s"${dir.getPath}/obj-trace/V$top", "traces.hex"), dir), 16)
   }
 
   def check(report: LeanReport[_ <: Component], seed: Long): Seq[Mismatch] = {
     val m = report.design.top.module
     val ts = traces(m, seed)
-    val (lean, rtl) = (runLean(report, ts), runVerilator(report, ts))
+    implicit val ec: ExecutionContext = ExecutionContext.global
+    val leanF = Future(runLean(report, ts))
+    val rtlF = Future(runVerilator(report, ts))
+    val (lean, rtl) = (Await.result(leanF, Duration.Inf), Await.result(rtlF, Duration.Inf))
     val cycles = for (t <- ts; n <- t.inputs.indices) yield (t, n)
     val names = m.outputs.map(_.rtl) ++ registers(m).map("next " + _.rtl)
     require(lean.size == cycles.size && rtl.size == cycles.size, s"expected ${cycles.size} cycles, got Lean ${lean.size} and RTL ${rtl.size}")

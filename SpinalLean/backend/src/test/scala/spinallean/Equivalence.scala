@@ -1,10 +1,14 @@
 package spinallean
 
 import java.io.File
-import java.nio.file.Files
+import java.nio.charset.StandardCharsets.UTF_8
+import java.nio.file.{Files, StandardCopyOption}
+import java.security.MessageDigest
 
 import spinal.core._
 
+import scala.concurrent.{Await, ExecutionContext, Future}
+import scala.concurrent.duration.Duration
 import scala.sys.process._
 import scala.util.Random
 
@@ -60,6 +64,123 @@ object Equivalence {
       Seq("--Mdir", mdir, "--top-module", top) ++
       files
 
+  private[spinallean] lazy val fastVerilatorEnabled: Boolean =
+    !sys.env.get("SPINALLEAN_FAST_VERILATOR").exists(v => v == "0" || v.equalsIgnoreCase("false"))
+
+  private[spinallean] final case class VerilatorRuntime(
+      cxx: String,
+      isClang: Boolean,
+      verilatorRoot: String,
+      flags: Seq[String],
+      ldFlags: Seq[String],
+      libPath: File,
+      pchHeader: File,
+      pchBinary: File)
+
+  private val runtimeLock = new AnyRef
+  @volatile private var cachedRuntime: Option[VerilatorRuntime] = None
+
+  private def sha256Hex(s: String): String =
+    MessageDigest.getInstance("SHA-256").digest(s.getBytes(UTF_8)).map("%02x".format(_)).mkString
+
+  private def ensureVerilatorRuntime(cwd: File): VerilatorRuntime = {
+    cachedRuntime.foreach(return _)
+    runtimeLock.synchronized {
+      cachedRuntime.foreach(return _)
+      val vroot = run(Seq("verilator", "-getenv", "VERILATOR_ROOT"), cwd).trim
+      val vver = run(Seq("verilator", "--version"), cwd).trim
+      val isMac = System.getProperty("os.name", "").toLowerCase.contains("mac")
+      val cxx = sys.env.get("CXX").filter(_.nonEmpty).getOrElse(if (isMac) "c++" else "g++")
+      val cxxVer = run(Seq(cxx, "--version"), cwd).linesIterator.take(2).mkString("\n")
+      val isClang = cxxVer.toLowerCase.contains("clang")
+      val ldFlags: Seq[String] =
+        if (isMac) Nil
+        else {
+          val ok = scala.util.Try(Process(Seq("ld.lld", "--version")).!(ProcessLogger(_ => ())) == 0).getOrElse(false)
+          if (ok) Seq("-fuse-ld=lld") else Nil
+        }
+      val flags = Seq("-O0", "-pipe", "-std=gnu++17", "-faligned-new", "-Wno-attributes", "-Wno-deprecated-declarations")
+      val key = sha256Hex(s"$vver\n$cxxVer\n$vroot\n${flags.mkString(" ")}\nfast-v1").take(16)
+      val baseCache = sys.env.get("SPINALLEAN_VERILATOR_CACHE").filter(_.nonEmpty)
+        .map(new File(_))
+        .getOrElse(new File("target/verilator-fast-cache"))
+      val dir = new File(baseCache, key).getAbsoluteFile
+      dir.mkdirs()
+
+      val lib = new File(dir, "libverilated_vpi.a")
+      val pchHeader = new File(dir, "vpch.hpp")
+      val pchBinary = new File(dir, if (isClang) "vpch.hpp.pch" else "vpch.hpp.gch")
+      val inc = Seq(s"-I$vroot/include", s"-I$vroot/include/vltstd")
+
+      if (!lib.isFile || !pchHeader.isFile || !pchBinary.isFile) {
+        val buildDir = Files.createTempDirectory(dir.toPath, ".build-").toFile
+        try {
+          val rtSrcs = Seq("verilated.cpp", "verilated_threads.cpp", "verilated_vpi.cpp")
+          val objs = rtSrcs.map { name =>
+            val src = new File(s"$vroot/include/$name")
+            val obj = new File(buildDir, s"$name.o")
+            run(Seq(cxx, "-c") ++ flags ++ inc ++ Seq(src.getPath, "-o", obj.getPath), buildDir)
+            obj
+          }
+          val tmpLib = new File(buildDir, "libverilated_vpi.a")
+          run(Seq("ar", "rcs", tmpLib.getPath) ++ objs.map(_.getPath), buildDir)
+          val pchContent =
+            """#include "verilated.h"
+              |#include "verilated_syms.h"
+              |#include "verilated_vpi.h"
+              |#include <cstdio>
+              |#include <cstdlib>
+              |#include <fstream>
+              |#include <memory>
+              |#include <string>
+              |#include <utility>
+              |""".stripMargin
+          val tmpHeader = new File(buildDir, "vpch.hpp")
+          write(tmpHeader, pchContent)
+          // For GCC, compile against the final header path so timestamps/path match if needed;
+          // copy header into place first, then build PCH into temp and atomically rename.
+          if (!pchHeader.isFile) {
+            Files.move(tmpHeader.toPath, pchHeader.toPath, StandardCopyOption.REPLACE_EXISTING)
+          }
+          val tmpPch = new File(buildDir, pchBinary.getName)
+          run(Seq(cxx, "-x", "c++-header") ++ flags ++ inc ++ Seq(pchHeader.getPath, "-o", tmpPch.getPath), buildDir)
+          Files.move(tmpLib.toPath, lib.toPath, StandardCopyOption.REPLACE_EXISTING)
+          Files.move(tmpPch.toPath, pchBinary.toPath, StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+          def rm(f: File): Unit = { Option(f.listFiles).toSeq.flatten.foreach(rm); f.delete() }
+          rm(buildDir)
+        }
+      }
+      val rt = VerilatorRuntime(cxx, isClang, vroot, flags, ldFlags, lib, pchHeader, pchBinary)
+      cachedRuntime = Some(rt)
+      rt
+    }
+  }
+
+  private[spinallean] def buildVerilator(mdir: String, top: String, extra: Seq[String], rtlName: String, driverCpp: String, dir: File): Unit = {
+    if (!fastVerilatorEnabled) {
+      run(verilatorBuildArgs(mdir, top, extra, Seq(rtlName, driverCpp)), dir)
+      return
+    }
+    val rt = ensureVerilatorRuntime(dir)
+    run(Seq("verilator", "--cc") ++ extra ++ Seq("-Wno-fatal", "-Wno-lint", "-Wno-style", "-O0", "--Mdir", mdir, "--top-module", top, rtlName), dir)
+    val objDir = new File(dir, mdir)
+    val cpps = Option(objDir.listFiles).toSeq.flatten
+      .map(_.getName)
+      .filter(n => n.endsWith(".cpp") && n != "unity.cpp")
+      .sorted
+    require(cpps.nonEmpty, s"verilator --cc produced no .cpp files in $objDir")
+    val unity = new File(objDir, "unity.cpp")
+    write(unity, cpps.map(c => s"""#include "$c"""").mkString("", "\n", "\n"))
+    val pchArgs = if (rt.isClang) Seq("-include-pch", rt.pchBinary.getPath) else Seq("-include", rt.pchHeader.getPath)
+    val inc = Seq(s"-I$mdir", s"-I${rt.verilatorRoot}/include", s"-I${rt.verilatorRoot}/include/vltstd")
+    run(
+      Seq(rt.cxx) ++ rt.flags ++ rt.ldFlags ++ pchArgs ++ inc ++
+        Seq(s"$mdir/unity.cpp", driverCpp, rt.libPath.getPath, "-lpthread", "-o", s"$mdir/V$top"),
+      dir
+    )
+  }
+
   private[spinallean] def run(cmd: Seq[String], cwd: File): String = {
     // The logger reads stdout and stderr on two threads. StringBuffer appends each complete line atomically.
     val out = new StringBuffer
@@ -79,20 +200,26 @@ object Equivalence {
   }
 
   def runLean(report: LeanReport[_ <: Component], vs: Seq[Seq[BigInt]]): Seq[Seq[BigInt]] = {
-    val dir = compileLean(report)
+    val dir = report.lean.getAbsoluteFile.getParentFile
     val m = report.design.top.module
+    val generated = new String(Files.readAllBytes(report.lean.toPath), UTF_8)
     def read(p: Port, n: Int) = if (p.tpe.spinal == "Bool") s"a[$n]! != 0" else s"BitVec.ofNat ${p.tpe.width} a[$n]!"
     def show(p: Port) = if (p.tpe.spinal == "Bool") s"toString o.${p.lean}.toNat" else s"toString o.${p.lean}.toNat"
     write(new File(dir, "Run.lean"),
-      s"""import ${report.lean.getName.stripSuffix(".lean")}
-         |def main (args : List String) : IO Unit := do
+      generated + "\n" +
+      s"""def main (args : List String) : IO Unit := do
+         |  let mut out := #[]
          |  for line in (← IO.FS.lines args.head!) do
          |    let a := ((line.splitOn " ").map String.toNat!).toArray
          |    let o := ${m.namespace}.eval { ${m.inputs.zipWithIndex.map { case (p, n) => s"${p.lean} := ${read(p, n)}" }.mkString(", ")} }
-         |    IO.println (" ".intercalate [${m.outputs.map(show).mkString(", ")}])
+         |    out := out.push (" ".intercalate [${m.outputs.map(show).mkString(", ")}])
+         |  IO.FS.writeFile args[1]! ("\\n".intercalate out.toList ++ "\\n")
          |""".stripMargin)
     write(new File(dir, "vectors.txt"), vs.map(_.mkString(" ")).mkString("", "\n", "\n"))
-    parse(run(Seq("env", "LEAN_PATH=.", "lean", "--run", "Run.lean", "vectors.txt"), dir), 10)
+    val outFile = new File(dir, "lean-out.txt")
+    val log = run(Seq("lean", "--run", "Run.lean", "vectors.txt", outFile.getName), dir)
+    require(log.isEmpty, s"Lean reported messages for ${report.lean}\n$log")
+    parse(new String(Files.readAllBytes(outFile.toPath), UTF_8), 10)
   }
 
   def runVerilator(report: LeanReport[_ <: Component], vs: Seq[Seq[BigInt]]): Seq[Seq[BigInt]] = {
@@ -125,7 +252,7 @@ object Equivalence {
          |}
          |""".stripMargin)
     write(new File(dir, "vectors.hex"), s"${vs.size}\n" + vs.map(_.map(_.toString(16)).mkString(" ")).mkString("", "\n", "\n"))
-    run(verilatorBuildArgs("obj", top, Nil, Seq(report.rtl.getName, "main.cpp")), dir)
+    buildVerilator("obj", top, Nil, report.rtl.getName, "main.cpp", dir)
     parse(run(Seq(s"${dir.getPath}/obj/V$top", "vectors.hex"), dir), 16)
   }
 
@@ -139,7 +266,10 @@ object Equivalence {
   def check(report: LeanReport[_ <: Component], seed: Long): Seq[Mismatch] = {
     val m = report.design.top.module
     val vs = vectors(m.inputs, seed)
-    val (lean, rtl) = (runLean(report, vs), runVerilator(report, vs))
+    implicit val ec: ExecutionContext = ExecutionContext.global
+    val leanF = Future(runLean(report, vs))
+    val rtlF = Future(runVerilator(report, vs))
+    val (lean, rtl) = (Await.result(leanF, Duration.Inf), Await.result(rtlF, Duration.Inf))
     require(lean.size == vs.size && rtl.size == vs.size, s"expected ${vs.size} results, got Lean ${lean.size} and RTL ${rtl.size}")
     checkColumns(m.outputs.size, lean, rtl)
     for (((v, l), r) <- vs.zip(lean).zip(rtl); ((p, x), y) <- m.outputs.zip(l).zip(r) if x != y)
