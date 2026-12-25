@@ -26,9 +26,9 @@ ARG LEAN_URL="https://github.com/leanprover/lean4/releases/download/v4.36.0/lean
 ARG LEAN_SHA256="2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb"
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ccache zstd \
+ && apt-get install -y --no-install-recommends ccache lld zstd \
  && rm -rf /var/lib/apt/lists/* \
- && mkdir -p /opt/bin /opt/lean /opt/sbt /opt/cache/coursier
+ && mkdir -p /opt/bin /opt/lean /opt/sbt /opt/cache/coursier /opt/cache/verilator-fast
 
 # 1. Temurin JDK 21 + sbt-launch 1.10.7
 RUN set -euo pipefail \
@@ -62,6 +62,35 @@ RUN set -euo pipefail \
 
 ENV JAVA_HOME="/opt/jdk"
 ENV PATH="/opt/oss-cad-suite/bin:/opt/lean/lean-${LEAN_VERSION}-linux/bin:/opt/jdk/bin:/opt/bin:${PATH}"
+
+# 3b. Pre-build Verilator static runtime (libverilated_vpi.a) + GCC precompiled header (vpch.hpp.gch)
+RUN python3 - <<'PY'
+import hashlib, os, subprocess
+vroot = subprocess.check_output(["verilator", "-getenv", "VERILATOR_ROOT"], text=True).strip()
+vver = subprocess.check_output(["verilator", "--version"], text=True).strip()
+cxx = "g++"
+cxx_ver = "\n".join(subprocess.check_output([cxx, "--version"], text=True).splitlines()[:2])
+flags = ["-O0", "-pipe", "-std=gnu++17", "-faligned-new", "-Wno-attributes", "-Wno-deprecated-declarations"]
+key = hashlib.sha256(f"{vver}\n{cxx_ver}\n{vroot}\n{' '.join(flags)}\nfast-v1".encode()).hexdigest()[:16]
+d = f"/opt/cache/verilator-fast/{key}"
+os.makedirs(d, exist_ok=True)
+inc = [f"-I{vroot}/include", f"-I{vroot}/include/vltstd"]
+objs = []
+for name in ("verilated.cpp", "verilated_threads.cpp", "verilated_vpi.cpp"):
+    o = f"/tmp/{name}.o"
+    subprocess.run([cxx, "-c", *flags, *inc, f"{vroot}/include/{name}", "-o", o], check=True)
+    objs.append(o)
+subprocess.run(["ar", "rcs", f"{d}/libverilated_vpi.a", *objs], check=True)
+for o in objs:
+    os.remove(o)
+pch_hdr = f"{d}/vpch.hpp"
+open(pch_hdr, "w").write(
+    '#include "verilated.h"\n#include "verilated_syms.h"\n#include "verilated_vpi.h"\n'
+    '#include <cstdio>\n#include <cstdlib>\n#include <fstream>\n#include <memory>\n#include <string>\n#include <utility>\n'
+)
+subprocess.run([cxx, "-x", "c++-header", *flags, *inc, pch_hdr, "-o", f"{pch_hdr}.gch"], check=True)
+print(f"Prebuilt verilator-fast cache at {d}")
+PY
 
 # 4. Pre-warm sbt 1.10.7 boot, Scala 2.12/2.13 compiler bridges, and Coursier dependencies
 COPY scripts/sbt /tmp/warm/scripts/sbt
