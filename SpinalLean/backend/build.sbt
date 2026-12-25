@@ -32,6 +32,6 @@ lazy val spinallean = {
       scalacOptions ++= Seq("-deprecation", "-feature", "-language:reflectiveCalls"),
       Test / fork := true,
       Test / javaOptions += "-Xss64m",
-      Test / parallelExecution := false
+      Test / parallelExecution := !sys.env.get("SBT_TEST_PARALLEL").exists(v => v == "0" || v.equalsIgnoreCase("false"))
     )
 }

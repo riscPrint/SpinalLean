@@ -39,6 +39,27 @@ object Equivalence {
     }
   }
 
+  private[spinallean] lazy val verilatorJobs: Int =
+    sys.env.get("SPINALLEAN_VERILATOR_JOBS").flatMap(s => scala.util.Try(s.toInt).toOption).filter(_ > 0)
+      .getOrElse(math.max(2, math.min(Runtime.getRuntime.availableProcessors(), 4)))
+
+  private[spinallean] lazy val ccacheMakeFlags: Seq[String] = {
+    val disabled = sys.env.get("SPINALLEAN_CCACHE").exists(v => v == "0" || v.equalsIgnoreCase("false"))
+    if (disabled) Nil
+    else {
+      val ok = scala.util.Try(Process(Seq("ccache", "--version")).!(ProcessLogger(_ => ())) == 0).getOrElse(false)
+      if (ok) Seq("-MAKEFLAGS", "OBJCACHE=ccache") else Nil
+    }
+  }
+
+  private[spinallean] def verilatorBuildArgs(mdir: String, top: String, extra: Seq[String], files: Seq[String]): Seq[String] =
+    Seq("verilator", "--cc", "--exe", "--build", "-j", verilatorJobs.toString) ++
+      extra ++
+      Seq("-Wno-fatal", "-Wno-lint", "-Wno-style", "-O0") ++
+      ccacheMakeFlags ++
+      Seq("--Mdir", mdir, "--top-module", top) ++
+      files
+
   private[spinallean] def run(cmd: Seq[String], cwd: File): String = {
     // The logger reads stdout and stderr on two threads. StringBuffer appends each complete line atomically.
     val out = new StringBuffer
@@ -104,8 +125,7 @@ object Equivalence {
          |}
          |""".stripMargin)
     write(new File(dir, "vectors.hex"), s"${vs.size}\n" + vs.map(_.map(_.toString(16)).mkString(" ")).mkString("", "\n", "\n"))
-    run(Seq("verilator", "--cc", "--exe", "--build", "-j", "2", "-Wno-fatal", "-Wno-lint", "-Wno-style", "-O0", "--Mdir", "obj", "--top-module", top,
-      report.rtl.getName, "main.cpp"), dir)
+    run(verilatorBuildArgs("obj", top, Nil, Seq(report.rtl.getName, "main.cpp")), dir)
     parse(run(Seq(s"${dir.getPath}/obj/V$top", "vectors.hex"), dir), 16)
   }
 

@@ -121,8 +121,7 @@ object SequentialEquivalence {
          |}
          |""".stripMargin)
     Equivalence.write(new File(dir, "traces.hex"), file(ts, 16))
-    Equivalence.run(Seq("verilator", "--cc", "--exe", "--build", "-j", "2", "--vpi", "--public-flat-rw", "-Wno-fatal", "-Wno-lint", "-Wno-style", "-O0",
-      "--Mdir", "obj-trace", "--top-module", top, report.rtl.getName, "trace.cpp"), dir)
+    Equivalence.run(Equivalence.verilatorBuildArgs("obj-trace", top, Seq("--vpi", "--public-flat-rw"), Seq(report.rtl.getName, "trace.cpp")), dir)
     Equivalence.parse(Equivalence.run(Seq(s"${dir.getPath}/obj-trace/V$top", "traces.hex"), dir), 16)
   }
 

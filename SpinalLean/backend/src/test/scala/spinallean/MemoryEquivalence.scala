@@ -154,8 +154,7 @@ object MemoryEquivalence {
          |  if (m) vpi_release_handle(m);
          |}
          |""".stripMargin)
-    Equivalence.run(Seq("verilator", "--cc", "--exe", "--build", "-j", "2", "--vpi", "--public-flat-rw", "-Wno-fatal", "-Wno-lint", "-Wno-style",
-      "-O0", "--Mdir", "obj-memory", "--top-module", top, rtl.getName, "memory.cpp"), dir)
+    Equivalence.run(Equivalence.verilatorBuildArgs("obj-memory", top, Seq("--vpi", "--public-flat-rw"), Seq(rtl.getName, "memory.cpp")), dir)
     new Simulation(new File(dir, s"obj-memory/V$top"), inputs, outputs, memory)
   }
 
