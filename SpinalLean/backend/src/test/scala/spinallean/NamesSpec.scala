@@ -108,16 +108,9 @@ private object NamesSpec {
     "variable", "while", "with")
 
   final case class Name(component: String, kind: String, rtl: String, lean: String)
-}
-
-/** Lean names stay valid, distinct and stable, and generated locals never capture an input. */
-class NamesSpec extends AnyFunSuite {
-  import NamesSpec._
-
-  private def generate(name: String)(gen: => Component) = SpinalLean.generate(TestRun.sync(name))(gen)
 
   /** The keyword tokens that a file without imports sees, read from the pinned Lean and not from the emitter. */
-  private lazy val keywords: Seq[String] = {
+  private[spinallean] lazy val keywords: Seq[String] = {
     val dir = new File(TestRun.config("ir5-keywords").targetDirectory)
     Equivalence.write(new File(dir, "Keywords.lean"),
       """import Lean
@@ -130,9 +123,27 @@ class NamesSpec extends AnyFunSuite {
         |    if k.any Char.isAlpha && k.all (fun c => c.isAlphanum || c == '_') then IO.println k
         |""".stripMargin)
     val found = Equivalence.run(Seq("lean", "--run", "Keywords.lean"), dir).linesIterator.toList.sorted
-    assert(Set("def", "theorem", "fun", "let", "match", "Type", "Prop", "end").subsetOf(found.toSet))
+    require(Set("def", "theorem", "fun", "let", "match", "Type", "Prop", "end").subsetOf(found.toSet))
     found
   }
+}
+
+/** Lean names stay valid, distinct and stable, and generated locals never capture an input. */
+class NamesSpec extends AnyFunSuite {
+  import NamesSpec._
+  import scala.concurrent.{Await, ExecutionContext, Future}
+  import scala.concurrent.duration.Duration
+
+  private val parallel = !sys.env.get("SBT_TEST_PARALLEL").exists(v => v == "0" || v.equalsIgnoreCase("false"))
+  private def parForeach[A](items: Seq[A])(f: A => Unit): Unit = {
+    if (!parallel || items.size <= 1) items.foreach(f)
+    else {
+      implicit val ec: ExecutionContext = ExecutionContext.global
+      Await.result(Future.traverse(items)(a => Future(f(a))), Duration.Inf)
+    }
+  }
+
+  private def generate(name: String)(gen: => Component) = SpinalLean.generate(TestRun.sync(name))(gen)
 
   private def names(r: LeanReport[_ <: Component]): Seq[Name] = r.design.components.flatMap { c =>
     val path = c.component.getPath()
@@ -147,8 +158,16 @@ class NamesSpec extends AnyFunSuite {
   private def checkTable(r: LeanReport[_ <: Component], table: Seq[Seq[BigInt]], rtl: Boolean = true): Unit = {
     val vs = Equivalence.vectors(r.design.top.module.inputs, seed = 0)
     assert(vs == table.indices.map(n => Seq(BigInt(n))))
-    assert(Equivalence.runLean(r, vs) == table)
-    if (rtl) assert(Equivalence.runVerilator(r, vs) == table)
+    if (rtl && parallel) {
+      implicit val ec: ExecutionContext = ExecutionContext.global
+      val lf = Future(Equivalence.runLean(r, vs))
+      val rf = Future(Equivalence.runVerilator(r, vs))
+      assert(Await.result(lf, Duration.Inf) == table)
+      assert(Await.result(rf, Duration.Inf) == table)
+    } else {
+      assert(Equivalence.runLean(r, vs) == table)
+      if (rtl) assert(Equivalence.runVerilator(r, vs) == table)
+    }
   }
 
   /** Each word keeps its RTL spelling and gets a suffix in Lean. */
@@ -170,15 +189,18 @@ class NamesSpec extends AnyFunSuite {
     // Verilator reads SystemVerilog, where `let` is a keyword that SpinalHDL does not refuse. Check it without RTL.
     val words = covered.filterNot(_ == "let")
     assert((generated ++ Seq("def", "theorem", "fun", "match", "at", "from", "have", "where")).forall(words.contains))
-    for ((group, n) <- groups(words).zipWithIndex) {
-      val r = generate(s"ir5-words-$n")(new Words(group))
-      checkWords(r, group)
-      checkTable(r, wordTable(group.size))
-    }
-
-    val let = generate("ir5-let")(new Words(Seq("let")))
-    checkWords(let, Seq("let"))
-    checkTable(let, wordTable(1), rtl = false)
+    val jobs: Seq[() => Unit] = groups(words).zipWithIndex.map { case (group, n) =>
+      () => {
+        val r = generate(s"ir5-words-$n")(new Words(group))
+        checkWords(r, group)
+        checkTable(r, wordTable(group.size))
+      }
+    } :+ (() => {
+      val let = generate("ir5-let")(new Words(Seq("let")))
+      checkWords(let, Seq("let"))
+      checkTable(let, wordTable(1), rtl = false)
+    })
+    parForeach(jobs)(_())
     info(s"${words.size} words with RTL and `let` without RTL")
   }
 
@@ -213,17 +235,18 @@ class NamesSpec extends AnyFunSuite {
 
   test("a second elaboration gives the same names and files") {
     val words = covered
-    def round(n: Int) = groups(words).zipWithIndex.map { case (group, k) =>
-      generate(s"ir5-twice-words-$k-$n")(new Words(group))
+    val specs: Seq[(String, () => Component)] = groups(words).zipWithIndex.map { case (group, k) =>
+      s"words-$k" -> (() => new Words(group))
     } ++ Seq(
-      generate(s"ir5-twice-collisions-$n")(new Collisions),
-      generate(s"ir5-twice-sequential-$n")(new SequentialNames))
-    for ((a, b) <- round(1).zip(round(2))) {
+      "collisions" -> (() => new Collisions),
+      "sequential" -> (() => new SequentialNames))
+    parForeach(specs) { case (tag, mk) =>
+      val List(a, b) = List(1, 2).map(n => generate(s"ir5-twice-$tag-$n")(mk()))
       assert(a.design ne b.design)
       assert(names(a).nonEmpty && names(a) == names(b))
       for (file <- Seq[LeanReport[_ <: Component] => File](_.lean, _.rtl, _.manifest))
         assert(TestRun.text(file(a)) == TestRun.text(file(b)))
-      Seq(a, b).foreach(Equivalence.compileLean(_))
+      parForeach(Seq(a, b))(Equivalence.compileLean(_))
     }
   }
 
@@ -239,20 +262,26 @@ class NamesSpec extends AnyFunSuite {
       Seq(if (sel == 0) first else if (sel == 1) t else u, (a & 2) | ((if (captureV) a else v) & 1))
     }
     val good = table(captureS = false, captureV = false)
-    assert(Equivalence.runLean(r, vs) == good)
-    assert(Equivalence.runVerilator(r, vs) == good)
-
-    // Compile separate models. Leave the paired files intact.
     val text = TestRun.text(r.lean)
-    for ((local, s, v, count) <- Seq(("s", true, false, 768), ("v", false, true, 2048))) {
-      assert(text.split(s"let $local' ", -1).length == 2, text)
-      val mutant = new File(r.lean.getParentFile, s"Capture_$local.lean")
-      Equivalence.write(mutant, text.replace(s"$local'", local))
-      val faulty = Equivalence.runLean(r.copy(lean = mutant), vs)
-      assert(faulty == table(s, v))
-      val wrong = faulty.zip(good).count { case (x, y) => x != y }
-      assert(wrong == count)
-      info(s"let $local captures input $local: $wrong of ${vs.size} vectors differ")
+    val mutantChecks: Seq[() => Unit] = Seq(("s", true, false, 768), ("v", false, true, 2048)).map {
+      case (local, s, v, count) =>
+        () => {
+          assert(text.split(s"let $local' ", -1).length == 2, text)
+          val mdir = new File(r.lean.getParentFile, s"mutant-$local")
+          val mutant = new File(mdir, s"Capture_$local.lean")
+          Equivalence.write(mutant, text.replace(s"$local'", local))
+          val faulty = Equivalence.runLean(r.copy(lean = mutant), vs)
+          assert(faulty == table(s, v))
+          val wrong = faulty.zip(good).count { case (x, y) => x != y }
+          assert(wrong == count)
+          info(s"let $local captures input $local: $wrong of ${vs.size} vectors differ")
+        }
     }
+    parForeach(
+      Seq(
+        () => assert(Equivalence.runLean(r, vs) == good),
+        () => assert(Equivalence.runVerilator(r, vs) == good)
+      ) ++ mutantChecks
+    )(_())
   }
 }

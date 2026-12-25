@@ -11,16 +11,23 @@ private[spinallean] final class Coverage(fixtures: Seq[String]) {
 
   def compare(name: String, hits: => Map[String, Int])(check: => Seq[_]): Unit = {
     require(expected(name), s"unregistered fixture $name")
-    require(!verified.contains(name), s"duplicate comparison for $name")
+    synchronized {
+      require(!verified.contains(name), s"duplicate comparison for $name")
+    }
     val bad = check
     require(bad.isEmpty, s"$name mismatch count ${bad.size}, first ${bad.head}")
-    verified += name -> hits
+    val recorded = hits
+    synchronized {
+      require(!verified.contains(name), s"duplicate comparison for $name")
+      verified += name -> recorded
+    }
   }
 
   def totals: TreeMap[String, Int] = {
-    val missing = (expected -- verified.keySet).toSeq.sorted
+    val snapshot = synchronized(verified)
+    val missing = (expected -- snapshot.keySet).toSeq.sorted
     require(missing.isEmpty, s"missing successful comparisons for ${missing.mkString(", ")}")
-    verified.valuesIterator.flatten.foldLeft(TreeMap.empty[String, Int]) {
+    snapshot.valuesIterator.flatten.foldLeft(TreeMap.empty[String, Int]) {
       case (sum, (id, count)) => sum.updated(id, sum.getOrElse(id, 0) + count)
     }
   }

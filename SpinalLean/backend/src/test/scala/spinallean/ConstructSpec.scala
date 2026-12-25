@@ -20,13 +20,31 @@ object TestRun {
   def text(f: File): String = new String(Files.readAllBytes(f.toPath), "UTF-8")
 }
 
+import scala.collection.mutable
+import scala.concurrent.{Await, ExecutionContext, Future}
+import scala.concurrent.duration.Duration
+
 class ConstructSpec extends AnyFunSuite {
   import Designs._
 
   // Each suite instance must verify the complete registry before reporting any counts.
   private val coverage = new Coverage(ConstructSpec.fixtures)
+  private val parallel = !sys.env.get("SBT_TEST_PARALLEL").exists(v => v == "0" || v.equalsIgnoreCase("false"))
+  private val tasks = mutable.ListBuffer.empty[(String, () => Unit)]
+  private lazy val runs: Map[String, Future[Unit]] = {
+    implicit val ec: ExecutionContext = ExecutionContext.global
+    tasks.toList.map { case (name, body) => name -> Future(body()) }.toMap
+  }
 
-  private def same(name: String)(gen: => Component): Unit = test(s"Lean matches Verilator: $name") {
+  private def runFixture(name: String, label: String)(body: => Unit): Unit = {
+    tasks += name -> (() => body)
+    test(label) {
+      if (parallel) Await.result(runs(name), Duration.Inf)
+      else body
+    }
+  }
+
+  private def same(name: String)(gen: => Component): Unit = runFixture(name, s"Lean matches Verilator: $name") {
     val report = TestRun.config(name).generateLeanWithVerilog(gen)
     coverage.compare(name, report.design.coverage) {
       Equivalence.check(report, seed = name.hashCode)
@@ -47,7 +65,7 @@ class ConstructSpec extends AnyFunSuite {
   same("AluShapes")(new AluShapes)
 
   import SequentialDesigns._
-  private def traces(name: String)(gen: => Component): Unit = test(s"Lean matches Verilator over time: $name") {
+  private def traces(name: String)(gen: => Component): Unit = runFixture(name, s"Lean matches Verilator over time: $name") {
     val report = TestRun.sync(name).generateLeanWithVerilog(gen)
     coverage.compare(name, report.design.coverage) {
       SequentialEquivalence.check(report, seed = name.hashCode)
