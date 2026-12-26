@@ -211,6 +211,12 @@ class Runner(unittest.TestCase):
                 self.fails_closed(self.run_case(case, recorded="0" * 64),
                                   "base dump/model.txt is ")
 
+    def test_roots_bad_dump_uses_die(self):
+        here = self.tree("roots", recorded="0" * 64)
+        result = subprocess.run(["bash", here / "check.sh"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.fails_closed(result, "base dump/model.txt is ")
+
     def test_mutant_that_passes(self):
         self.mutant_fails_closed([("", 0), (GENUINE, 0)], "passed on base")
 
