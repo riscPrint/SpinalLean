@@ -70,10 +70,11 @@ diff -u <(grep -v '^  AXIOMS ' "$tmp/native-base.txt") <(grep -v '^  AXIOMS ' "$
 # 2. Each kernel rebuilds the other version's closure of obs from its dump and relates it to its own
 # constants: forward in the Lean 4.36.0 kernel, reverse in the Lean 4.29.0 kernel.
 cross() ( # kernel side, its Lean version, other side, its Lean version, rebuilt dump directory, facts file
-  cd "$imports/.build/$1"
+  # The negative call captures the exit status, which disables implicit errexit.
+  cd "$imports/.build/$1" || exit 2
   export PATH="$BUILD/lean-$2-$LEAN_PLATFORM/bin:/usr/bin:/bin"
-  [[ $(lean --short-version) == "$2" ]]
-  cp "$compat/lean/Transport.lean" "$tmp/$1/"
+  [[ $(lean --short-version) == "$2" ]] || exit 2
+  cp "$compat/lean/Transport.lean" "$tmp/$1/" || exit 2
   P5ROOTS_KERNEL="$2" P5ROOTS_OTHER="$4" P5ROOTS_BASE="$5" P5ROOTS_TARGET="$tmp/$1/dump" P5ROOTS_FACTS="$6" \
   P5T_BASE="$imports/.build/$3/dump" P5T_TARGET="$imports/.build/$1/dump" lake env bash -euc '
     out=$1 roots=$2
@@ -117,10 +118,13 @@ python3 -I -B "$here/classify.py" --controls "$add/transport/results.tsv" "$tmp/
   "$tmp/native-base.txt" "$tmp/native-target.txt" "$here/classification.tsv"
 # The rebuilt terms must come from the other version's dump. With the kernel's own dump in its place,
 # the run must stop at the comparison with the P5a dump of the other version.
-if cross target "$TARGET_VERSION" base "$LEAN_VERSION" "$tmp/target/dump" "$tmp/same.tsv" > "$tmp/same.txt" 2>&1; then
-  die 'accepted the Lean 4.36.0 dump as the Lean 4.29.0 terms'
-fi
-grep -q 'block .* differs from P5a' "$tmp/same.txt" ||
-  { tail -5 "$tmp/same.txt"; die 'the target dump as base failed for another reason'; }
+status=0
+cross target "$TARGET_VERSION" base "$LEAN_VERSION" "$tmp/target/dump" "$tmp/same.tsv" > "$tmp/same.txt" 2>&1 || status=$?
+[[ $status == 1 ]] || die "target dump as base expected exit 1, got $status"
+# The pinned kernel traverses the model blocks in a deterministic order.
+printf '%s\n' \
+  "KERNEL Lean $TARGET_VERSION: rebuild the Lean $LEAN_VERSION terms, compare with the Lean $TARGET_VERSION constants" \
+  "$here/Roots.lean:167:0: error: the Lean $LEAN_VERSION block LeanRV64D.Functions.check_CSR_access differs from P5a" |
+  diff -u - "$tmp/same.txt" || die 'the target dump as base failed for another reason'
 echo 'REJECTED the Lean 4.36.0 dump as the Lean 4.29.0 terms: its model blocks differ from the P5a base dump'
 echo 'PASS P5roots classification of the P5t ledger for the selected P0 computation, controls rejected'

@@ -7,8 +7,8 @@ export PATH=$LEAN_HOME/bin:$PATH
 work=$OUT/mutant
 trap 'rm -rf "$work"' EXIT
 
-mutant() { # name, then each text that the failed goals must show
-  local name=$1 text; shift
+mutant() {
+  local name=$1 status=0
   cd "$SUB"; rm -rf "$work"; mkdir -p "$work/.build" "$work/sub"
   cp -Rp "$ROOT"/{SpinalLeanRiscv,SpinalLeanRiscv.lean,lakefile.toml,lake-manifest.json,lean-toolchain} "$work/"
   cp -Rp "$BUILD/generated" "$BUILD/lean-sail" "$work/.build/"
@@ -39,16 +39,12 @@ P
   lake build LeanRV64D.InstsEnd > "$OUT/mutant-$name-model.log" 2>&1 || { echo "FAIL the $name model does not build" >&2; exit 1; }
   # The mutants keep ADD and ADDW, so the proofs of the pilot must still pass.
   lake build SpinalLeanRiscv > "$OUT/mutant-$name-pilot.log" 2>&1 || { echo "FAIL the $name model breaks the pilot" >&2; exit 1; }
-  if lake build SpinalLeanRiscvSub.Execution > "$OUT/mutant-$name.log" 2>&1; then
-    echo "FAIL the proofs accepted the $name model" >&2; exit 1
-  fi
-  for text in "$@"; do
-    grep -qF -- "$text" "$OUT/mutant-$name.log" || { cat "$OUT/mutant-$name.log" >&2; echo "FAIL no goal with: $text" >&2; exit 1; }
-  done
-  grep '^error: SpinalLeanRiscvSub' "$OUT/mutant-$name.log" || { echo "FAIL the error is not in this package" >&2; exit 1; }
+  lake build SpinalLeanRiscvSub.Execution > "$OUT/mutant-$name.log" 2>&1 || status=$?
+  python3 -I "$ROOT/scripts/check_mutant.py" "$name" "$status" "$OUT/mutant-$name.log" ||
+    { cat "$OUT/mutant-$name.log" >&2; exit 1; }
   echo "PASS the proofs fail on the $name model"
 }
 
 # The SUB mutant keeps the order of the register reads. Only the subtraction changes.
-mutant swapped-operands "wX_bits rd (b - a)" "Sail.BitVec.extractLsb b 31 0 - Sail.BitVec.extractLsb a 31 0"
-mutant zero-extension "wX_bits rd (zero_extend (Sail.BitVec.extractLsb a 31 0 - Sail.BitVec.extractLsb b 31 0))"
+mutant swapped-operands
+mutant zero-extension

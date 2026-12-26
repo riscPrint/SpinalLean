@@ -65,9 +65,11 @@ reject() { # defect, then each definition that must not be shown equal
   local kind=$1 def; shift
   mkdir "$W/dump/$kind"
   python3 -I "$SUB/tests/term_defect.py" "$kind" "$W/dump/base/model.txt" "$W/dump/$kind/model.txt"
-  if equal "$W/dump/$kind" > "$OUT/defect-$kind.log" 2>&1; then die "the equality check accepts the $kind defect"; fi
+  local status=0
+  equal "$W/dump/$kind" > "$OUT/defect-$kind.log" 2>&1 || status=$?
+  [[ $status == 1 ]] || die "expected the $kind defect to fail with exit 1, got $status"
   for def in "$@"; do
-    grep -q "NOT SHOWN def LeanRV64D.Functions.$def: no proof" "$OUT/defect-$kind.log" || die "wrong reason: $(cat "$OUT/defect-$kind.log")"
+    grep -Fxq "  NOT SHOWN def LeanRV64D.Functions.$def: no proof by rfl or by the monad laws" "$OUT/defect-$kind.log" || die "wrong reason: $(cat "$OUT/defect-$kind.log")"
   done
   [[ $(grep -c 'NOT SHOWN' "$OUT/defect-$kind.log") == $# ]] || die "unexpected difference: $(cat "$OUT/defect-$kind.log")"
   say "  rejected base terms with the $kind defect in: $*"

@@ -9,13 +9,23 @@ set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 add=$(cd "$here/.." && pwd)
 imports=$add/import
+source "$add/../../compat/checks.sh"
+fresh_dir() {
+  local entries
+  mkdir -p "$1"
+  entries=$(ls -Aq "$1")
+  [[ -z $entries ]] || die "$2 is not empty"
+}
+if [[ -n ${P5E_LOGS:-} ]]; then
+  fresh_dir "$P5E_LOGS" P5E_LOGS
+  P5E_LOGS=$(cd "$P5E_LOGS" && pwd)
+fi
 "$imports/check.sh"
 source "$imports/.build/riscv/scripts/common.sh"
 source "$add/../../compat/pins.env"
-source "$add/../../compat/checks.sh"
 if [[ -n ${P5E_TMP:-} ]]; then
-  mkdir -p "$P5E_TMP"
-  [[ -z $(ls -A "$P5E_TMP") ]] || die "P5E_TMP is not empty"
+  fresh_dir "$P5E_TMP" P5E_TMP
+  [[ -z ${P5E_LOGS:-} || ! $P5E_TMP -ef $P5E_LOGS ]] || die "P5E_TMP and P5E_LOGS must differ"
   tmp=$(cd "$P5E_TMP" && pwd)
 else
   tmp=$(mktemp -d)
@@ -98,8 +108,16 @@ side() (
   cd "$out"
   sha256 open.ndjson link.ndjson required.ndjson open-hidden.ndjson link-changed.ndjson open-axiom.ndjson > exports.sha256
   head -5 exports.sha256
-  env -u LEAN_PATH python3 -I -u "$here/verify.py"
+  manifest=$(sha256 exports.sha256)
+  status=0
+  env -u LEAN_PATH python3 -I -u "$here/verify.py" || status=$?
+  [[ $(sha256 exports.sha256) == "$manifest" ]] || die 'export manifest changed during replay'
   sha256 -c exports.sha256 > hashes.log || { cat hashes.log; die 'exports changed during replay'; }
+  if [[ $status == 2 ]] && grep -Eq '^nanoda-link: timed out after [0-9]+ s$' statuses.log; then
+    echo "UNKNOWN P5e: nanoda-link timed out after ${P5E_NANODA_LINK:-600} s"
+    exit 2
+  fi
+  [[ $status == 0 ]] || die "replay verification failed (exit $status)"
   echo "PASS $side P5e replay of the open terms and the links, and all three controls"
 )
 

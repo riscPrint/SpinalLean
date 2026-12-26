@@ -1,4 +1,4 @@
--- expect: error: Type mismatch
+-- expect: ∀ (a b : BitVec 64), zeroExtendedSubw a b = sailSubw a b
 import SpinalLeanRiscvSub
 import SpinalLeanRiscv.Audit
 open SpinalLean

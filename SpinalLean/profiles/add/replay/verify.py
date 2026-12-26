@@ -1,4 +1,6 @@
 """Run the P5e checkers on one fresh set of exports. Use the target toolchain PATH."""
+from contextlib import redirect_stdout
+from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -36,7 +38,8 @@ def run(name, cmd, expected=0, limit=None):
             result = subprocess.run(cmd, stdout=stream, stderr=subprocess.STDOUT, timeout=limit)
         except subprocess.TimeoutExpired:
             # subprocess.run has killed and reaped this child. A child exit of 142 is not a timer.
-            print(f"UNKNOWN P5e: {name} timed out after {limit} s", flush=True)
+            with Path("statuses.log").open("a") as status:
+                print(f"{name}: timed out after {limit} s", file=status)
             sys.exit(2)
     elapsed = int(time.monotonic() - start)
     with Path("statuses.log").open("a") as status:
@@ -102,8 +105,6 @@ def nanoda(name, count=None):
         '    "Unable to print axioms",\n]\n')
     if report != expected:
         sys.exit(f"FAIL: unexpected nanoda report for {name}\n{report}")
-    with Path("nanoda-all.log").open("a") as combined:
-        combined.write(report)
     print(report, end="")
 
 
@@ -121,11 +122,19 @@ if __name__ == "__main__":
     print("dependency lists of the replay equal the elaborated environment: " + ", ".join(deps))
     for root in counts:
         leanchecker(root)
-    for root, count in counts.items():
-        nanoda(root, count)
-    replay("open-hidden", "hidden")
-    replay("open-axiom", "axiom")
-    replay("link-changed", "changed")
-    leanchecker("open-hidden")
-    leanchecker("open-axiom")
-    nanoda("open-hidden")
+    nanoda("open", counts["open"])
+    # Keep the published transcript order. statuses.log records execution order.
+    controls = StringIO()
+    try:
+        with redirect_stdout(controls):
+            replay("open-hidden", "hidden")
+            replay("open-axiom", "axiom")
+            replay("link-changed", "changed")
+            leanchecker("open-hidden")
+            leanchecker("open-axiom")
+            nanoda("open-hidden")
+        nanoda("link", counts["link"])
+    finally:
+        print(controls.getvalue(), end="")
+    Path("nanoda-all.log").write_bytes(b"".join(
+        Path(f"nanoda-{name}.log").read_bytes() for name in ("open", "link", "open-hidden")))

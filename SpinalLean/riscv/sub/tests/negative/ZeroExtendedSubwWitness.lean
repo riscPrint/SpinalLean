@@ -1,4 +1,4 @@
--- expect: Tactic `decide` proved that the proposition
+-- expect: zeroExtendedSubw 0 1 = BitVec.signExtend 64 (BitVec.setWidth 32 0 - BitVec.setWidth 32 1)
 import SpinalLeanRiscvSub
 import SpinalLeanRiscv.Audit
 open SpinalLean

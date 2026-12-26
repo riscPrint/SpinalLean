@@ -1,4 +1,4 @@
--- expect: Tactic `decide` proved that the proposition
+-- expect: swappedSub 0 1 = 0 - 1
 import SpinalLeanRiscvSub
 import SpinalLeanRiscv.Audit
 open SpinalLean

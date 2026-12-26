@@ -217,6 +217,27 @@ class Runner(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stderr)
         self.fails_closed(result, "base dump/model.txt is ")
 
+    def test_roots_cross_control(self):
+        # Exercise the real control in isolation. All earlier phases already passed.
+        script = (HERE / "roots/check.sh").read_text().split("# The rebuilt terms must come", 1)[1]
+        control = script[script.index("\n"):]
+        setup = """
+set -euo pipefail
+source "$1/checks.sh"
+tmp=$2 here=$3 TARGET_VERSION=4.36.0 LEAN_VERSION=4.29.0
+cross() { printf '%s' "$report"; return "$status_code"; }
+"""
+        report = ("KERNEL Lean 4.36.0: rebuild the Lean 4.29.0 terms, compare with the Lean 4.36.0 constants\n"
+                  f"{HERE}/roots/Roots.lean:167:0: error: the Lean 4.29.0 block "
+                  "LeanRV64D.Functions.check_CSR_access differs from P5a\n")
+        for code, output in [(1, report), (0, report), (137, report), (2, report), (1, report + "PANIC\n"),
+                             (1, report.replace("Roots.lean", "Other.lean")), (1, "")]:
+            with self.subTest(code=code, output=output):
+                result = subprocess.run(["bash", "-c", setup + control, "test", SL / "compat", self.tmp,
+                                         HERE / "roots"], env=dict(os.environ, report=output, status_code=str(code)),
+                                        text=True, capture_output=True)
+                self.assertEqual(result.returncode, 0 if (code, output) == (1, report) else 1, result)
+
     def test_mutant_that_passes(self):
         self.mutant_fails_closed([("", 0), (GENUINE, 0)], "passed on base")
 

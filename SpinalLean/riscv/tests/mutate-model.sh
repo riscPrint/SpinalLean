@@ -26,9 +26,8 @@ open(path, "w").write(text)
 P
 cd "$work"
 lake build LeanRV64D.InstsEnd
-if lake build SpinalLeanRiscv > "$BUILD/mutant.log" 2>&1; then echo "FAIL the proofs accepted a changed model" >&2; exit 1; fi
-for changed in "wX_bits rd (a - b)" "wX_bits rd (zero_extend "; do
-  grep -qF "$changed" "$BUILD/mutant.log" || { cat "$BUILD/mutant.log" >&2; exit 1; }
-done
-grep '^error: SpinalLeanRiscv' "$BUILD/mutant.log"
+status=0
+lake build SpinalLeanRiscv > "$BUILD/mutant.log" 2>&1 || status=$?
+python3 -I "$ROOT/scripts/check_mutant.py" add "$status" "$BUILD/mutant.log" ||
+  { cat "$BUILD/mutant.log" >&2; exit 1; }
 echo "PASS both proofs fail when the generated ADD and ADDW clauses change"

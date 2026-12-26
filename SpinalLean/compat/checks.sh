@@ -44,6 +44,16 @@ check_reference() { # export, approved digest
   [[ $got == "$2" ]] || die "the reference export is $got, the approved export is $2"
 }
 
+# The pinned reference export has 6037 declarations. Check the full reports,
+# including the one known pretty printer error of the pinned nanoda binary.
+check_export_reports() {
+  printf '%s\n' 'Lean default kernel accepts the solution' | cmp -s - "$1/leanchecker.log" ||
+    die "unexpected leanchecker report in $1/leanchecker.log"
+  printf '%s\n' 'Checked 6037 declarations with no typechecker errors, 1 pretty printer errors: [' \
+    '    "Unable to print axioms",' ']' | cmp -s - "$1/nanoda.log" ||
+    die "unexpected nanoda report in $1/nanoda.log"
+}
+
 # Compare new evidence with the tracked evidence. Nothing is overwritten.
 check_evidence() { # tracked, new
   diff -r "$1" "$2" >&2 || die "the new evidence in $2 differs from $1. Review the difference before you replace a tracked file"

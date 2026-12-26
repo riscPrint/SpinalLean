@@ -39,8 +39,12 @@ Each replay control must exit 1 with its exact failures. For F1 nanoda must
 also exit 1 and identify the unpermitted axiom `riscv_f16Add`.
 
 `P5E_NANODA_LINK` sets the positive link deadline in seconds. The default is
-600. A timeout prints UNKNOWN and exits 2 without a P5e pass. A process that
-exits 142 on its own fails. Set `P5E_LOGS` to a fresh directory to keep the
+600. All controls run before this deadline starts. The runner checks the
+export digests again after the link check, even on timeout. A bad control
+or a changed export fails with exit 1. A timeout with intact exports prints
+UNKNOWN and exits 2 without a P5e pass. The status log records execution
+order. The summary keeps the published report order. A process that
+exits 142 on its own fails. Set `P5E_LOGS` to a new or empty directory to keep the
 reports and export digests, including on failure. Set `P5E_TMP` to an empty
 directory to retain the exports too.
 

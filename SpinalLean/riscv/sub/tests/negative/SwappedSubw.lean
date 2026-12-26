@@ -1,4 +1,4 @@
--- expect: error: Type mismatch
+-- expect: swappedSubw a b = sailSubw a b
 import SpinalLeanRiscvSub
 import SpinalLeanRiscv.Audit
 open SpinalLean

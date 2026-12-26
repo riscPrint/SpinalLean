@@ -85,7 +85,7 @@ TARGETS=(SpinalLeanRiscv SpinalLeanRiscv.Audit)
 audit() { # runner name
   "$1" lake env lean tests/Audit.lean > "$EV/audit-$2.txt" 2>&1 || die "the audit fails for $2, see $EV/audit-$2.txt"
   local n
-  "$1" python3 -I "$ROOT/scripts/check_negative.py" > "$OUT/$2-negative.log" ||
+  "$1" python3 -I "$ROOT/scripts/check_negative.py" > "$OUT/$2-negative.log" 2>&1 ||
     die "$2 negative controls failed, see $OUT/$2-negative.log"
   n=$(grep -c '^PASS rejected ' "$OUT/$2-negative.log")
   say "$2: audit passed, $n negative tests rejected"
@@ -140,9 +140,11 @@ in_target lake env leanexport SpinalLeanRiscv -- "${ROOTS[@]}" > "$REF"
 check_reference "$REF" "$REFERENCE_SHA256"
 say "reference export: $(wc -c < "$REF" | tr -d ' ') bytes, sha256 $REFERENCE_SHA256, approved"
 (cd "$OUT" && PATH=$TARGET/bin:$PATH leanchecker --from-export "$REF") > "$OUT/leanchecker.log" 2>&1 || die "leanchecker rejects the export"
-say "leanchecker --from-export: $(tail -1 "$OUT/leanchecker.log")"
 printf '{"export_file_path": "%s", "permitted_axioms": ["propext", "Classical.choice", "Quot.sound"], "unpermitted_axiom_hard_error": true, "nat_extension": true, "string_extension": true, "print_success_message": true}' "$REF" > "$OUT/nanoda.json"
 "$TARGET/bin/nanoda_bin" "$OUT/nanoda.json" > "$OUT/nanoda.log" 2>&1 || die "nanoda rejects the export: $(tail -3 "$OUT/nanoda.log")"
+check_export_reports "$OUT"
+check_reference "$REF" "$REFERENCE_SHA256"
+say "leanchecker --from-export: $(tail -1 "$OUT/leanchecker.log")"
 say "nanoda: $(head -1 "$OUT/nanoda.log")"
 
 # 7. Give the export to the reference loader of the checker in this checkout. Build it from a copy of the sources.

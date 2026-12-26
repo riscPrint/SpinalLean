@@ -61,7 +61,7 @@ if [[ $name == link ]]; then cat "$REPORTS/P5u/evidence/link.txt"
 else cat "$REPORTS/P5e/evidence/$name.txt"; fi
 case $name in
   open|link) exit 0 ;;
-  *) [[ "$CASE" != zero-$name ]] || exit 0; exit 1 ;;
+  *) [[ "$CASE" != zero-$name && "$CASE" != timeout-broken ]] || exit 0; exit 1 ;;
 esac
 """)
         install(tools / "leanchecker", """
@@ -90,7 +90,8 @@ case $(cat "$1") in
   *link.ndjson*)
     count=13906
     case $CASE in
-      timeout) exec /bin/sleep 8 ;;
+      timeout|timeout-broken) exec /bin/sleep 8 ;;
+      timeout-changed) echo change >> link.ndjson; exec /bin/sleep 8 ;;
       crash-link) kill -KILL $$ ;;
       fake-timeout) echo 'Error: missing file'; exit 142 ;;
       silent-link) exit 0 ;;
@@ -111,7 +112,7 @@ echo ']'
 
     def check(self, case, expected, reason=""):
         logs = self.root / case
-        env = dict(PATH=os.environ["PATH"], CASE=case, ROOT_FIXTURE=str(self.root),
+        env = dict(PATH=os.environ["PATH"], TMPDIR=str(self.root), CASE=case, ROOT_FIXTURE=str(self.root),
                    REPORTS=str(SL / "plan/results"), P5E_LOGS=str(logs), P5E_NANODA_LINK="1")
         result = subprocess.run([self.root / "profiles/add/replay/check.sh"], env=env, text=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=20)
@@ -134,6 +135,28 @@ echo ']'
         logs = self.check("timeout", 2)
         self.assertIn("UNKNOWN P5e", (logs / "target.txt").read_text())
 
+        target = logs / "target"
+        statuses = (target / "statuses.log").read_text().splitlines()
+        self.assertEqual([line.split(":")[0] for line in statuses], [
+            "open", "link", "leanchecker-open", "leanchecker-link", "nanoda-open",
+            "open-hidden", "open-axiom", "link-changed", "leanchecker-open-hidden",
+            "leanchecker-open-axiom", "nanoda-open-hidden", "nanoda-link"])
+        self.assertIn("timed out", statuses[-1])
+        self.assertEqual((target / "hashes.log").read_text().splitlines(),
+                         [f"{name}.ndjson: OK" for name in (
+                             "open", "link", "required", "open-hidden", "link-changed", "open-axiom")])
+
+    def test_stale_logs_before_import(self):
+        logs = self.root / "stale"
+        logs.mkdir()
+        (logs / "target.txt").write_text("PASS target P5e stale\n")
+        result = subprocess.run([self.root / "profiles/add/replay/check.sh"], text=True, capture_output=True,
+                                env=dict(PATH=os.environ["PATH"], TMPDIR=str(self.root), P5E_LOGS=str(logs)))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("P5E_LOGS is not empty", result.stderr)
+        self.assertNotIn("PASS P5a", result.stdout)
+        self.assertEqual((logs / "target.txt").read_text(), "PASS target P5e stale\n")
+
     def test_faults(self):
         cases = {
             "silent-open": "unexpected nanoda report for open",
@@ -152,6 +175,8 @@ echo ']'
             "wrong-exit": "nanoda-open-hidden expected exit 1, got 0",
             "extra-open-hidden": "unexpected replay report for open-hidden",
             "changed": "link.ndjson: FAILED",
+            "timeout-changed": "link.ndjson: FAILED",
+            "timeout-broken": "open-hidden expected exit 1, got 0",
         }
         for name in ("open-hidden", "open-axiom", "link-changed"):
             cases["zero-" + name] = f"{name} expected exit 1, got 0"

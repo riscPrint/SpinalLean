@@ -5,17 +5,30 @@ import subprocess
 import sys
 
 
+ADD = {"DecoyAdd", "DecoyAddw", "DefaultResult", "ExtraAxiom", "NativeEvaluation", "PresetResult",
+       "RestrictedOperands", "Sorry", "SubstituteReference", "SwappedRegisters"}
+SUB = {"ExtraAxiom", "RestrictedSub", "RestrictedSubw", "SubstituteReference", "SwappedSub",
+       "SwappedSubWitness", "SwappedSubw", "SwappedSubwWitness", "ZeroExtendedSubw", "ZeroExtendedSubwWitness"}
+
+
 def matches(want, command, data):
     if command.startswith("#audit"):
         return data == want
     # Check the supplied term and the complete expected type, not a quotation elsewhere.
     term = command.rsplit(" := ", 1)[-1]
+    if term in ("by rw [sailSub_eq]; decide", "by rw [sailSubw_eq]; decide"):
+        return data == f"Tactic `decide` proved that the proposition\n  {want}\nis false"
+    terms = {"rfl": "rfl", "restricted": "restricted",
+             "fun a b => (sailSub_eq a b).symm": "Eq.symm (sailSub_eq a b)",
+             "fun a b => (sailSubw_eq a b).symm": "Eq.symm (sailSubw_eq a b)"}
     actual, sep, goal = data.partition("\nbut is expected to have type\n")
-    return (term in ("rfl", "restricted") and actual.startswith(f"Type mismatch\n  {term}\nhas type\n")
+    return (term in terms and actual.startswith(f"Type mismatch\n  {terms[term]}\nhas type\n")
             and bool(sep) and goal.strip() == want)
 
 
 def check(path):
+    if not path.is_file() or path.is_symlink():
+        sys.exit(f"FAIL {path}: expected a regular test file")
     lines = path.read_text().rstrip().splitlines()
     prefix = "-- expect: "
     if not lines or not lines[0].startswith(prefix) or not (want := lines[0][len(prefix):].strip()):
@@ -42,8 +55,12 @@ def check(path):
 
 
 if __name__ == "__main__":
-    tests = sorted(Path("tests/negative").glob("*.lean"))
-    if not tests:
-        sys.exit("FAIL: no negative tests")
+    if sys.argv[1:] not in ([], ["--sub"]):
+        sys.exit("usage: check_negative.py [--sub]")
+    expected = {name + ".lean" for name in (SUB if sys.argv[1:] else ADD)}
+    tests = sorted(Path("tests/negative").rglob("*.lean"))
+    actual = {str(path.relative_to("tests/negative")) for path in tests}
+    if actual != expected:
+        sys.exit(f"FAIL negative test inventory: missing {sorted(expected - actual)}, extra {sorted(actual - expected)}")
     for test in tests:
         check(test)
