@@ -67,22 +67,7 @@ object Equivalence {
   private[spinallean] lazy val fastVerilatorEnabled: Boolean =
     !sys.env.get("SPINALLEAN_FAST_VERILATOR").exists(v => v == "0" || v.equalsIgnoreCase("false"))
 
-  private[spinallean] final case class VerilatorRuntime(
-      runtimeKey: String,
-      cxx: String,
-      isClang: Boolean,
-      verilatorRoot: String,
-      flags: Seq[String],
-      ldFlags: Seq[String],
-      libPath: File,
-      pchHeader: File,
-      pchBinary: File)
-
-  private val runtimeLock = new AnyRef
-  @volatile private var cachedRuntime: Option[VerilatorRuntime] = None
-
-  private def sha256Hex(s: String): String =
-    MessageDigest.getInstance("SHA-256").digest(s.getBytes(UTF_8)).map("%02x".format(_)).mkString
+  private[spinallean] final case class VerilatorCache(runtime: File, bins: Option[File])
 
   private def defaultSharedCacheDir(sub: String): File = {
     val base = sys.env.get("XDG_CACHE_HOME").filter(_.nonEmpty)
@@ -91,186 +76,322 @@ object Equivalence {
     new File(new File(base, "spinallean"), sub)
   }
 
-  private lazy val verilatorBinCacheDir: Option[File] = {
-    sys.env.get("SPINALLEAN_VERILATOR_BIN_CACHE").map(_.trim) match {
+  private lazy val verilatorCache: Option[VerilatorCache] = if (!fastVerilatorEnabled) None else {
+    val runtime = sys.env.get("SPINALLEAN_VERILATOR_CACHE").filter(_.nonEmpty)
+      .map(new File(_)).getOrElse(defaultSharedCacheDir("verilator-fast"))
+    val bins = sys.env.get("SPINALLEAN_VERILATOR_BIN_CACHE").map(_.trim) match {
       case Some(v) if v == "0" || v.equalsIgnoreCase("false") || v.equalsIgnoreCase("off") => None
       case Some(v) if v.nonEmpty => Some(new File(v).getAbsoluteFile)
       case _ => Some(defaultSharedCacheDir("verilator-bins").getAbsoluteFile)
     }
+    Some(VerilatorCache(runtime.getAbsoluteFile, bins))
   }
 
-  private lazy val copyCachedBinaries: Boolean =
-    sys.env.get("SPINALLEAN_VERILATOR_BIN_COPY").exists(v => v == "1" || v.equalsIgnoreCase("true"))
+  private val pchContent =
+    """#include <verilated.h>
+      |#include <verilated_syms.h>
+      |#include <verilated_vpi.h>
+      |#include <cstdio>
+      |#include <cstdlib>
+      |#include <fstream>
+      |#include <memory>
+      |#include <string>
+      |#include <utility>
+      |""".stripMargin
 
-  private def verilatorBinKey(rt: VerilatorRuntime, top: String, extra: Seq[String], rtlFile: File, driverFile: File): String = {
+  private def digest(md: MessageDigest): String = java.util.HexFormat.of().formatHex(md.digest())
+
+  private def fileDigest(file: File): String = {
     val md = MessageDigest.getInstance("SHA-256")
-    def feed(s: String): Unit = {
-      val b = s.getBytes(UTF_8)
-      md.update(b)
-      md.update(0.toByte)
-    }
-    feed("vbin-v1")
-    feed(rt.runtimeKey)
-    feed(s"${System.getProperty("os.name", "")}-${System.getProperty("os.arch", "")}")
-    feed(rt.ldFlags.mkString(" "))
-    feed(top)
-    feed(extra.mkString("\u0001"))
-    md.update(Files.readAllBytes(rtlFile.toPath))
-    md.update(0.toByte)
-    md.update(Files.readAllBytes(driverFile.toPath))
-    md.digest().map("%02x".format(_)).mkString.take(32)
-  }
-
-  private def materializeCachedBinary(cachedBin: File, exe: File): Boolean = {
-    if (!cachedBin.isFile || cachedBin.length() <= 0) return false
-    exe.getParentFile.mkdirs()
-    Files.deleteIfExists(exe.toPath)
-    if (!copyCachedBinaries && cachedBin.canExecute) {
-      try {
-        Files.createSymbolicLink(exe.toPath, cachedBin.toPath.toAbsolutePath)
-        return true
-      } catch {
-        case _: Throwable => // Fall back to copy below (e.g. symlink unsupported).
-      }
-    }
+    val in = Files.newInputStream(file.toPath)
     try {
-      Files.copy(cachedBin.toPath, exe.toPath, StandardCopyOption.REPLACE_EXISTING)
-      exe.setExecutable(true)
-      true
-    } catch {
-      case _: Throwable =>
-        Files.deleteIfExists(exe.toPath)
-        false
-    }
+      val buffer = new Array[Byte](math.min(file.length() + 1, 65536L).toInt)
+      var n = in.read(buffer)
+      while (n > 0) { md.update(buffer, 0, n); n = in.read(buffer) }
+    } finally in.close()
+    digest(md)
   }
 
-  private def storeCachedBinary(exe: File, cachedBin: File): Unit = {
-    try {
-      val shard = cachedBin.getParentFile
-      shard.mkdirs()
-      val tmp = Files.createTempFile(shard.toPath, s".tmp-${cachedBin.getName}-", ".bin")
+  // Frame each argument independently. Never reuse a previous JVM's or invocation's view of a file.
+  private def key(parts: Seq[String]): String = {
+    val md = MessageDigest.getInstance("SHA-256")
+    parts.foreach { s =>
+      val bytes = s.getBytes(UTF_8)
+      md.update(java.nio.ByteBuffer.allocate(4).putInt(bytes.length).array())
+      md.update(bytes)
+    }
+    digest(md)
+  }
+
+  private def read(file: File): String = new String(Files.readAllBytes(file.toPath), UTF_8)
+
+  private def resolve(cwd: File, name: String): File = cwd.toPath.resolve(name).toFile
+
+  private def inputs(cwd: File, names: Seq[String]): String =
+    key(names.distinct.sorted.flatMap { name =>
+      val f = resolve(cwd, name)
+      require(f.isFile, s"unresolved build dependency $name")
+      Seq(name, fileDigest(f))
+    })
+
+  private def tool(name: String): String = {
+    val path = if (name.contains("/")) new File(name) else
+      sys.env("PATH").split(File.pathSeparator).iterator.map(new File(_, name)).find(f => f.isFile && f.canExecute).get
+    require(path.isAbsolute && path.canExecute, s"unresolved tool $name")
+    path.getAbsolutePath
+  }
+
+  // Only accept a single unescaped make rule. Spaces, substitutions or extra rules are a cache bypass.
+  private def dependencies(file: File): Seq[String] = {
+    val rule = read(file).replace("\\\n", " ").trim.split(":", -1)
+    require(rule.length == 2 && !rule(1).exists("\\$#\r\n".contains(_)), s"unsupported dependencies in $file")
+    val files = rule(1).trim.split("\\s+").toList
+    require(files.head.nonEmpty, s"empty dependencies in $file")
+    files
+  }
+
+  // Ask the compiler on every lookup. Include system headers and preprocessed bytes (conditional
+  // includes and builtins). Scan the PCH source, never a cached PCH that could hide a stale header.
+  private def compilerInputs(cwd: File, command: Seq[String], sources: Seq[String]): String = {
+    val deps = new File(cwd, "inputs.d")
+    val pp = new File(cwd, "inputs.ii")
+    val (streams, paths) = sources.map { src =>
+      Files.deleteIfExists(deps.toPath)
+      Files.deleteIfExists(pp.toPath)
+      run(command ++ Seq("-E", "-MD", "-MF", deps.getName, "-MT", "inputs", src, "-o", pp.getName), cwd)
+      val names = dependencies(deps)
+      require(names.contains(src) && names.size > 1 && pp.length() > 0, s"incomplete compiler dependencies for $src")
+      (fileDigest(pp), names)
+    }.unzip
+    key(streams :+ inputs(cwd, paths.flatten))
+  }
+
+  // Serialize both JVM threads and separate sbt processes. A missing or invalid seal is a miss,
+  // including after interruption between writing two artifacts. Never execute through a cache link.
+  private val entryLocks = Array.fill(64)(new AnyRef)
+  private def locked[A](entry: File)(body: => A): A = {
+    Files.createDirectories(entry.toPath)
+    entryLocks(entry.getCanonicalPath.hashCode & 63).synchronized {
+      val channel = java.nio.channels.FileChannel.open(new File(entry, "lock").toPath,
+        java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE)
       try {
-        Files.copy(exe.toPath, tmp, StandardCopyOption.REPLACE_EXISTING)
-        tmp.toFile.setReadable(true, false)
-        tmp.toFile.setExecutable(true, false)
-        try {
-          Files.move(tmp, cachedBin.toPath, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-        } catch {
-          case _: Throwable =>
-            Files.move(tmp, cachedBin.toPath, StandardCopyOption.REPLACE_EXISTING)
-        }
-      } finally {
-        Files.deleteIfExists(tmp)
-      }
-    } catch {
-      case _: Throwable => () // Cache write failure is non-fatal; exe is already built locally.
+        val lock = channel.lock()
+        try body finally lock.release()
+      } finally channel.close()
     }
   }
 
-  private def ensureVerilatorRuntime(cwd: File): VerilatorRuntime = {
-    cachedRuntime.foreach(return _)
-    runtimeLock.synchronized {
-      cachedRuntime.foreach(return _)
-      val vroot = run(Seq("verilator", "-getenv", "VERILATOR_ROOT"), cwd).trim
-      val vver = run(Seq("verilator", "--version"), cwd).trim
-      val isMac = System.getProperty("os.name", "").toLowerCase.contains("mac")
-      val cxx = sys.env.get("CXX").filter(_.nonEmpty).getOrElse(if (isMac) "c++" else "g++")
-      val cxxVer = run(Seq(cxx, "--version"), cwd).linesIterator.take(2).mkString("\n")
-      val isClang = cxxVer.toLowerCase.contains("clang")
-      val ldFlags: Seq[String] =
-        if (isMac) Seq("-Wl,-U,__Z15vl_time_stamp64v,-U,__Z13sc_time_stampv,-U,_vlog_startup_routines")
-        else {
-          val ok = scala.util.Try(Process(Seq("ld.lld", "--version")).!(ProcessLogger(_ => ())) == 0).getOrElse(false)
-          if (ok) Seq("-fuse-ld=lld") else Nil
-        }
-      val flags = Seq("-O0", "-pipe", "-std=gnu++17", "-faligned-new", "-Wno-attributes", "-Wno-deprecated-declarations")
-      val key = sha256Hex(s"$vver\n$cxxVer\n$vroot\n${flags.mkString(" ")}\nfast-v1").take(16)
-      val baseCache = sys.env.get("SPINALLEAN_VERILATOR_CACHE").filter(_.nonEmpty)
-        .map(new File(_))
-        .getOrElse(defaultSharedCacheDir("verilator-fast"))
-      val dir = new File(baseCache, key).getAbsoluteFile
-      dir.mkdirs()
+  private def seal(entry: File, files: Seq[File]): String = key(entry.getName +: files.flatMap { f =>
+    require(Files.isRegularFile(f.toPath, java.nio.file.LinkOption.NOFOLLOW_LINKS) && f.length() > 0, s"invalid artifact $f")
+    Seq(f.getName, fileDigest(f))
+  })
 
-      val lib = new File(dir, "libverilated_vpi.a")
-      val pchHeader = new File(dir, "vpch.hpp")
-      val pchBinary = new File(dir, if (isClang) "vpch.hpp.pch" else "vpch.hpp.gch")
-      val inc = Seq(s"-I$vroot/include", s"-I$vroot/include/vltstd")
+  private def valid(entry: File, files: Seq[File]): Boolean = {
+    val marker = new File(entry, "sha256")
+    Files.isRegularFile(marker.toPath, java.nio.file.LinkOption.NOFOLLOW_LINKS) && marker.length() == 64 &&
+      scala.util.Try(read(marker) == seal(entry, files)).getOrElse(false)
+  }
 
-      if (!lib.isFile || !pchHeader.isFile || !pchBinary.isFile) {
-        val buildDir = Files.createTempDirectory(dir.toPath, ".build-").toFile
+  private def optional[A](what: String)(body: => A): Option[A] =
+    try Some(body) catch {
+      case scala.util.control.NonFatal(e) =>
+        println(s"Verilator $what bypass: ${e.getMessage}")
+        None
+    }
+
+  private final case class VerilatorRuntime(id: String, root: String, compiler: Seq[String], includes: Seq[String],
+                                            pch: Seq[String], library: File, link: Seq[String])
+
+  private def ensureVerilatorRuntime(work: File, base: File, verilatorBin: String): VerilatorRuntime = {
+    val root = run(Seq("verilator", "-getenv", "VERILATOR_ROOT"), work).trim
+    val mac = System.getProperty("os.name", "").toLowerCase.contains("mac")
+    val cxx = tool(sys.env.get("CXX").filter(_.nonEmpty).getOrElse(if (mac) "c++" else "g++"))
+    val version = run(Seq(cxx, "--version"), work)
+    val clang = version.toLowerCase.contains("clang")
+    val lld = !mac && scala.util.Try(run(Seq("ld.lld", "--version"), work)).isSuccess
+    val link = if (mac) Seq("-Wl,-U,__Z15vl_time_stamp64v,-U,__Z13sc_time_stampv,-U,_vlog_startup_routines")
+               else if (lld) Seq("-fuse-ld=lld") else Nil
+    val compiler = Seq(cxx, "-O0", "-pipe", "-std=gnu++17", "-faligned-new", "-Wno-attributes", "-Wno-deprecated-declarations")
+    val includes = Seq(s"-I$root/include", s"-I$root/include/vltstd")
+    val sources = Seq("verilated.cpp", "verilated_threads.cpp", "verilated_vpi.cpp").map(n => s"$root/include/$n")
+    val objects = sources.map(s => new File(s).getName + ".o")
+    val compile = sources.zip(objects).map { case (s, o) => compiler ++ includes ++ Seq("-c", s, "-o", o) }
+    val library = "libverilated_vpi.a"
+    val archive = Seq(tool("ar"), "rcs", library) ++ objects
+    val header = "vpch.hpp"
+    val binary = header + (if (clang) ".pch" else ".gch")
+    val precompile = compiler ++ includes ++ Seq("-x", "c++-header", header, "-o", binary)
+    write(new File(work, header), pchContent)
+
+    def program(name: String) = tool(run(Seq(cxx, "-print-prog-name=" + name), work).trim)
+    val tools = Seq(tool("verilator"), tool(sys.env.getOrElse("VERILATOR_BIN", "verilator_bin")),
+      verilatorBin, cxx, archive.head, program(if (lld) "ld.lld" else "ld")) ++
+      (if (clang) Seq(program("clang")) else Seq(program("cc1plus"), program("as"), program("collect2"))) ++
+      (if (mac) Seq(run(Seq("xcrun", "-f", "ar"), work).trim) else Nil)
+    val variables = Set("PATH", "CPATH", "CPLUS_INCLUDE_PATH", "LIBRARY_PATH", "COMPILER_PATH", "GCC_EXEC_PREFIX",
+      "DEVELOPER_DIR", "SDKROOT", "MACOSX_DEPLOYMENT_TARGET", "ARCHFLAGS", "SOURCE_DATE_EPOCH", "CCC_OVERRIDE_OPTIONS")
+    val env = sys.env.toSeq.filter { case (k, _) =>
+      variables(k) || k.startsWith("VERILATOR") || k.startsWith("DYLD_") || k.startsWith("LD_")
+    }.sorted.flatMap { case (k, v) => Seq(k, v) }
+    val id = key(Seq("runtime-v2", root, run(Seq("verilator", "--version"), work), version,
+      System.getProperty("os.name"), System.getProperty("os.arch"), System.getProperty("os.version"),
+      inputs(work, tools), key(env), key(link), key(compile.map(key)), key(archive), key(precompile), pchContent,
+      compilerInputs(work, compiler ++ includes, sources :+ header)))
+    val entry = new File(base, id)
+    val lib = new File(entry, library)
+    val h = new File(entry, header)
+    val p = new File(entry, binary)
+    val artifacts = Seq(lib, h, p)
+    locked(entry) {
+      val marker = new File(entry, "sha256")
+      val hit = valid(entry, artifacts) && read(h) == pchContent
+      if (!hit) {
+        (marker +: artifacts).foreach(f => Files.deleteIfExists(f.toPath))
+        write(h, pchContent)
         try {
-          val rtSrcs = Seq("verilated.cpp", "verilated_threads.cpp", "verilated_vpi.cpp")
-          val objs = rtSrcs.map { name =>
-            val src = new File(s"$vroot/include/$name")
-            val obj = new File(buildDir, s"$name.o")
-            run(Seq(cxx, "-c") ++ flags ++ inc ++ Seq(src.getPath, "-o", obj.getPath), buildDir)
-            obj
-          }
-          val tmpLib = new File(buildDir, "libverilated_vpi.a")
-          run(Seq("ar", "rcs", tmpLib.getPath) ++ objs.map(_.getPath), buildDir)
-          val pchContent =
-            """#include "verilated.h"
-              |#include "verilated_syms.h"
-              |#include "verilated_vpi.h"
-              |#include <cstdio>
-              |#include <cstdlib>
-              |#include <fstream>
-              |#include <memory>
-              |#include <string>
-              |#include <utility>
-              |""".stripMargin
-          val tmpHeader = new File(buildDir, "vpch.hpp")
-          write(tmpHeader, pchContent)
-          // For GCC, compile against the final header path so timestamps/path match if needed;
-          // copy header into place first, then build PCH into temp and atomically rename.
-          if (!pchHeader.isFile) {
-            Files.move(tmpHeader.toPath, pchHeader.toPath, StandardCopyOption.REPLACE_EXISTING)
-          }
-          val tmpPch = new File(buildDir, pchBinary.getName)
-          run(Seq(cxx, "-x", "c++-header") ++ flags ++ inc ++ Seq(pchHeader.getPath, "-o", tmpPch.getPath), buildDir)
-          Files.move(tmpLib.toPath, lib.toPath, StandardCopyOption.REPLACE_EXISTING)
-          Files.move(tmpPch.toPath, pchBinary.toPath, StandardCopyOption.REPLACE_EXISTING)
-        } finally {
-          def rm(f: File): Unit = { Option(f.listFiles).toSeq.flatten.foreach(rm); f.delete() }
-          rm(buildDir)
-        }
+          compile.foreach(cmd => run(cmd, entry))
+          run(archive, entry)
+          run(precompile, entry)
+          write(marker, seal(entry, artifacts))
+        } finally objects.foreach(n => Files.deleteIfExists(new File(entry, n).toPath))
       }
-      val rt = VerilatorRuntime(key, cxx, isClang, vroot, flags, ldFlags, lib, pchHeader, pchBinary)
-      cachedRuntime = Some(rt)
-      rt
+      println(s"Verilator runtime ${if (hit) "hit" else "miss"} $id")
+      val pch = if (clang) Seq("-include-pch", p.getPath) else Seq("-include", h.getPath)
+      VerilatorRuntime(key(Seq(id, read(marker))), root, compiler, includes, pch, lib, link)
+    }
+  }
+
+  // Probe the current library search path before lookup. Only publish if the real link reports
+  // the same external files. Unknown trace formats disable reuse.
+  private def linkInputs(work: File, trace: String, local: Seq[String]): Seq[String] = {
+    val skip = local.map(name => resolve(work, name).getCanonicalPath).toSet
+    val files = trace.linesIterator.map { line =>
+      val path = line.trim.replaceFirst("\\.a\\([^()]*\\)$", ".a")
+      val file = resolve(work, path)
+      require(file.isFile, s"unknown linker trace $line")
+      file.getCanonicalPath
+    }.filterNot(skip).toList.distinct.sorted
+    require(files.nonEmpty, "missing linker dependencies")
+    files
+  }
+
+  private def fastBuild(work: File, mdir: String, top: String, driver: String, rt: VerilatorRuntime,
+                        lookup: Option[(File, String)]): String = {
+    val obj = new File(work, mdir)
+    val cpps = obj.list().filter(_.endsWith(".cpp")).sorted
+    require(cpps.nonEmpty, s"verilator --cc produced no .cpp files in $obj")
+    write(new File(obj, "unity.cpp"), cpps.map(c => s"""#include "$c"""").mkString("", "\n", "\n"))
+    val sources = Seq(s"$mdir/unity.cpp", "../" + driver)
+    val objects = Seq("unity.o", "driver.o")
+    val inc = Seq(s"-I$mdir") ++ rt.includes
+    val compile = sources.zip(objects).map { case (src, out) =>
+      rt.compiler ++ rt.pch ++ inc ++ Seq("-c", src, "-o", out)
+    }
+    val exe = new File(obj, s"V$top")
+    val link = rt.compiler ++ rt.link
+    val local = objects :+ rt.library.getPath
+    val linkCommand = link ++ local ++ Seq("-lpthread", "-o", s"$mdir/V$top")
+    val tracedLink = linkCommand :+ "-Wl,-t"
+    val candidate = lookup.flatMap { case (base, identity) => optional("binary dependencies") {
+      val cpp = compilerInputs(work, rt.compiler ++ inc ++ Seq("-include", "vpch.hpp"), sources)
+      write(new File(work, "probe.cpp"), "int main() { return 0; }\n")
+      run(rt.compiler ++ Seq("-c", "probe.cpp", "-o", "probe.o"), work)
+      val trace = run(link ++ Seq("-Wl,-t", "probe.o", "-lpthread", "-o", "probe"), work)
+      val libs = linkInputs(work, trace, Seq("probe.o"))
+      val id = key(Seq("binary-v2", identity, rt.id, cpp, key(compile.map(key)), key(tracedLink), inputs(work, libs)))
+      (new File(base, id), libs)
+    }}
+
+    def build(trace: Boolean): String = {
+      compile.foreach(cmd => run(cmd, work))
+      run(if (trace) tracedLink else linkCommand, work)
+    }
+    candidate match {
+      case None => build(false); "bypass"
+      case Some((entry, libs)) =>
+        def cached(): String = locked(entry) {
+          val bin = new File(entry, "sim")
+          val marker = new File(entry, "sha256")
+          val hit = valid(entry, Seq(bin)) && scala.util.Try {
+            Files.copy(bin.toPath, exe.toPath, StandardCopyOption.REPLACE_EXISTING)
+            require(exe.setExecutable(true))
+            read(marker) == key(Seq(entry.getName, bin.getName, fileDigest(exe)))
+          }.getOrElse(false)
+          if (hit) "hit"
+          else {
+            Files.deleteIfExists(exe.toPath)
+            val trace = build(true)
+            optional("binary publication") {
+              require(linkInputs(work, trace, local) == libs, "link dependencies differ from probe")
+              Files.deleteIfExists(marker.toPath)
+              Files.copy(exe.toPath, bin.toPath, StandardCopyOption.REPLACE_EXISTING)
+              require(fileDigest(bin) == fileDigest(exe))
+              write(marker, seal(entry, Seq(bin)))
+            }.fold("bypass")(_ => "miss")
+          }
+        }
+        try cached() catch {
+          case e: java.io.IOException =>
+            println(s"Verilator binary cache bypass: ${e.getMessage}")
+            Files.deleteIfExists(exe.toPath)
+            build(false)
+            "bypass"
+        }
     }
   }
 
   private[spinallean] def buildVerilator(mdir: String, top: String, extra: Seq[String], rtlName: String, driverCpp: String, dir: File): Unit = {
-    if (!fastVerilatorEnabled) {
-      run(verilatorBuildArgs(mdir, top, extra, Seq(rtlName, driverCpp)), dir)
-      return
-    }
-    val rt = ensureVerilatorRuntime(dir)
-    val objDir = new File(dir, mdir)
-    val exe = new File(objDir, s"V$top")
-    val cachedBinOpt: Option[File] = verilatorBinCacheDir.map { base =>
-      val key = verilatorBinKey(rt, top, extra, new File(dir, rtlName), new File(dir, driverCpp))
-      new File(new File(base, key.take(2)), key)
-    }
-    if (cachedBinOpt.exists(materializeCachedBinary(_, exe))) return
+    buildVerilatorCached(mdir, top, extra, rtlName, driverCpp, dir, verilatorCache)
+  }
 
-    run(Seq("verilator", "--cc") ++ extra ++ Seq("-Wno-fatal", "-Wno-lint", "-Wno-style", "-O0", "--Mdir", mdir, "--top-module", top, rtlName), dir)
-    val cpps = Option(objDir.listFiles).toSeq.flatten
-      .map(_.getName)
-      .filter(n => n.endsWith(".cpp") && n != "unity.cpp")
-      .sorted
-    require(cpps.nonEmpty, s"verilator --cc produced no .cpp files in $objDir")
-    val unity = new File(objDir, "unity.cpp")
-    write(unity, cpps.map(c => s"""#include "$c"""").mkString("", "\n", "\n"))
-    val pchArgs = if (rt.isClang) Seq("-include-pch", rt.pchBinary.getPath) else Seq("-include", rt.pchHeader.getPath)
-    val inc = Seq(s"-I$mdir", s"-I${rt.verilatorRoot}/include", s"-I${rt.verilatorRoot}/include/vltstd")
-    run(
-      Seq(rt.cxx) ++ rt.flags ++ rt.ldFlags ++ pchArgs ++ inc ++
-        Seq(s"$mdir/unity.cpp", driverCpp, rt.libPath.getPath, "-lpthread", "-o", s"$mdir/V$top"),
-      dir
-    )
-    cachedBinOpt.foreach(storeCachedBinary(exe, _))
+  private[spinallean] def buildVerilatorCached(mdir: String, top: String, extra: Seq[String], rtlName: String,
+      driverCpp: String, dir: File, cache: Option[VerilatorCache]): String = {
+    // A fresh output tree prevents --skip-identical, make, old generated sources and previous
+    // cache symlinks from participating in either a cold build or an input scan.
+    val work = Files.createTempDirectory(dir.toPath, ".verilator-").toFile
+    val output = s"${work.getName}/$mdir"
+    def remove(f: File): Unit = {
+      if (!Files.isSymbolicLink(f.toPath)) Option(f.listFiles()).toSeq.flatten.foreach(remove)
+      Files.delete(f.toPath)
+    }
+    def cold(): String = {
+      run(verilatorBuildArgs(output, top, extra, Seq(rtlName, new File(dir, driverCpp).getAbsolutePath)), dir)
+      "cold"
+    }
+    try {
+      val status = cache match {
+        case None => cold()
+        case Some(c) =>
+          def command(out: String) = Seq("verilator", "--cc") ++ extra ++
+            Seq("-Wno-fatal", "-Wno-lint", "-Wno-style", "-O0", "--Mdir", out, "--top-module", top, rtlName)
+          run(command(output), dir)
+          val runtime = optional("runtime dependencies") {
+            val deps = dependencies(new File(work, s"$mdir/V${top}__ver.d"))
+            val toolPath = deps.find(n => new File(n).getName == "verilator_bin").get
+            (ensureVerilatorRuntime(work, c.runtime, toolPath), toolPath, deps)
+          }
+          runtime match {
+            case None => cold()
+            case Some((rt, toolPath, deps)) =>
+              val rtl = read(new File(dir, rtlName))
+              // Restrict reuse to self-contained RTL. Includes, file tasks, extra design files
+              // and unfamiliar options can introduce inputs outside the top-level file.
+              val known = Set(rtlName, toolPath, s"${rt.root}/include/verilated_std.sv",
+                s"${rt.root}/include/verilated_std_waiver.vlt")
+              val simple = !rtl.replace("`timescale", "").contains("`") && !rtl.contains("$") &&
+                extra.forall(Set("--vpi", "--public-flat-rw")) && deps.contains(rtlName) && deps.forall(known)
+              val lookup = c.bins.filter(_ => simple).flatMap { base => optional("RTL dependencies") {
+                (base, key(Seq(key(command(mdir)), inputs(dir, deps :+ driverCpp))))
+              }}
+              fastBuild(work, mdir, top, driverCpp, rt, lookup)
+          }
+      }
+      Files.createDirectories(new File(dir, mdir).toPath)
+      Files.move(new File(work, s"$mdir/V$top").toPath, new File(dir, s"$mdir/V$top").toPath,
+        StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+      println(s"Verilator binary $status $top in $dir")
+      status
+    } finally remove(work)
   }
 
   private[spinallean] def run(cmd: Seq[String], cwd: File): String = {
