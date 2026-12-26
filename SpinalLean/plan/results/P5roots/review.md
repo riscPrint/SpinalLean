@@ -557,9 +557,10 @@ the review replay of `bd0414232`. The dumps are the audit dumps of
 
 The evidence of these checks is in the workspace directory
 `.p5roots-guard-20261224/`, which is not in this fork. No locked replay of
-the hardened tree has run yet. A merged, locked replay of
-`import/run.sh` and `transportCases/roots/check.sh` is still required before
-integration.
+the hardened tree had run when this section was written. The independent
+review and the integrator later ran merged, locked replays of
+`import/run.sh` and `transportCases/roots/check.sh`; see
+[Integration of the correction and the guard hardening](#integration-of-the-correction-and-the-guard-hardening).
 
 `.p5roots-fix-20261224/evidence/SHA256SUMS` lists itself with the hash of an
 empty file, because the file was hashed while it was being written. So
@@ -664,3 +665,72 @@ refuse a claim that this result does not support. V2 must require machine
 privilege, a defined `mseccfg` and `Retire_Success`. The integrator did not
 change the [P5t ledger](../P5t/review.md), `results.tsv`, `work.tsv`, a pin
 or the trust base. The [limits](#limits) still apply.
+
+## Integration of the correction and the guard hardening
+
+The reviewed commit `2ff758df9589e99f6e3ef705749383c541c95e15` (base
+`48ee0c976`) contains the correction `f94198712`, its replay record
+`bd0414232` and the guard hardening. It was merged with `--no-ff` as
+`640719696` on `bbbb791ad`, at 23:51 UTC on 25 December 2026. The merge tree
+is `ddb8bb03f`, the same tree that the independent review replayed. The diff
+from `bbbb791ad` to the merge is byte-identical to the reviewed diff from
+`48ee0c976` to `2ff758df9`. No file of that diff changed between
+`48ee0c976` and `bbbb791ad`. Before the merge, a fetch showed that
+`origin/spinallean` was `bbbb791ad` and contained `8f95b549c`. The branch
+tip `aaceffb7c` was not merged: its five commits after `2ff758df9` repeat
+published commits by patch identity.
+
+An independent review (Claude Opus 5.5, 25 December 2026) accepted
+`2ff758df9`. It ran a locked replay of the merged tree and of `2ff758df9`
+alone, 31 fact faults in each kernel and in both, and 14 mutants of the
+guard code. It found no input that gives false NOT_RELIED credit. Its
+residual notes do not block the merge: `classify.py` alone is not
+sufficient (credit needs a full `check.sh` run), three mutants pass
+`--controls` but `scope.py` stops their inputs, `check.sh` does not pin the
+exact control statuses, and two error messages are unclear.
+
+The integrator ran a clean replay on a `git archive` of the merge, in a
+directory that is not below a Git checkout, in one
+`scripts/with-lock.sh boom` job with `spinal-boom/env.sh` and Python 3.15.2
+(00:08 to 00:25 UTC on 26 December 2026). No cached build or accelerated
+runner was used:
+
+- `import/run.sh` exited 0 in 851 s. Both toolchains equal their pinned
+  archives. The P5a model dump hashes are `2e6a2bf4…` (Lean 4.29.0) and
+  `11f2577c…` (Lean 4.36.0).
+- `transportCases/roots/check.sh` exited 0 in 161 s, with 71 `REJECTED`
+  lines and the three `PASS` lines. Both kernels proved
+  `observable_transport` with only `propext`, `Classical.choice` and
+  `Quot.sound`, and `p0_sel` holds on both versions. The guard of the
+  `p0_sel` domain is OK in both kernels: 116 changed names, 116 LIBRARY rows,
+  0 proved model names, 0 uncovered.
+- The report gives 17 SELECTED PROVED, 710 BYPASSED NOT_RELIED and 137
+  LIBRARY ASSUMED (84 + 53 in the Lean 4.36.0 kernel, 114 + 23 in the
+  Lean 4.29.0 kernel). All 88 OPEN entries of P5t are BYPASSED. The new
+  table has SHA-256
+  `394963404f368174a51649f6500a6692f8ecdabde0d2e53315aa210fb0bde8d9`, the
+  hash of the tracked `classification.tsv`.
+- The runner log, the classify, scope, forward, reverse and native reports,
+  the three tables and the import summary are byte-identical to the
+  review's merged replay. The import log and `same.txt` differ only in the
+  build path.
+
+Smoke on Python 3.11.18 and 3.15.2, the planner check (190 tasks, 75
+closed, 41 ready, 34 in one disjoint batch), `scope P5roots` against
+`bbbb791ad` and `git diff --check` passed on the merge. Logs are in the
+workspace directory `.spinallean-paused-20261216/evidence/p5roots-guard-merged/`.
+They are not in this fork.
+
+**Historical counts.** The merge `b68b68cff` and its replay recorded 97
+LIBRARY rows with the narrow rule; [Integration](#integration) keeps that
+record. The P5u integration replay also printed 97, because it ran before
+this merge. From `640719696`, the tracked result is 137 LIBRARY rows by the
+`Dump.lean` rule. The counts 17 SELECTED and 710 BYPASSED are the same in
+both.
+
+This merge approves no LIBRARY assumption, axiom, export, pin or trust root.
+The 137 LIBRARY rows stay unapproved. It does not close P5, and it does not
+change the registry: `completed.json` still names `b68b68cff` for P5roots.
+The registry disposition waits for the maintainer. The
+[P5t ledger](../P5t/review.md), `results.tsv` and `work.tsv` are unchanged.
+The [limits](#limits) still apply.
