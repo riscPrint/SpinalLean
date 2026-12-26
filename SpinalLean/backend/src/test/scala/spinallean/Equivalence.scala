@@ -224,9 +224,15 @@ object Equivalence {
     write(new File(work, header), pchContent)
 
     def program(name: String) = tool(run(Seq(cxx, "-print-prog-name=" + name), work).trim)
+    // A packaged g++ can be a shell wrapper. Bind the driver it dispatches as well.
+    val frontend = if (clang) Seq(program("clang")) else {
+      val driver = run(Seq(cxx, "-v"), work).linesIterator.find(_.startsWith("COLLECT_GCC="))
+        .getOrElse(sys.error("cannot resolve GCC driver")).stripPrefix("COLLECT_GCC=")
+      Seq(tool(driver), program("cc1plus"), program("as"), program("collect2"))
+    }
     val tools = Seq(tool("verilator"), tool(sys.env.getOrElse("VERILATOR_BIN", "verilator_bin")),
       verilatorBin, cxx, archive.head, program(if (lld) "ld.lld" else "ld")) ++
-      (if (clang) Seq(program("clang")) else Seq(program("cc1plus"), program("as"), program("collect2"))) ++
+      frontend ++
       (if (mac) Seq(run(Seq("xcrun", "-f", "ar"), work).trim) else Nil)
     val variables = Set("PATH", "CPATH", "CPLUS_INCLUDE_PATH", "LIBRARY_PATH", "COMPILER_PATH", "GCC_EXEC_PREFIX",
       "DEVELOPER_DIR", "SDKROOT", "MACOSX_DEPLOYMENT_TARGET", "ARCHFLAGS", "SOURCE_DATE_EPOCH", "CCC_OVERRIDE_OPTIONS")
