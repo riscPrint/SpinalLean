@@ -44,14 +44,22 @@ class ProofSpec extends AnyFunSuite {
     ProcessCapture(Seq("env", "LEAN_PATH=.", "lean", "Proof.lean"), dir)
   }
 
+  private val axioms = "depends on axioms: [propext, Classical.choice, Quot.sound]"
+  private def expectedProofs(log: String): Boolean =
+    log.linesIterator.toList == List(s"'add' $axioms", s"'addw' $axioms")
+
   test("add and sign-extended word add hold for all operands without extra axioms") {
     val (code, log) = prove("proof")(new Designs.AluShapes)
-    assert(code == 0 && log.linesIterator.size == 2, log)
-    assert(log.linesIterator.forall(_.endsWith("depends on axioms: [propext, Classical.choice, Quot.sound]")), log)
+    assert(code == 0 && expectedProofs(log), log)
+  }
+
+  test("an axiom report for another theorem or a duplicate cannot stand in for addw") {
+    for (other <- Seq("other", "add", "Other.addw"))
+      assert(!expectedProofs(s"'add' $axioms\n'$other' $axioms\n"))
   }
 
   test("the word proof fails when the hardware extends with zeros") {
     val (code, log) = prove("proof-zero-extended")(new SignBugAlu)
-    assert(code != 0 && log.contains("unsolved goals") && log.contains("'add' depends on axioms: [propext, Classical.choice, Quot.sound]"), log)
+    assert(code != 0 && log.contains("unsolved goals") && log.linesIterator.contains(s"'add' $axioms"), log)
   }
 }

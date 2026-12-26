@@ -31,9 +31,12 @@ class SequentialProofSpec extends AnyFunSuite {
     assert(lines.size == theorems.size, log)
     for ((line, t) <- lines.zip(theorems)) {
       val allowed = Set("propext", "Classical.choice", "Quot.sound")
+      assert(line.startsWith(s"'$t' "), line)
       val used = line.stripPrefix(s"'$t' ") match {
         case "does not depend on any axioms" => Set[String]()
-        case x                               => x.stripPrefix("depends on axioms: [").stripSuffix("]").split(", ").toSet
+        case x =>
+          assert(x.startsWith("depends on axioms: [") && x.endsWith("]"), line)
+          x.stripPrefix("depends on axioms: [").stripSuffix("]").split(", ").toSet
       }
       assert(used.subsetOf(allowed), line)
     }
