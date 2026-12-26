@@ -72,3 +72,60 @@ git diff --check "$base"
   `0xffffffffffffffff`. Only the word operation failed on this mutant.
   These are directed evaluations only.
 - Smoke, S1 scope and whitespace checks passed. Independent review is pending.
+
+## Follow-up record, 26 December 2026
+
+This section was added on 26 December 2026. It does not change the text
+above, which is the record merged at `41f728a44`. It grants no approval,
+proof credit or trust change. It does not change the registry entry.
+
+**Historical review limits.** Merge `41f728a44` (16 December 2026,
+05:04:00 UTC) added the proposal and this record. Line 74 says independent
+review is pending. Six seconds later, `067731003` added only the S1 entry
+in `plan/completed.json`, with the reviewer text "Claude Opus 5.5,
+adversarial review". No review narrative, revision or reviewer analysis
+for S1 was found in the fork or in the retained logs. The retained smoke
+logs contain no S1 examples. This does not show that a review never
+happened. It shows that the reviewer trail cannot be recovered from these
+records. Do not treat the 16 December entry as evidence of an independent
+review of the theorem types and pins.
+
+**Fresh specification checks, 26 December 2026.** A separate local review
+checked a clean archive of `41f728a44`. It ran no proof replay. It found:
+
+- The request changes only the v1 ID and requirements. The map binds `a`
+  to `io_in1` and `b` to `io_in2` and accounts for all seven ports.
+  The source trace at BOOM `24c1ddd68`, the stored RTL and the generated
+  Sail clauses agree with the README.
+- The checker's own contract parser and type builders reproduced all six
+  goal types and both recipient types in `goals.txt`. Lean 4.36 checked
+  both compositions with abstract functions and six assumed claims.
+  No real profile was installed. The production checker still selects
+  only ADD and ADDW.
+- The 24 file pins, the 180 Sail archive members, the port map, the nine
+  frontend hashes, the Lake-built `Semantics.olean` and the four Yosys
+  netlists matched. The netlists include the later S1f input-swap and S1b
+  lost-borrow targets.
+- All ten production cases, both examples commands and the smoke script
+  passed. The swap, zero-extension and lost-borrow rows failed as
+  expected. These are directed evaluations only.
+
+It did not regenerate Sail, elaborate BOOM, reproduce the generated model
+or its export, or replay a certificate. S1r, S1a, S1p and S2 still need
+their own evidence. No v1 verdict transfers.
+
+On the same day, at `1c4b3edfc`, the pin check and the offline examples
+were run again. `pins.json` hashed to the value above. The 24 file pins
+matched the working tree, `41f728a44`, `bbd8578bc`, `c56a3e8b9` and
+`640719696`. The pre-existing files matched the base. The five proposal
+files are identical to `41f728a44`. The 180 archive members matched
+`SHA256SUMS`.
+
+**Downstream.** S1b imports the S1f fault module. Commit `1c4b3edfc` adds
+S1f to the S1b prerequisites in the graph. A change to S1f requires a new
+S1b run. The S1b record reports a wrong failure label for the lost-borrow
+case. That correction belongs to S1b and is not part of this record.
+
+**Status.** The independent S1 review stays open. Recover the original
+review, or have a second reviewer repeat it, before treating the theorem
+types and pins as reviewed.
