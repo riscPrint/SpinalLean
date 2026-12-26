@@ -40,14 +40,26 @@ private[spinallean] object LeanWorkerPool {
     try in.readAllBytes() finally in.close()
   }
 
-  private def digest(path: Path): String = {
-    require(Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS) && Files.isExecutable(path),
-      s"missing or invalid Lean executable $path")
-    sha256(Files.readAllBytes(path))
+  private def digest(path: Path, executable: Boolean = true): String = {
+    require(Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS) && (!executable || Files.isExecutable(path)),
+      s"missing or invalid Lean file $path")
+    val hash = MessageDigest.getInstance("SHA-256")
+    val in = Files.newInputStream(path)
+    try {
+      val buf = new Array[Byte](128 * 1024)
+      var n = in.read(buf)
+      while (n >= 0) {
+        hash.update(buf, 0, n)
+        n = in.read(buf)
+      }
+    } finally in.close()
+    hash.digest().map("%02x".format(_)).mkString
   }
 
-  private[spinallean] case class Toolchain(root: File, lean: Path, hash: String) {
-    override def toString: String = s"lean=$lean sha256=$hash"
+  private[spinallean] case class Toolchain(root: File, lean: Path, hash: String, leanc: Path,
+                                           leancHash: String, initHash: String, sharedHash: String) {
+    override def toString: String = s"lean=$lean sha256=$hash leanc=$leanc leancSha256=$leancHash " +
+      s"Init.oleanSha256=$initHash libleansharedSha256=$sharedHash"
 
     def check(selected: Toolchain): Unit =
       require(this == selected, s"Lean worker identity changed from $this to $selected")
@@ -55,10 +67,15 @@ private[spinallean] object LeanWorkerPool {
 
   private[spinallean] def toolchain(root: File): Toolchain = {
     val lean = new File(root, "bin/lean").toPath.toRealPath()
-    Toolchain(root, lean, digest(lean))
+    val leanc = new File(root, "bin/leanc").toPath.toRealPath()
+    val lib = root.toPath.resolve("lib/lean")
+    val shared = System.mapLibraryName("leanshared")
+    Toolchain(root, lean, digest(lean), leanc, digest(leanc),
+      digest(lib.resolve("Init.olean").toRealPath(), executable = false),
+      digest(lib.resolve(shared).toRealPath(), executable = false))
   }
 
-  private def resolve(dir: File): Toolchain = {
+  private[spinallean] def resolve(dir: File): Toolchain = {
     val prefix = Equivalence.run(Seq("lean", "--print-prefix"), dir).trim
     require(new File(prefix).isAbsolute, s"invalid Lean prefix: $prefix")
     toolchain(new File(prefix).getCanonicalFile)
@@ -140,6 +157,11 @@ private[spinallean] object LeanWorkerPool {
     var w: WorkerProc = null
     try {
       w = idle.poll()
+      if (w != null && w.tool.root != tool.root) {
+        val previous = w
+        w = null
+        all.synchronized { all -= previous; previous.close() }
+      }
       if (w == null) {
         w = new WorkerProc(tool)
         all.synchronized { all += w }
@@ -172,7 +194,7 @@ private[spinallean] object LeanWorkerPool {
       val output = dest.getAbsolutePath
       val lean = Seq("env", "LEAN_PATH=.", tool.lean.toString)
       if (native) {
-        val leanc = new File(tool.root, "bin/leanc").toPath.toRealPath()
+        val leanc = tool.leanc
         val bin = new File(dir, file.getName + ".native")
         val sources = (model.toList :+ file).map { f =>
           val c = new File(dir, f.getName + ".c")
@@ -202,7 +224,4 @@ private[spinallean] object LeanWorkerPool {
 
   def run(leanFile: File, vecFile: File, outFile: File, rowCount: Int, model: Option[File] = None): Unit =
     execute("run", leanFile, Some(vecFile), outFile, forceNative || rowCount >= nativeThreshold, model)
-
-  def runNative(leanFile: File, vecFile: File, outFile: File): Unit =
-    execute("run", leanFile, Some(vecFile), outFile, native = true, model = None)
 }

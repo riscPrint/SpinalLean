@@ -16,19 +16,19 @@ class SequentialProofSpec extends AnyFunSuite {
 
   private def generate[T <: Component](name: String)(gen: => T): LeanReport[T] = TestRun.sync(name).generateLeanWithVerilog(gen)
 
-  private def lean(r: LeanReport[_ <: Component], text: String): (Int, String) = {
+  private def lean(r: LeanReport[_ <: Component], text: String): ProcessCapture.Proof = {
     val dir = Equivalence.compileLean(r)
     Equivalence.write(new File(dir, "Proof.lean"),
       s"import ${r.lean.getName.stripSuffix(".lean")}\nopen ${r.design.top.module.namespace}\n$text")
-    ProcessCapture(Seq("env", "LEAN_PATH=.", "lean", "Proof.lean"), dir)
+    ProcessCapture(dir)
   }
 
   /** Requires a clean run and only the approved axioms. */
   private def proves(r: LeanReport[_ <: Component], theorems: Seq[String], text: String): Unit = {
-    val (code, log) = lean(r, text + theorems.map(t => s"#print axioms $t\n").mkString)
-    assert(code == 0, log)
-    val lines = log.linesIterator.toList
-    assert(lines.size == theorems.size, log)
+    val result = lean(r, text + theorems.map(t => s"#print axioms $t\n").mkString)
+    assert(result.success, result)
+    val lines = result.reports
+    assert(lines.size == theorems.size, result)
     for ((line, t) <- lines.zip(theorems)) {
       val allowed = Set("propext", "Classical.choice", "Quot.sound")
       assert(line.startsWith(s"'$t' "), line)
@@ -82,8 +82,11 @@ class SequentialProofSpec extends AnyFunSuite {
 
   test("the invariant proof fails for a counter that wraps too late, and the RTL shows the defect") {
     val r = generate("proof-counter-defect")(new LongCounter)
-    val (code, log) = lean(r, counterProof(r) + "#print axioms reset\n")
-    assert(code != 0 && log.contains("decide") && log.contains("is false") && log.contains("'reset' "), log)
+    val result = lean(r, counterProof(r) + "#print axioms reset\n")
+    assert(result.failsAt("  decide") { msg =>
+      msg.startsWith("Tactic `decide` proved that the proposition\n") && msg.endsWith("\nis false")
+    }, result)
+    assert(result.reports == Seq("'reset' depends on axioms: [propext, Classical.choice, Quot.sound]"), result)
     // Reset once from an invalid state and then count.
     val m = r.design.top.module
     def input(reset: Int, up: Int) = m.inputs.map(p => BigInt(if (p.rtl == "reset") reset else up))

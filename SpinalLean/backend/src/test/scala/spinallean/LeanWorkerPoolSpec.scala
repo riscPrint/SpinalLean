@@ -13,16 +13,22 @@ class LeanWorkerPoolSpec extends AnyFunSuite {
     assert(!dest.exists(), "a failed request left a usable result")
   }
 
-  test("a changed executable at the same path cannot reuse the running worker") {
+  test("changing any tracked toolchain file at the same path invalidates the worker") {
     val root = new File(TestRun.config("worker-identity").targetDirectory)
-    val lean = new File(root, "bin/lean")
-    Equivalence.write(lean, "first")
-    assert(lean.setExecutable(true))
+    val files = Seq("bin/lean", "bin/leanc", "lib/lean/Init.olean",
+      "lib/lean/" + System.mapLibraryName("leanshared")).map(path => new File(root, path))
+    files.foreach { file =>
+      Equivalence.write(file, "first")
+      if (file.getParentFile.getName == "bin") assert(file.setExecutable(true))
+    }
     val original = LeanWorkerPool.toolchain(root)
-    original.check(LeanWorkerPool.toolchain(root))
-    Equivalence.write(lean, "other")
-    val error = intercept[IllegalArgumentException](original.check(LeanWorkerPool.toolchain(root)))
-    assert(error.getMessage.contains("identity changed"))
+    files.foreach { file =>
+      original.check(LeanWorkerPool.toolchain(root))
+      Equivalence.write(file, "other")
+      val error = intercept[IllegalArgumentException](original.check(LeanWorkerPool.toolchain(root)))
+      assert(error.getMessage.contains("identity changed"))
+      Equivalence.write(file, "first")
+    }
   }
 
   test("a well-formed reply from another request and diagnostics on fd 2 are refused") {
