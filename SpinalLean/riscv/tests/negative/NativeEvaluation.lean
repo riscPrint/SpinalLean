@@ -1,4 +1,4 @@
--- expect: REJECTED bad: unapproved dependencies
+-- expect: REJECTED bad: unapproved dependencies [bad._native.native_decide.ax_1_1]
 import SpinalLeanRiscv
 import SpinalLeanRiscv.Audit
 open SpinalLean

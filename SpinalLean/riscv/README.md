@@ -20,7 +20,9 @@ The script does these steps:
 2. It builds the generated model and the proofs.
 3. It runs `leanchecker --fresh`. This checks every declaration again in an empty kernel environment.
 4. It audits the dependencies and compares the report with [evidence/audit.txt](evidence/audit.txt).
-5. It confirms that each file in `tests/negative/` fails for the expected reason.
+5. It checks each file in `tests/negative/` with `lake env lean --json`. Lean must exit 1 with one error on the last line of that file. The first line must give the exact audit error or the expected type after `-- expect: `. For type errors the supplied term must also match. Any output on stderr fails the test.
+
+The compatibility runner uses the same [negative checks](scripts/check_negative.py) on both Lean versions. Run `python3 -B tests/test_negative.py -v` to test the checks with simulated failures.
 
 `tests/mutate-model.sh` changes the generated clauses in a temporary copy. ADDW zero-extends and ADD subtracts. Both proofs must fail.
 

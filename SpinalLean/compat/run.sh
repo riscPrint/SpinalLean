@@ -60,9 +60,9 @@ say "lean-sail tree:       $sail"
 # 2. The target rejects the unmodified model. Every error must come from the code generator.
 in_target lake build Sail > "$OUT/target-sail.log" 2>&1 || die "lean-sail does not build, see $OUT/target-sail.log"
 DEFS=.build/generated/model/LeanRV64D/Defs.lean
-if in_target lake env lean --tstack=400000 -DmaxErrors=0 "$DEFS" > "$OUT/blocker.log" 2>&1; then
-  die "the unmodified model compiles now. Remove patches/generated-model.patch"
-fi
+status=0
+in_target lake env lean --tstack=400000 -DmaxErrors=0 "$DEFS" > "$OUT/blocker.log" 2>&1 || status=$?
+[[ $status == 1 ]] || die "expected the unmodified model to fail with exit 1, got $status"
 grep -E '(error|error\([a-zA-Z.]*\)): ' "$OUT/blocker.log" | sed -E "s/^[^:]*:([0-9]+):[0-9]+: error(\([a-zA-Z.]*\))?: /line \1: /; s/'[^']*'/NAME/g; s/\`LeanRV64D[^\`]*\`/NAME/g" |
   LC_ALL=C sort | count_lines > "$EV/blocker.txt"
 other=$(grep -vE 'line [0-9]+: (tag for constructor NAME is too big, this is a limitation of the current runtime|NAME was not compiled; `compileDecls` must run on inductive types first|failed to compile definition, consider marking it as NAME because it depends on NAME, which is NAME)$' "$EV/blocker.txt" || true)
@@ -84,13 +84,10 @@ WHOLE=(LeanRV64D.Functions.execute SpinalLean.Riscv.execute_add_x3 SpinalLean.Ri
 TARGETS=(SpinalLeanRiscv SpinalLeanRiscv.Audit)
 audit() { # runner name
   "$1" lake env lean tests/Audit.lean > "$EV/audit-$2.txt" 2>&1 || die "the audit fails for $2, see $EV/audit-$2.txt"
-  local f want got n=0
-  for f in "$OUT/${1#in_}"/tests/negative/*.lean; do
-    want=$(sed -n '1s/^-- expect: //p' "$f")
-    if got=$("$1" lake env lean "$f" 2>&1); then die "$2 accepts ${f##*/}"; fi
-    grep -qF -- "$want" <<< "$got" || die "$2 rejects ${f##*/} for another reason: $got"
-    n=$((n + 1))
-  done
+  local n
+  "$1" python3 -I "$ROOT/scripts/check_negative.py" > "$OUT/$2-negative.log" ||
+    die "$2 negative controls failed, see $OUT/$2-negative.log"
+  n=$(grep -c '^PASS rejected ' "$OUT/$2-negative.log")
   say "$2: audit passed, $n negative tests rejected"
 }
 dump() { # runner name
@@ -123,8 +120,14 @@ mkdir "$OUT/dump/defect"
 awk '/^def LeanRV64D.Functions.execute_RTYPEW /{on=1} /^$/{on=0} on{sub(/Functions.sign_extend/, "Functions.zero_extend")} {print}' \
   "$OUT/dump/base/model.txt" > "$OUT/dump/defect/model.txt"
 ! cmp -s "$OUT/dump/base/model.txt" "$OUT/dump/defect/model.txt" || die "the defect was not inserted"
-if equal "$OUT/dump/defect" > "$OUT/defect.log" 2>&1; then die "the equality check accepts a zero-extending ADDW"; fi
-grep -q 'NOT SHOWN def LeanRV64D.Functions.execute_RTYPEW: no proof' "$OUT/defect.log" || die "the defect test failed for another reason: $(cat "$OUT/defect.log")"
+status=0
+equal "$OUT/dump/defect" > "$OUT/defect.log" 2>&1 || status=$?
+[[ $status == 1 ]] || die "expected the zero-extending ADDW to fail with exit 1, got $status"
+# Only the proof count and the single failed declaration may differ from the good run.
+sed 's/9 equal by rfl, 1 equal by the monad laws, 0 not shown/8 equal by rfl, 1 equal by the monad laws, 1 not shown/' \
+  "$OUT/equal.log" > "$OUT/expected-defect.log"
+echo '  NOT SHOWN def LeanRV64D.Functions.execute_RTYPEW: no proof by rfl or by the monad laws' >> "$OUT/expected-defect.log"
+diff -u "$OUT/expected-defect.log" "$OUT/defect.log" || die "unexpected zero-extending ADDW failure"
 say "  a zero-extending ADDW is not accepted"
 
 python3 -I "$HERE/tests/test_transport.py" --base "$BASE" --target "$TARGET" --real "$OUT" > "$OUT/transport-tests.log" 2>&1 ||
