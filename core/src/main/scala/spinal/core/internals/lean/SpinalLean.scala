@@ -82,6 +82,8 @@ private[lean] final class LeanPhases(options: LeanOptions) {
   private val translation = new LeanTranslation(options)
   private var translated: LeanDesign = null
   private var printer: PhaseVerilog = null
+  private var schedule: ArrayBuffer[Phase] = null
+  private var pendingManifest: String = null
   var design: LeanDesign = null
   var leanFile, rtlFile, manifestFile: File = null
 
@@ -93,8 +95,21 @@ private[lean] final class LeanPhases(options: LeanOptions) {
     val print = phases.indexWhere(_.isInstanceOf[PhaseVerilog])
     require(print >= 0, "SpinalLean: PhaseVerilog not found")
     printer = phases(print).asInstanceOf[PhaseVerilog]
-    phases.insert(print + 1, Seal)
+    schedule = phases
+    phases.insert(print + 1, Prepare)
     phases.insert(print, Translate)
+    phases += Seal
+  }
+
+  // Later inserters can still edit the list. Check object identity on the list the boot actually runs.
+  private def checkOrder(): Unit = {
+    val print = schedule.indexWhere(_ eq printer)
+    require(print > 0 && (schedule(print - 1) eq Translate) && schedule.count(_ eq Translate) == 1 &&
+      schedule.count(_.isInstanceOf[PhaseVerilog]) == 1,
+      "SpinalLean: Translate must run once immediately before PhaseVerilog")
+    require(schedule.indexWhere(_ eq Prepare) > print && schedule.count(_ eq Prepare) == 1 &&
+      schedule.count(_ eq Seal) == 1 && (schedule.last eq Seal),
+      "SpinalLean: prepare the pair after PhaseVerilog and seal it last")
   }
 
   /** Invalidate a previous successful run before width, hierarchy and other checks can fail.
@@ -121,6 +136,7 @@ private[lean] final class LeanPhases(options: LeanOptions) {
       manifestFile = new File(dir, top.definitionName + ".spinallean.json")
       // A failed run must not leave artifacts of an earlier run behind.
       Seq(leanFile, rtlFile, manifestFile).foreach(f => Files.deleteIfExists(f.toPath))
+      checkOrder()
       try translated = translation(top)
       catch {
         case e: UnsupportedDesignException => writeManifest(ManifestWriter.unsupported(top.definitionName, e.problems)); throw e
@@ -128,10 +144,27 @@ private[lean] final class LeanPhases(options: LeanOptions) {
     }
   }
 
-  object Seal extends PhaseMisc {
+  // Keep the printed pair bound to its original bytes while trailing phases run.
+  private object Prepare extends PhaseMisc {
     override def impl(pc: PhaseContext): Unit = {
       LeanPrinter.write(translated)(bytes => write(leanFile, bytes))
-      writeManifest(ManifestWriter.generated(translated, pc.config, leanFile, rtlFile))
+      pendingManifest = ManifestWriter.generated(translated, pc.config, leanFile, rtlFile)
+    }
+  }
+
+  object Seal extends PhaseMisc {
+    override def impl(pc: PhaseContext): Unit = {
+      checkOrder()
+      require(pendingManifest != null && (translated.top.component eq pc.topLevel),
+        "SpinalLean: no matching printed pair")
+      if (!(schedule(schedule.size - 2) eq Prepare))
+        require(pendingManifest == ManifestWriter.generated(translated, pc.config, leanFile, rtlFile),
+          "SpinalLean: a trailing phase changed the printed pair")
+      // Config-only clients need automatic publication. The release boot has no completion hook.
+      // Run its final checks here, after all user phases and all reads of the design.
+      pc.checkPendingErrors("SpinalLean: errors before sealing the pair")
+      pc.checkGlobalData()
+      writeManifest(pendingManifest)
       // Only a sealed run can supply an attachment report.
       design = translated
     }
