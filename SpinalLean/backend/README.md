@@ -147,7 +147,15 @@ SpinalHDL puts the Git revision of the current directory in the RTL header. Set 
 
 ## How it works
 
-The Lean phase runs immediately before `PhaseVerilog` and reads the same netlist. A second phase runs immediately after it and hashes the written file. A third phase runs before elaboration. It installs compiler state that records a stack trace for each signal and statement. This gives source locations without a second elaboration. The backend also stops SpinalHDL from elaborating again after an error.
+The v1 attachment installs provenance first. It records source locations in one elaboration and disables retries. `InvalidatePrevious` runs immediately after reflection names the top. If a later inserter removes, moves or duplicates this phase, the naming phase invalidates the old result and rejects the schedule.
+
+Register your phase inserters before attachment. Three phases must run once each, in this order, with no phase between them.
+
+1. `Translate` reads the netlist.
+2. `PhaseVerilog` writes the RTL.
+3. `Prepare` keeps the Lean bytes and the manifest in memory. The manifest includes the hashes of the model and the printed RTL.
+
+Trailing phases can inspect the RTL. `Seal` runs last. It checks the schedule, compares the manifest with a fresh calculation and checks for pending errors and invalid compiler scopes. It then writes the Lean file and the success manifest, in that order. A failed trailing phase can leave the RTL on disk. Use the files only after a successful generation and a matching report. The hashes identify the files. They do not prove that the two models agree.
 
 A test checks that the RTL is byte-identical to the output of SpinalHDL alone.
 

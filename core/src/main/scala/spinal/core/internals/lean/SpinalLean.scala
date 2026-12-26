@@ -3,6 +3,7 @@ package spinal.core.internals.lean
 import java.io.File
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.Files
+import java.nio.file.StandardOpenOption.CREATE_NEW
 import java.util.UUID
 
 import spinal.core._
@@ -83,14 +84,36 @@ private[lean] final class LeanPhases(options: LeanOptions) {
   private var translated: LeanDesign = null
   private var printer: PhaseVerilog = null
   private var schedule: ArrayBuffer[Phase] = null
+  private var install, create, record, namingPhase: Phase = null
+  private var named = false
+  private var pendingModel: Array[Byte] = null
   private var pendingManifest: String = null
   var design: LeanDesign = null
   var leanFile, rtlFile, manifestFile: File = null
 
   def insertInto(phases: ArrayBuffer[Phase]): Unit = {
     translation.installProvenance(phases)
+    install = phases.head
+    val elaboration = phases.indexWhere(_.isInstanceOf[PhaseCreateComponent])
+    create = phases(elaboration)
+    record = phases(elaboration + 1)
     val naming = phases.indexWhere(_.isInstanceOf[PhaseNameNodesByReflection])
     require(naming >= 0, "SpinalLean: component naming phase not found")
+    // The release boot has no callback between naming and the next phase.
+    // Even if an inserter removes InvalidatePrevious, retire the old result
+    // as soon as we know its name, before any intervening phase can fail.
+    val original = phases(naming)
+    namingPhase = new PhaseNameNodesByReflection(GlobalData.get.phaseContext) {
+      override def impl(pc: PhaseContext): Unit = {
+        original.impl(pc)
+        named = true
+        if (!validInvalidation) {
+          invalidate(pc)
+          throw new IllegalArgumentException(invalidationError)
+        }
+      }
+    }
+    phases(naming) = namingPhase
     phases.insert(naming + 1, InvalidatePrevious)
     val print = phases.indexWhere(_.isInstanceOf[PhaseVerilog])
     require(print >= 0, "SpinalLean: PhaseVerilog not found")
@@ -101,25 +124,50 @@ private[lean] final class LeanPhases(options: LeanOptions) {
     phases += Seal
   }
 
+  private val invalidationError = "SpinalLean: InvalidatePrevious must run once immediately after naming and before Translate"
+
+  private def validInvalidation: Boolean = {
+    val name = schedule.indexWhere(_ eq namingPhase)
+    name >= 0 && schedule.count(_ eq namingPhase) == 1 && schedule.count(_ eq InvalidatePrevious) == 1 &&
+      name + 1 < schedule.indexWhere(_ eq Translate) && (schedule(name + 1) eq InvalidatePrevious)
+  }
+
+  private def checkEarlyOrder(): Unit = {
+    require(validInvalidation, invalidationError)
+    val elaboration = schedule.indexWhere(_ eq create)
+    require((schedule.head eq install) && schedule.count(_ eq install) == 1 && elaboration > 0 &&
+      schedule.count(_.isInstanceOf[PhaseCreateComponent]) == 1,
+      "SpinalLean: InstallProvenance must run first and once before elaboration")
+    val capture = schedule.indexWhere(_ eq record)
+    require(capture > elaboration && capture < schedule.indexWhere(_ eq namingPhase) && schedule.count(_ eq record) == 1,
+      "SpinalLean: RecordExpressions must run once between elaboration and naming")
+  }
+
   // Later inserters can still edit the list. Check object identity on the list the boot actually runs.
   private def checkOrder(): Unit = {
+    checkEarlyOrder()
     val print = schedule.indexWhere(_ eq printer)
     require(print > 0 && (schedule(print - 1) eq Translate) && schedule.count(_ eq Translate) == 1 &&
       schedule.count(_.isInstanceOf[PhaseVerilog]) == 1,
       "SpinalLean: Translate must run once immediately before PhaseVerilog")
-    require(schedule.indexWhere(_ eq Prepare) > print && schedule.count(_ eq Prepare) == 1 &&
-      schedule.count(_ eq Seal) == 1 && (schedule.last eq Seal),
-      "SpinalLean: prepare the pair after PhaseVerilog and seal it last")
+    require(print + 1 < schedule.size && (schedule(print + 1) eq Prepare) && schedule.count(_ eq Prepare) == 1,
+      "SpinalLean: Prepare must run once immediately after PhaseVerilog")
+    require(schedule.count(_ eq Seal) == 1 && (schedule.last eq Seal),
+      "SpinalLean: prepare the pair and seal it last")
   }
 
   /** Invalidate a previous successful run before width, hierarchy and other checks can fail.
     * Only remove files identified by that run. The top name can still change before translation.
     */
+  private def invalidate(pc: PhaseContext): Unit =
+    ManifestWriter.invalidate(new File(pc.config.targetDirectory), pc.topLevel.definitionName, new File(printer.targetPath))
+
   object InvalidatePrevious extends PhaseMisc {
     override def impl(pc: PhaseContext): Unit = {
-      val dir = new File(pc.config.targetDirectory)
-      val name = pc.topLevel.definitionName
-      ManifestWriter.invalidate(dir, name, new File(printer.targetPath))
+      // A copy moved ahead of naming has no safe target. Naming will reject it.
+      if (!named) return
+      invalidate(pc)
+      checkEarlyOrder()
     }
   }
 
@@ -147,8 +195,9 @@ private[lean] final class LeanPhases(options: LeanOptions) {
   // Keep the printed pair bound to its original bytes while trailing phases run.
   private object Prepare extends PhaseMisc {
     override def impl(pc: PhaseContext): Unit = {
-      LeanPrinter.write(translated)(bytes => write(leanFile, bytes))
-      pendingManifest = ManifestWriter.generated(translated, pc.config, leanFile, rtlFile)
+      checkOrder()
+      LeanPrinter.write(translated)(bytes => pendingModel = bytes)
+      pendingManifest = ManifestWriter.generated(translated, pc.config, leanFile, rtlFile, pendingModel)
     }
   }
 
@@ -157,14 +206,21 @@ private[lean] final class LeanPhases(options: LeanOptions) {
       checkOrder()
       require(pendingManifest != null && (translated.top.component eq pc.topLevel),
         "SpinalLean: no matching printed pair")
-      if (!(schedule(schedule.size - 2) eq Prepare))
-        require(pendingManifest == ManifestWriter.generated(translated, pc.config, leanFile, rtlFile),
-          "SpinalLean: a trailing phase changed the printed pair")
+      require(pendingManifest == ManifestWriter.generated(translated, pc.config, leanFile, rtlFile, pendingModel),
+        "SpinalLean: a trailing phase changed the printed pair")
       // Config-only clients need automatic publication. The release boot has no completion hook.
       // Run its final checks here, after all user phases and all reads of the design.
       pc.checkPendingErrors("SpinalLean: errors before sealing the pair")
       pc.checkGlobalData()
-      writeManifest(pendingManifest)
+      write(leanFile, pendingModel)
+      try writeManifest(pendingManifest)
+      catch {
+        case e: Throwable =>
+          try Files.deleteIfExists(leanFile.toPath) catch { case cleanup: Throwable => e.addSuppressed(cleanup) }
+          throw e
+      }
+      pendingModel = null
+      pendingManifest = null
       // Only a sealed run can supply an attachment report.
       design = translated
     }
@@ -174,6 +230,6 @@ private[lean] final class LeanPhases(options: LeanOptions) {
 
   private def write(file: File, bytes: Array[Byte]): Unit = {
     file.getAbsoluteFile.getParentFile.mkdirs()
-    Files.write(file.toPath, bytes)
+    Files.write(file.toPath, bytes, CREATE_NEW)
   }
 }
