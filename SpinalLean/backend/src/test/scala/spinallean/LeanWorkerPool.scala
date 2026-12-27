@@ -29,7 +29,7 @@ private[spinallean] object LeanWorkerPool {
     sys.env.get("SPINALLEAN_LEAN_WORKERS")
       .flatMap(s => scala.util.Try(s.toInt).toOption)
       .filter(_ > 0)
-      .getOrElse(math.max(2, math.min(Runtime.getRuntime.availableProcessors(), 8)))
+      .getOrElse(1)
 
   private def sha256(bytes: Array[Byte]): String =
     MessageDigest.getInstance("SHA-256").digest(bytes).map("%02x".format(_)).mkString
@@ -162,15 +162,20 @@ private[spinallean] object LeanWorkerPool {
         w = null
         all.synchronized { all -= previous; previous.close() }
       }
-      if (w == null) {
+      val fresh = w == null
+      if (fresh) {
         w = new WorkerProc(tool)
         all.synchronized { all += w }
         w.start()
       }
       w.tool.check(tool)
       w.request(id, mode, file, vec, dest)
-      idle.offer(w)
-      w = null
+      // A driver can retain its imported model. Reuse a fresh compiler only
+      // once, even if the next request is another compile. Reap before release.
+      if (mode == "compile" && fresh) {
+        idle.offer(w)
+        w = null
+      }
     } finally {
       try {
         if (w != null) all.synchronized { all -= w; w.close() }

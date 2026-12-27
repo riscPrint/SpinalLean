@@ -65,6 +65,28 @@ class LeanWorkerPoolSpec extends AnyFunSuite {
     }
   }
 
+  test("each imported driver process exits before its result is returned") {
+    val dir = new File(TestRun.config("worker-lifetime").targetDirectory)
+    val model = new File(dir, "Lifetime.lean")
+    val driver = new File(dir, "Read.lean")
+    val dest = new File(dir, "out")
+    Equivalence.write(driver, """import Lifetime
+                                |def main (args : List String) : IO Unit := do
+                                |  let [_, path] := args | throw (IO.userError "expected arguments")
+                                |  let pid ← IO.Process.getPID
+                                |  IO.FS.writeFile path s!"{value} {pid}"
+                                |""".stripMargin)
+    for (value <- 1 to 10) {
+      Equivalence.write(model, s"def value := $value\n")
+      LeanWorkerPool.compile(model, new File(dir, "Lifetime.olean"))
+      LeanWorkerPool.run(driver, model, dest, 1, Some(model))
+      val fields = TestRun.text(dest).split(" ")
+      assert(fields.length == 2 && fields.head == value.toString)
+      val process = ProcessHandle.of(fields.last.toLong)
+      assert(!process.isPresent || !process.get().isAlive, s"driver ${fields.last} still alive")
+    }
+  }
+
   test("a process exit leaves no result and does not retry the request") {
     val dir = new File(TestRun.config("worker-exit").targetDirectory)
     val src = new File(dir, "Exit.lean")
