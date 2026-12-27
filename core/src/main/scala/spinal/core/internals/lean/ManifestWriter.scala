@@ -42,8 +42,9 @@ private[lean] object ManifestWriter {
     }
   }
 
-  private def sha256(file: File): String =
-    MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file.toPath)).map(b => f"${b & 0xff}%02x").mkString
+  private def sha256(file: File): String = sha256(Files.readAllBytes(file.toPath))
+  private def sha256(bytes: Array[Byte]): String =
+    MessageDigest.getInstance("SHA-256").digest(bytes).map(b => f"${b & 0xff}%02x").mkString
 
   private[lean] def frames(fs: Seq[SourceFrame]): Json =
     Arr(fs.map(f => obj("file" -> f.file, "line" -> f.line, "class" -> f.className, "method" -> f.method)))
@@ -56,7 +57,10 @@ private[lean] object ManifestWriter {
     "unsupported" -> Arr(problems.map(p =>
       obj("construct" -> p.construct, "where" -> p.where, "detail" -> p.detail, "source" -> frames(p.source))))))
 
-  def generated(design: LeanDesign, config: SpinalConfig, lean: File, rtl: File): String = {
+  def generated(design: LeanDesign, config: SpinalConfig, lean: File, rtl: File): String =
+    generated(design, config, lean, rtl, Files.readAllBytes(lean.toPath))
+
+  def generated(design: LeanDesign, config: SpinalConfig, lean: File, rtl: File, model: Array[Byte]): String = {
     val top = design.top
     def path(c: Component): String = if (c.parent == null) c.definitionName else path(c.parent) + "/" + c.getName()
     val stateful = top.module.sequential
@@ -69,7 +73,7 @@ private[lean] object ManifestWriter {
       "config" -> obj("mode" -> "Verilog", "dontCareGenAsZero" -> config.dontCareGenAsZero,
         "emitFullComponentBindings" -> config.emitFullComponentBindings, "mergeAsyncProcess" -> config.mergeAsyncProcess,
         "allowOutOfRangeLiterals" -> config.allowOutOfRangeLiterals, "noAssert" -> config.noAssert),
-      "lean" -> Obj(Seq("file" -> Str(lean.getName), "sha256" -> Str(sha256(lean))) ++
+      "lean" -> Obj(Seq("file" -> Str(lean.getName), "sha256" -> Str(sha256(model))) ++
         entries.map(f => f -> Str(s"${top.module.namespace}.$f"))),
       "rtl" -> obj("file" -> rtl.getName, "sha256" -> sha256(rtl), "module" -> top.component.definitionName),
       "ports" -> Arr((top.module.inputs ++ top.module.outputs).map(p => obj(

@@ -63,7 +63,8 @@ class N3Spec extends AnyFunSuite {
     val attached = SpinalLean.attach(config)
     attached.config.phasesInserters += { phases =>
       val print = phases.indexWhere(_.isInstanceOf[PhaseVerilog])
-      phases.insert(print + 1, new PhaseMisc {
+      // Fail the real sink after Prepare, without separating it from the printer.
+      phases.insert(print + 2, new PhaseMisc {
         override def impl(pc: PhaseContext): Unit = {
           assert(!manifest.exists && !lean.exists)
           Files.createDirectory(lean.toPath) // Force the actual file write to fail, even as root.
