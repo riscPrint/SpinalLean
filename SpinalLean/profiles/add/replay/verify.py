@@ -60,7 +60,16 @@ def replay(name, deps):
         inputs.append("open.ndjson")
     cmd = ["replay/.lake/build/bin/replay", mode, *inputs, "required.ndjson",
            "../execute.txt", "../decode.txt", deps + "-replay.txt"]
-    lines = run(name, cmd, int(bool(failures))).splitlines()
+    report = run(name, cmd, int(bool(failures)))
+    lines = report.splitlines()
+    # P5u supersedes both link exports. The changed-link transcript comes
+    # from d0d36637ebe6409abbfefdc9a9bc3b70, art/full/target/link-changed.log.
+    record = "P5u" if name == "link" else "P5e"
+    expected = Path(__file__).resolve().parents[3] / "plan/results" / record / "evidence" / (name + ".txt")
+    if name == "link-changed":
+        expected = Path(__file__).with_name("expected-link-changed.txt")
+    if report != expected.read_text():
+        sys.exit(f"FAIL: unexpected replay report for {name}, expected {expected}")
     codes = dict.fromkeys(line.split(":")[0][5:] for line in failures)
     verdict = f"REJECTED {mode}: [{', '.join(codes)}]" if failures else f"ACCEPTED {mode}"
     count = re.fullmatch(rf"read {mode} export: ([1-9][0-9]*) declarations", lines[0]) if lines else None

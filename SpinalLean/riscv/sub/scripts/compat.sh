@@ -68,6 +68,7 @@ reject() { # defect, then each definition that must not be shown equal
   local status=0
   equal "$W/dump/$kind" > "$OUT/defect-$kind.log" 2>&1 || status=$?
   [[ $status == 1 ]] || die "expected the $kind defect to fail with exit 1, got $status"
+  diff -u "$SUB/tests/expected-$kind.txt" "$OUT/defect-$kind.log" || die "unexpected $kind defect report"
   for def in "$@"; do
     grep -Fxq "  NOT SHOWN def LeanRV64D.Functions.$def: no proof by rfl or by the monad laws" "$OUT/defect-$kind.log" || die "wrong reason: $(cat "$OUT/defect-$kind.log")"
   done

@@ -20,6 +20,14 @@ CASES = {
 }
 
 
+def goal_for(module, line, changed):
+    op = "+" if module == "SpinalLeanRiscv" else "-"
+    value = f"a {op} b" if line in (68, 21) else (
+        f"sign_extend (Sail.BitVec.extractLsb a 31 0 {op} Sail.BitVec.extractLsb b 31 0)")
+    return (f"run (do {changed} pure RETIRE_SUCCESS) s = "
+            f"run (do wX_bits rd ({value}) pure RETIRE_SUCCESS) s")
+
+
 def check(name, status, log):
     module, expected = CASES[name]
     if status != 1 or re.search(r"panic|segmentation fault|uncaught exception|timeout|out of memory|killed", log, re.I):
@@ -35,7 +43,7 @@ def check(name, status, log):
             sys.exit(f"FAIL {name}: unexpected diagnostic: {header}")
         line = int(match[1])
         goal = " ".join(detail.split("⊢")[1].split())
-        if line not in expected or expected[line] not in goal:
+        if line not in expected or goal != goal_for(module, line, expected[line]):
             sys.exit(f"FAIL {name}: wrong write in {header}")
         found[line] = header
     if found.keys() != expected.keys():

@@ -29,6 +29,9 @@ class Runner(unittest.TestCase):
               ("Linux", "aarch64"): "linux_aarch64"}[platform.system(), platform.machine()]
         tools = build / "riscv/.build" / f"lean-4.36.0-{tc}/bin"
         shutil.copytree(HERE, add / "replay")
+        for record in ("P5e", "P5u"):
+            path = Path("plan/results") / record / "evidence"
+            shutil.copytree(SL / path, root / path)
         shutil.copytree(HERE.parent / "import/evidence", imports / "evidence")
         shutil.copytree(imports / "evidence", build / "evidence")
         (build / "target").mkdir()
@@ -56,8 +59,13 @@ fi
         install(root / "runner", """
 echo dependency > "${!#}"
 name=$(basename "$2" .ndjson)
+if [[ $CASE == partial-open && $name == open ]]; then
+  sed -n '1p;/^OK SpinalLean.P5j.open_word has exactly/p;$p' "$REPORTS/P5e/evidence/open.txt"
+  exit 0
+fi
 [[ "$CASE" != extra-$name ]] || echo 'FAIL STATEMENT: wrong proof'
 if [[ $name == link ]]; then cat "$REPORTS/P5u/evidence/link.txt"
+elif [[ $name == link-changed ]]; then cat "$ROOT_FIXTURE/profiles/add/replay/expected-link-changed.txt"
 else cat "$REPORTS/P5e/evidence/$name.txt"; fi
 case $name in
   open|link) exit 0 ;;
@@ -174,6 +182,7 @@ echo ']'
             "wrong-axiom": "unexpected nanoda report for open-hidden",
             "wrong-exit": "nanoda-open-hidden expected exit 1, got 0",
             "extra-open-hidden": "unexpected replay report for open-hidden",
+            "partial-open": "unexpected replay report for open",
             "changed": "link.ndjson: FAILED",
             "timeout-changed": "link.ndjson: FAILED",
             "timeout-broken": "open-hidden expected exit 1, got 0",

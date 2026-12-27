@@ -105,6 +105,31 @@ exit "$STATUS"
 
 
 class Mutant(unittest.TestCase):
+    def test_sub_report(self):
+        sub = CHECK.parents[1] / "sub"
+        script = (sub / "scripts/compat.sh").read_text()
+        gate = "reject() {" + script.split("reject() {", 1)[1].split('say "DONE"', 1)[0]
+        setup = """
+set -euo pipefail
+SUB=$1 OUT=$2 W=$2
+mkdir "$W/dump"
+python3() { :; }
+die() { echo "$*" >&2; exit 1; }
+say() { :; }
+equal() {
+  cat "$SUB/tests/expected-${1##*/}.txt"
+  if [[ ${1##*/} == "$injected" ]]; then echo 'error: unrelated failure' >&2; fi
+  return 1
+}
+"""
+        for injected in ("none", "swap", "zero"):
+            with tempfile.TemporaryDirectory() as tmp:
+                result = subprocess.run(["bash", "-c", setup + gate, "test", sub, tmp],
+                                        env=dict(os.environ, injected=injected), text=True, capture_output=True)
+                self.assertEqual(result.returncode, int(injected != "none"), result)
+                if injected != "none":
+                    self.assertIn(f"unexpected {injected} defect report", result.stderr)
+
     def test_build_rejections(self):
         script = CHECK.parents[1] / "tests/mutate-model.sh"
         gate = script.read_text().split("lake build LeanRV64D.InstsEnd\n")[1]
@@ -114,13 +139,17 @@ ROOT=$1 BUILD=$2
 lake() { printf '%s' "$log"; return "$code"; }
 """
         error = "error: SpinalLeanRiscv/Execution.lean:"
-        first = error + "68:58: unsolved goals\n⊢ run (do wX_bits rd (a - b)\n"
-        second = error + "80:34: unsolved goals\n⊢ run (do wX_bits rd (zero_extend (Sail.BitVec.extractLsb a 31 0 + Sail.BitVec.extractLsb b 31 0))\n"
+        first = (error + "68:58: unsolved goals\n⊢ run (do wX_bits rd (a - b) pure RETIRE_SUCCESS) s = "
+                 "run (do wX_bits rd (a + b) pure RETIRE_SUCCESS) s\n")
+        word = "(Sail.BitVec.extractLsb a 31 0 + Sail.BitVec.extractLsb b 31 0)"
+        second = (error + f"80:34: unsolved goals\n⊢ run (do wX_bits rd (zero_extend {word}) pure RETIRE_SUCCESS) s = "
+                  f"run (do wX_bits rd (sign_extend {word}) pure RETIRE_SUCCESS) s\n")
         good = first + second + "error: Lean exited with code 1\nerror: build failed\n"
         with tempfile.TemporaryDirectory() as tmp:
             for code, log in [(1, good), (0, good), (137, good), (2, good), (1, good + "PANIC\n"),
                               (1, good.replace("Execution", "Other")), (1, good.replace("68:", "80:")),
                               (1, good.replace("unsolved goals", "unknown identifier")), (1, second),
+                              (1, good.replace("a + b", "a - b")), (1, good.replace("sign_extend", "zero_extend")),
                               (1, good.replace("⊢", "quoted")), (1, first + good)]:
                 with self.subTest(code=code, log=log):
                     result = subprocess.run(["bash", "-c", setup + gate, "test", CHECK.parents[1], tmp],

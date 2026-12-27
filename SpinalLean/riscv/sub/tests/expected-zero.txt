@@ -1,0 +1,5 @@
+  1737 base declarations compared: 1727 identical, 10 changed, 0 only in the base, 5 only in the target
+  10 changed definitions: 8 equal by rfl, 1 equal by the monad laws, 1 not shown
+  LeanRV64D.Functions.execute_RTYPE by cases on argument 4 and monad laws
+  only in the target: def Sail.ArchSem.FreeM.bind._f, def Sail.ArchSem.FreeM.liftM._f, def Sail.ArchSem.PreSail.instMonadExceptOfErrorPreSailM.tryCatch._f, def Sail.ArchSem.readBytes._f, theorem Sail.ArchSem.readBytes._proof_3
+  NOT SHOWN def LeanRV64D.Functions.execute_RTYPEW: no proof by rfl or by the monad laws
