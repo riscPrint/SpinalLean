@@ -1,6 +1,7 @@
 """Check the CPU limits and build barrier without compiling the model."""
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -12,10 +13,16 @@ COMPAT = Path(__file__).resolve().parents[1]
 class Resources(unittest.TestCase):
     def shell(self, body, threads="20", memory="16Gi", fail=False):
         with tempfile.TemporaryDirectory() as out:
+            # common.sh creates .build relative to its own location. Keep
+            # that side effect out of the subsequent clean reference build.
+            scripts = Path(out) / "riscv/scripts"
+            scripts.mkdir(parents=True)
+            shutil.copyfile(COMPAT.parent / "riscv/scripts/common.sh", scripts / "common.sh")
+            shutil.copyfile(COMPAT.parent / "riscv/pins.env", scripts.parent / "pins.env")
             env = dict(os.environ, LEAN_NUM_THREADS=threads, SPINALLEAN_MEMORY=memory,
                        LEAN_PATH="untrusted", LAKE_HOME="untrusted", OUT=out)
             result = subprocess.run(
-                ["bash", "-ec", 'source ../riscv/scripts/common.sh; source checks.sh; ' + body],
+                ["bash", "-ec", 'source "$OUT/riscv/scripts/common.sh"; source checks.sh; ' + body],
                 env=env, cwd=COMPAT, text=True, capture_output=True, timeout=15)
             self.assertEqual(result.returncode != 0, fail, result)
             return result
