@@ -2,6 +2,48 @@
 
 die() { echo "FAIL: $*" >&2; exit 1; }
 
+resources() {
+  local limit=${LEAN_NUM_THREADS:-4} cap=4
+  THREADS=$limit
+  JOBS=
+  while (( $# )); do
+    [[ $# -ge 2 && $2 =~ ^[1-9][0-9]{0,2}$ ]] || die "expected a positive integer after $1"
+    case $1 in
+      --threads) THREADS=$2 ;;
+      --jobs) JOBS=$2 ;;
+      *) die "unknown option $1" ;;
+    esac
+    shift 2
+  done
+  (( THREADS <= limit )) || die "thread count exceeds allocation ($limit)"
+  if [[ ${SPINALLEAN_MEMORY:-} == 16Gi ]]; then cap=8; fi
+  if (( THREADS < cap )); then cap=$THREADS; fi
+  JOBS=${JOBS:-$cap}
+  (( JOBS <= cap )) || die "transport jobs exceed budget ($cap)"
+  export LEAN_NUM_THREADS=$THREADS
+  echo "Lean threads=$THREADS transport jobs=$JOBS memory=${SPINALLEAN_MEMORY:-unspecified}" >&2
+}
+
+build_pair() {
+  local base_pid target_pid a=0 b=0 start=$SECONDS
+  if [[ ${SPINALLEAN_MEMORY:-} == 16Gi ]] && (( THREADS >= 4 )); then
+    echo "Concurrent builds: base=$((THREADS/2)) target=$((THREADS-THREADS/2))" >&2
+    LEAN_NUM_THREADS=$((THREADS/2)) in_base lake build "${TARGETS[@]}" > "$OUT/base.log" 2>&1 &
+    base_pid=$!
+    LEAN_NUM_THREADS=$((THREADS-THREADS/2)) in_target lake build "${TARGETS[@]}" > "$OUT/target.log" 2>&1 &
+    target_pid=$!
+    # Join both before cleanup or any audit, including when one build failed.
+    wait "$base_pid" || a=$?
+    wait "$target_pid" || b=$?
+    (( a == 0 && b == 0 )) || die "build exit codes base=$a target=$b, see $OUT/{base,target}.log"
+  else
+    echo "Sequential builds" >&2
+    in_base lake build "${TARGETS[@]}" > "$OUT/base.log" 2>&1 || die "base build failed, see $OUT/base.log"
+    in_target lake build "${TARGETS[@]}" > "$OUT/target.log" 2>&1 || die "target build failed, see $OUT/target.log"
+  fi
+  echo "Initial builds elapsed=$((SECONDS-start))s" >&2
+}
+
 tree_hash() (cd "$1" && find . -type f -not -path './.lake/*' -not -path './.git*' | LC_ALL=C sort | while read -r f; do sha256 "$f"; done | sha256 | cut -d' ' -f1)
 
 # The two term dumps must be the same bytes.

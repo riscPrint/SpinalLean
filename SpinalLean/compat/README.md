@@ -7,6 +7,27 @@ This directory builds the Sail ADD and ADDW references with Lean 4.29.0 and Lean
 ./run.sh --keep
 ```
 
+### CPU and memory limits
+
+The launcher sets `LEAN_NUM_THREADS` to the allocated CPU count. The script
+keeps only a positive decimal value of up to three digits. It still removes
+untrusted Lean paths and options. Without an allocation, this script uses four
+threads. Use `--threads N` to lower the limit. Lake inherits the count.
+Direct Lean calls in this script also receive `-jN`.
+
+With `SPINALLEAN_MEMORY=16Gi` and at least four threads, the initial builds
+split the thread budget between their separate base and target directories.
+The script waits for both before it runs the audits and the patched base build.
+With less memory or no memory declaration, it runs the builds in sequence.
+Only one run can own this checkout's `.build` at a time.
+
+The transport tests use one Lean thread per case. The pool allows up to
+eight cases at 16 GiB and four otherwise, capped at the thread count.
+Use `--jobs N` to lower that limit. For example, on a 20-thread, 16 GiB
+allocation use `./run.sh --keep --threads 20 --jobs 8`. These are scheduling
+limits. They do not guarantee CPU use or enforce an operating system memory
+limit. Timings go to stderr. All tracked evidence must still match.
+
 You need Python 3.9 or later, rsync and `zstd`. The first run downloads Lean 4.36.0 to `../riscv/.build`. `elan` and its toolchains are not used and not changed. `--keep` retains the target project and the reference export in `.build/` for Rocket. Remove `.build/` after use. Pass the path of the riscv directory after `--keep` for separate checkouts.
 
 `LEAN_BASE` and `LEAN_TARGET` can name other copies of the two toolchains, for example an `elan` toolchain. The script only reads them and gives them the same check.

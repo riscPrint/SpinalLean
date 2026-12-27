@@ -1,7 +1,14 @@
 # Shared paths and pins. Source this file. It changes nothing outside BUILD.
 set -euo pipefail
 # Variables such as LEAN_PATH and LAKE_HOME can make Lean use files outside the checked toolchain.
+thread_budget=${LEAN_NUM_THREADS-}
 for v in $(compgen -e | grep -E '^(LEAN|LAKE|ELAN)' | grep -vE '^LEAN_(BASE|TARGET)$' || true); do unset "$v"; done
+# Only restore a decimal worker count. Never restore paths or compiler options.
+if [[ -n $thread_budget ]]; then
+  [[ $thread_budget =~ ^[1-9][0-9]{0,2}$ ]] || { echo "Invalid LEAN_NUM_THREADS" >&2; exit 2; }
+  export LEAN_NUM_THREADS=$thread_budget
+fi
+unset thread_budget
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 BUILD=$ROOT/.build
 source "$ROOT/pins.env"
