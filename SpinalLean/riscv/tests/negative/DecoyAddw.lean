@@ -1,4 +1,4 @@
--- expect: decoy a b = (Riscv.sailAddw? a b).get
+-- expect: decoy a b = (Riscv.sailAddw? a b).get ⋯
 import SpinalLeanRiscv
 import SpinalLeanRiscv.Audit
 open SpinalLean

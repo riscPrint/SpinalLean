@@ -18,7 +18,7 @@ GUARD = "#guard_msgs (drop error) in\n"
 
 def call(script, *args):
     """Run shell code with the functions and pins of run.sh."""
-    setup = 'set -euo pipefail; sha256() { shasum -a 256 "$@"; }; . "$1/checks.sh"; . "$1/pins.env"; shift; '
+    setup = 'set -euo pipefail; sha256() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }; . "$1/checks.sh"; . "$1/pins.env"; shift; '
     return subprocess.run(["bash", "-c", setup + script, "bash", COMPAT, *args], capture_output=True, text=True)
 
 
@@ -33,6 +33,24 @@ class Case(unittest.TestCase):
     def refuse(self, result, reason):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(reason, result.stderr)
+
+
+class ExportReports(Case):
+    def test_exact_reports(self):
+        kernel = "Lean default kernel accepts the solution\n"
+        nanoda = ('Checked 6037 declarations with no typechecker errors, 1 pretty printer errors: [\n'
+                  '    "Unable to print axioms",\n]\n')
+        for k, n in [(kernel, nanoda), ("", nanoda), (kernel, ""), (kernel, nanoda.replace("6037", "6038")),
+                     (kernel, nanoda.splitlines()[0] + "\n"), (kernel + "PANIC\n", nanoda),
+                     (kernel, nanoda + "extra\n")]:
+            with self.subTest(k=k, n=n):
+                (self.tmp / "leanchecker.log").write_text(k)
+                (self.tmp / "nanoda.log").write_text(n)
+                result = call('check_export_reports "$1"', self.tmp)
+                if (k, n) == (kernel, nanoda):
+                    self.accept(result)
+                else:
+                    self.refuse(result, "unexpected")
 
 
 class Guards(Case):

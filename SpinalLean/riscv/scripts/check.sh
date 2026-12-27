@@ -12,9 +12,4 @@ echo "PASS leanchecker"
 lake env lean tests/Audit.lean > "$BUILD/audit.txt"
 diff "$ROOT/evidence/audit.txt" "$BUILD/audit.txt"
 echo "PASS dependency audit"
-for f in tests/negative/*.lean; do
-  want=$(sed -n '1s/^-- expect: //p' "$f")
-  if log=$(lake env lean "$f" 2>&1); then echo "FAIL $f was accepted" >&2; exit 1; fi
-  grep -qF -- "$want" <<<"$log" || { echo "FAIL $f gave a different error:" >&2; echo "$log" >&2; exit 1; }
-  echo "PASS rejected $f"
-done
+python3 -I "$ROOT/scripts/check_negative.py"

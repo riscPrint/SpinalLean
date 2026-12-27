@@ -166,7 +166,8 @@ REAL = [
 
 
 def run(lean, path, *args, cwd=None):
-    env = {"PATH": f"{lean}/bin:/usr/bin:/bin", "HOME": os.environ.get("HOME", "/"), "LEAN_PATH": str(path)}
+    env = {"PATH": f"{lean}/bin:/usr/bin:/bin", "HOME": os.environ.get("HOME", "/"),
+           "LEAN_PATH": str(path), "LEAN_NUM_THREADS": "1"}
     r = subprocess.run([str(a) for a in args], env=env, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     return r.returncode, r.stdout
 
@@ -197,13 +198,13 @@ def prepare(args, work, case):
         d = top / side
         d.mkdir(parents=True)
         (d / f"{MODULE}.lean").write_text(source, encoding="utf-8")
-        must(run(lean, d, "lean", "-o", d / f"{MODULE}.olean", d / f"{MODULE}.lean", cwd=d))
-        must(run(lean, d, "lean", "--run", COMPAT / "lean/Dump.lean", d, MODULE, *roots, cwd=d))
+        must(run(lean, d, "lean", "-j1", "-o", d / f"{MODULE}.olean", d / f"{MODULE}.lean", cwd=d))
+        must(run(lean, d, "lean", "-j1", "--run", COMPAT / "lean/Dump.lean", d, MODULE, *roots, cwd=d))
     return top, compare(top / "base", top / "target", top / "list")
 
 
 def transport(args, top, dump, changes):
-    return run(args.target, top / "target", "lean", "--run", COMPAT / "lean/Transport.lean", dump, changes, MODULE, cwd=top)
+    return run(args.target, top / "target", "lean", "-j1", "--run", COMPAT / "lean/Transport.lean", dump, changes, MODULE, cwd=top)
 
 
 def small(args, work, case):
@@ -231,7 +232,7 @@ def real(args, work, i, case):
     ok = True
     # The list of the changed dump, then the list of the correct dump.
     for title, changes in (("", compare(d, target, d / "list")), (", old list", compare(base, target, d / "old"))):
-        r = run(args.target, "", "lake", "env", "lean", "--run", COMPAT / "lean/Transport.lean", d, changes, MODULE, cwd=args.real / "target")
+        r = run(args.target, "", "lake", "env", "lean", "-j1", "--run", COMPAT / "lean/Transport.lean", d, changes, MODULE, cwd=args.real / "target")
         ok &= verdict(f"Sail reference, {name}{title}", r, want)
     return ok
 
@@ -243,13 +244,15 @@ def main():
     p.add_argument("--real", type=Path)
     p.add_argument("--jobs", type=int, default=4)
     args = p.parse_args()
+    if not 1 <= args.jobs <= 8:
+        p.error("--jobs must be in 1..8")
     for name in ("base", "target", "real"):
         if getattr(args, name):
             setattr(args, name, getattr(args, name).resolve())
     with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(args.jobs) as pool:
         work = Path(tmp).resolve()
-        jobs = [pool.submit(small, args, work, c) for c in CASES]
         top, changes = prepare(args, work / "files", next(c for c in CASES if c[0] == PAIR))
+        jobs = [pool.submit(small, args, work, c) for c in CASES]
         jobs += [pool.submit(files, args, top, changes, i, c) for i, c in enumerate(FILES)]
         if args.real:
             jobs += [pool.submit(real, args, work, i, c) for i, c in enumerate(REAL)]

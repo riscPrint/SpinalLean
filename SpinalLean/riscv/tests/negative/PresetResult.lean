@@ -1,4 +1,4 @@
--- expect: candidate a b =
+-- expect: candidate a b = Riscv.sailAdd? a b
 import SpinalLeanRiscv
 import SpinalLeanRiscv.Audit
 open SpinalLean
