@@ -12,7 +12,7 @@ import spinallean.SpinalLean._
 class ProofSpec extends AnyFunSuite {
   class SignBugAlu extends Designs.AluShapes { override def high(sign: Bool): Bits = B(0, 32 bits) }
 
-  private def prove(name: String)(gen: => Component): (Int, String) = {
+  private def prove(name: String)(gen: => Component): ProcessCapture.Proof = {
     val r = TestRun.config(name).generateLeanWithVerilog(gen)
     val dir = Equivalence.compileLean(r)
     val model = r.design.top.module.namespace
@@ -41,17 +41,38 @@ class ProofSpec extends AnyFunSuite {
          |#print axioms add
          |#print axioms addw
          |""".stripMargin.getBytes("UTF-8"))
-    ProcessCapture(Seq("env", "LEAN_PATH=.", "lean", "Proof.lean"), dir)
+    ProcessCapture(dir)
   }
 
+  private val axioms = "depends on axioms: [propext, Classical.choice, Quot.sound]"
+  private def expectedProofs(log: String): Boolean =
+    log.linesIterator.toList == List(s"'add' $axioms", s"'addw' $axioms")
+
   test("add and sign-extended word add hold for all operands without extra axioms") {
-    val (code, log) = prove("proof")(new Designs.AluShapes)
-    assert(code == 0 && log.linesIterator.size == 2, log)
-    assert(log.linesIterator.forall(_.endsWith("depends on axioms: [propext, Classical.choice, Quot.sound]")), log)
+    val result = prove("proof")(new Designs.AluShapes)
+    assert(result.success && expectedProofs(result.reports.mkString("\n")), result)
+  }
+
+  test("an axiom report for another theorem or a duplicate cannot stand in for addw") {
+    for (other <- Seq("other", "add", "Other.addw"))
+      assert(!expectedProofs(s"'add' $axioms\n'$other' $axioms\n"))
+  }
+
+  test("a crash, duplicate error or failure in another theorem cannot replace the addw failure") {
+    val error = ujson.Obj("severity" -> "error", "pos" -> ujson.Obj("line" -> 2), "data" -> "unsolved goals")
+    val proof = ProcessCapture.Proof(1, Vector("theorem add ", "theorem addw "), Vector(error))
+    def accepted(p: ProcessCapture.Proof) = p.failsAt("theorem addw ")(_ == "unsolved goals")
+    assert(accepted(proof))
+    assert(!accepted(proof.copy(code = 137)))
+    assert(!accepted(proof.copy(messages = Vector(error, error))))
+    assert(!accepted(proof.copy(source = proof.source.reverse)))
   }
 
   test("the word proof fails when the hardware extends with zeros") {
-    val (code, log) = prove("proof-zero-extended")(new SignBugAlu)
-    assert(code != 0 && log.contains("unsolved goals") && log.contains("'add' depends on axioms: [propext, Classical.choice, Quot.sound]"), log)
+    val result = prove("proof-zero-extended")(new SignBugAlu)
+    assert(result.failsAt("theorem addw ")(_.startsWith("unsolved goals\n")), result)
+    assert(result.errors.head("kind").str == "Tactic.unsolvedGoals", result)
+    assert(result.reports == Seq(s"'add' $axioms",
+      "'addw' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]"), result)
   }
 }

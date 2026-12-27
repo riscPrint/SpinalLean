@@ -45,39 +45,47 @@ object SequentialEquivalence {
   def runLean(report: LeanReport[_ <: Component], ts: Seq[Trace]): Seq[Seq[BigInt]] = {
     val dir = report.lean.getAbsoluteFile.getParentFile
     val m = report.design.top.module
-    val generated = new String(Files.readAllBytes(report.lean.toPath), UTF_8)
-    def read(t: HwType, n: Int) = if (t.spinal == "Bool") s"a[$n]! != 0" else s"BitVec.ofNat ${t.width} a[$n]!"
+    import Equivalence.read
+    val totalCycles = ts.map(_.inputs.size).sum
+    val stateWidths = registers(m).map(_.tpe.width).mkString("[", ", ", "]")
+    val inputWidths = m.inputs.map(_.tpe.width).mkString("[", ", ", "]")
     val position = registers(m).map(_.lean).zipWithIndex.toMap
     def state(m: LeanModule, at: String): String =
       (m.registers.map(r => s"${r.lean} := ${read(r.tpe, position(at + r.lean))}") ++
         m.stateful.map(i => s"${i.lean} := ${state(i.module, s"$at${i.lean}.")}")).mkString("{ ", ", ", " }")
     val shown = m.outputs.map(p => s"r.out.${p.lean}") ++ registers(m).map(r => s"r.next.${r.lean}")
-    val traceFile = new File(dir, "Trace.lean")
-    Equivalence.write(traceFile,
-      generated + "\n" +
+    val outFile = new File(dir, "lean-trace-out.txt")
+    Files.deleteIfExists(outFile.toPath)
+    val traceFile = Equivalence.driver(report, "Trace",
       s"""section TraceRunner
          |open ${m.namespace}
-         |private def traceState (a : Array Nat) : State := ${state(m, "")}
-         |private def traceInputs (a : Array Nat) : Inputs := ${m.inputs.zipWithIndex.map { case (p, n) => s"${p.lean} := ${read(p.tpe, n)}" }.mkString("{ ", ", ", " }")}
+         |private def traceState (a : Vector Nat ${position.size}) : State := ${state(m, "")}
+         |private def traceInputs (${if (m.inputs.isEmpty) "_a" else "a"} : Vector Nat ${m.inputs.size}) : Inputs := ${m.inputs.zipWithIndex.map { case (p, n) => s"${p.lean} := ${read(p.tpe, n)}" }.mkString("{ ", ", ", " }")}
          |def main (args : List String) : IO Unit := do
-         |  let mut s := traceState (Array.replicate ${position.size} 0)
+         |  let [src, dest] := args | throw (IO.userError "expected two paths")
+         |  let mut current : Option State := none
+         |  let mut states := 0
          |  let mut out := #[]
-         |  for line in (← IO.FS.lines args.head!) do
-         |    let words := line.splitOn " "
-         |    let a := (words.tail!.map String.toNat!).toArray
-         |    if words.head! == "S" then s := traceState a
-         |    else
-         |      let r := SpinalLean.Generated.${m.namespace.split('.').last}.step s (traceInputs a)
-         |      s := r.next
+         |  for line in (← IO.FS.lines src) do
+         |    match line.splitOn " " with
+         |    | "S" :: words =>
+         |      states := states + 1
+         |      current := some (traceState (← readRow ${position.size} $stateWidths words))
+         |    | "I" :: words =>
+         |      let some s := current | throw (IO.userError "input before initial state")
+         |      let a ← readRow ${m.inputs.size} $inputWidths words
+         |      let r := ${m.namespace}.step s (traceInputs a)
+         |      current := some r.next
          |      out := out.push (" ".intercalate [${shown.map(x => s"toString $x.toNat").mkString(", ")}])
-         |  IO.FS.writeFile args[1]! ("\\n".intercalate out.toList ++ "\\n")
+         |    | _ => throw (IO.userError "invalid trace tag")
+         |  if states != ${ts.size} then throw (IO.userError "wrong initial state count")
+         |  if out.size != $totalCycles then throw (IO.userError "wrong cycle count")
+         |  IO.FS.writeFile dest ("\\n".intercalate out.toList ++ "\\n")
          |end TraceRunner
          |""".stripMargin)
     val tracesFile = new File(dir, "traces.txt")
     Equivalence.write(tracesFile, file(ts, 10))
-    val outFile = new File(dir, "lean-trace-out.txt")
-    val totalCycles = ts.map(_.inputs.size).sum
-    LeanWorkerPool.run(traceFile, tracesFile, outFile, totalCycles)
+    LeanWorkerPool.run(traceFile, tracesFile, outFile, totalCycles, Some(report.lean))
     Equivalence.parse(new String(Files.readAllBytes(outFile.toPath), UTF_8), 10)
   }
 

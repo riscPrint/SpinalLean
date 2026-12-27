@@ -105,27 +105,52 @@ object Equivalence {
     dir
   }
 
+  /** Compile the unmodified model first. Every simulation driver must import its own model. */
+  private[spinallean] def driver(report: LeanReport[_ <: Component], name: String, body: String): File = {
+    val dir = compileLean(report)
+    val module = report.lean.getName.stripSuffix(".lean")
+    val driver = new File(dir, (if (module.equalsIgnoreCase(name)) name + "Driver" else name) + ".lean")
+    write(driver,
+      s"""import «$module»
+         |
+         |private def readRow (n : Nat) (widths : List Nat) (words : List String) : IO (Vector Nat n) := do
+         |  if words.length != n then throw (IO.userError "wrong column count")
+         |  let mut values := #[]
+         |  for word in words, width in widths do
+         |    let some value := word.toNat? | throw (IO.userError "invalid decimal input")
+         |    if value >= 2 ^ width then throw (IO.userError "input exceeds port width")
+         |    values := values.push value
+         |  if h : values.size = n then return ⟨values, h⟩
+         |  throw (IO.userError "wrong width count")
+         |
+         |""".stripMargin + body)
+    driver
+  }
+
+  private[spinallean] def read(t: HwType, n: Int): String =
+    if (t.spinal == "Bool") s"a[$n] != 0" else s"BitVec.ofNat ${t.width} a[$n]"
+
   def runLean(report: LeanReport[_ <: Component], vs: Seq[Seq[BigInt]]): Seq[Seq[BigInt]] = {
     val dir = report.lean.getAbsoluteFile.getParentFile
     val m = report.design.top.module
-    val generated = new String(Files.readAllBytes(report.lean.toPath), UTF_8)
-    def read(p: Port, n: Int) = if (p.tpe.spinal == "Bool") s"a[$n]! != 0" else s"BitVec.ofNat ${p.tpe.width} a[$n]!"
-    def show(p: Port) = if (p.tpe.spinal == "Bool") s"toString o.${p.lean}.toNat" else s"toString o.${p.lean}.toNat"
-    val runFile = new File(dir, "Run.lean")
-    write(runFile,
-      generated + "\n" +
+    def show(p: Port) = s"toString o.${p.lean}.toNat"
+    val widths = m.inputs.map(_.tpe.width).mkString("[", ", ", "]")
+    val outFile = new File(dir, "lean-out.txt")
+    Files.deleteIfExists(outFile.toPath)
+    val runFile = driver(report, "Run",
       s"""def main (args : List String) : IO Unit := do
+         |  let [src, dest] := args | throw (IO.userError "expected two paths")
          |  let mut out := #[]
-         |  for line in (← IO.FS.lines args.head!) do
-         |    let a := ((line.splitOn " ").map String.toNat!).toArray
-         |    let o := ${m.namespace}.eval { ${m.inputs.zipWithIndex.map { case (p, n) => s"${p.lean} := ${read(p, n)}" }.mkString(", ")} }
+         |  for line in (← IO.FS.lines src) do
+         |    let ${if (m.inputs.isEmpty) "_a" else "a"} ← readRow ${m.inputs.size} $widths (if line.isEmpty then [] else line.splitOn " ")
+         |    let o := ${m.namespace}.eval { ${m.inputs.zipWithIndex.map { case (p, n) => s"${p.lean} := ${read(p.tpe, n)}" }.mkString(", ")} }
          |    out := out.push (" ".intercalate [${m.outputs.map(show).mkString(", ")}])
-         |  IO.FS.writeFile args[1]! ("\\n".intercalate out.toList ++ "\\n")
+         |  if out.size != ${vs.size} then throw (IO.userError "wrong vector count")
+         |  IO.FS.writeFile dest ("\\n".intercalate out.toList ++ "\\n")
          |""".stripMargin)
     val vecFile = new File(dir, "vectors.txt")
     write(vecFile, vs.map(_.mkString(" ")).mkString("", "\n", "\n"))
-    val outFile = new File(dir, "lean-out.txt")
-    LeanWorkerPool.run(runFile, vecFile, outFile, vs.size)
+    LeanWorkerPool.run(runFile, vecFile, outFile, vs.size, Some(report.lean))
     parse(new String(Files.readAllBytes(outFile.toPath), UTF_8), 10)
   }
 
