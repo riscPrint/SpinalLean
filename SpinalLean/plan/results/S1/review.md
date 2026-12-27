@@ -114,18 +114,27 @@ It did not regenerate Sail, elaborate BOOM, reproduce the generated model
 or its export, or replay a certificate. S1r, S1a, S1p and S2 still need
 their own evidence. No v1 verdict transfers.
 
-On the same day, at `1c4b3edfc`, the pin check and the offline examples
-were run again. `pins.json` hashed to the value above. The 24 file pins
-matched the working tree, `41f728a44`, `bbd8578bc`, `c56a3e8b9` and
-`640719696`. The pre-existing files matched the base. The five proposal
-files are identical to `41f728a44`. The 180 archive members matched
-`SHA256SUMS`.
+The original rerun at `1c4b3edfc` has no retained log. A second review
+checked committed objects. All 24 pins matched at `41f728a44` and
+`1c4b3edfc`. All 22 pre-existing files matched the base. The five
+proposal files matched from author tip `805ab175b` to the merge and at
+`350b44a7e`. Both archives checked at `41f728a44` and `1c4b3edfc`
+matched all 180 entries in `SHA256SUMS`.
+
+The second reviewer checked scope at the author tip and merge, traced
+the operand wiring and repeated the offline and Yosys examples on
+`41f728a44`. The wiring at functional-unit.scala lines 149 to 172 is
+within the README range of 148 to 172. Only Yosys exercised the RTL.
+The reviewer used the first review for the type probe, olean, netlists
+and lost-borrow pins. The second check did not repeat those steps.
 
 **Downstream.** S1b imports the S1f fault module. Commit `1c4b3edfc` adds
 S1f to the S1b prerequisites in the graph. A change to S1f requires a new
 S1b run. The S1b record reports a wrong failure label for the lost-borrow
 case. That correction belongs to S1b and is not part of this record.
 
-**Status.** The independent S1 review stays open. Recover the original
-review, or have a second reviewer repeat it, before treating the theorem
-types and pins as reviewed.
+**Status.** The original review remains undocumented. The registry
+names the merge, not the author tip. The maintainer must decide whether
+the two later reviews satisfy the independent review requirement.
+The graph and shared test need separate maintainer review. No choice
+has been frozen. Any freeze requires separate approval.
