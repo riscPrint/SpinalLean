@@ -62,11 +62,17 @@ object SpinalLean {
   def attach(config: SpinalConfig, options: LeanOptions): LeanAttachment = {
     checkConfig(config)
     var installed: LeanPhases = null
-    val inserters = ArrayBuffer[ArrayBuffer[Phase] => Unit]() ++ config.phasesInserters
+    val callerInserters = config.phasesInserters.toList
+    val inserters = ArrayBuffer[ArrayBuffer[Phase] => Unit]()
     inserters += { phases =>
       require(installed == null, "SpinalLean: elaborated twice. Attach a new configuration for each design.")
+      // Capture the boot printer before a caller can substitute a PhaseVerilog subclass.
+      val printer = phases.collectFirst { case p: PhaseVerilog => p }
+        .filter(_.getClass == classOf[PhaseVerilog])
+        .getOrElse(throw new IllegalArgumentException("SpinalLean: original PhaseVerilog not found"))
+      callerInserters.foreach(_(phases))
       installed = new LeanPhases(options)
-      installed.insertInto(phases)
+      installed.insertInto(phases, printer)
     }
     val copy = config.copy(
       mode = Verilog,
@@ -91,7 +97,7 @@ private[lean] final class LeanPhases(options: LeanOptions) {
   var design: LeanDesign = null
   var leanFile, rtlFile, manifestFile: File = null
 
-  def insertInto(phases: ArrayBuffer[Phase]): Unit = {
+  def insertInto(phases: ArrayBuffer[Phase], bootPrinter: PhaseVerilog): Unit = {
     translation.installProvenance(phases)
     install = phases.head
     val elaboration = phases.indexWhere(_.isInstanceOf[PhaseCreateComponent])
@@ -115,9 +121,10 @@ private[lean] final class LeanPhases(options: LeanOptions) {
     }
     phases(naming) = namingPhase
     phases.insert(naming + 1, InvalidatePrevious)
-    val print = phases.indexWhere(_.isInstanceOf[PhaseVerilog])
-    require(print >= 0, "SpinalLean: PhaseVerilog not found")
-    printer = phases(print).asInstanceOf[PhaseVerilog]
+    printer = bootPrinter
+    val print = phases.indexWhere(_ eq printer)
+    require(print >= 0 && phases.count(_.isInstanceOf[PhaseVerilog]) == 1,
+      "SpinalLean: keep the original PhaseVerilog exactly once")
     schedule = phases
     phases.insert(print + 1, Prepare)
     phases.insert(print, Translate)

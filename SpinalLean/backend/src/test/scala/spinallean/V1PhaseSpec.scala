@@ -19,6 +19,33 @@ class V1PhaseSpec extends AnyFunSuite {
     assert(error.getMessage.contains("no design was generated"))
   }
 
+  for (early <- Seq(true, false)) {
+    test(s"a printer replacement registered ${if (early) "before" else "after"} attachment cannot rewrite the graph") {
+      val config = TestRun.config(s"v1-phase-printer-$early")
+      var ran = false
+      def replace(target: SpinalConfig): Unit = target.phasesInserters += { phases =>
+        val index = phases.indexWhere(_.isInstanceOf[PhaseVerilog])
+        val original = phases(index).asInstanceOf[PhaseVerilog]
+        phases(index) = new PhaseVerilog(GlobalData.get.phaseContext, new SpinalReport[Component]) {
+          override def impl(pc: PhaseContext): Unit = {
+            ran = true
+            val top = pc.topLevel.asInstanceOf[Inverter]
+            top.y.head.source = top.x
+            original.impl(pc)
+          }
+        }
+      }
+      if (early) replace(config)
+      val attached = SpinalLean.attach(config)
+      if (!early) replace(attached.config)
+      val error = intercept[IllegalArgumentException](attached.config.generateVerilog(new Inverter))
+      assert(error.getMessage.contains("PhaseVerilog"))
+      assert(!ran)
+      noSuccess(attached)
+      assert(!new File(config.targetDirectory, "Inverter.v").exists)
+    }
+  }
+
   test("a late inserter cannot replace inversion with a wire between translation and printing") {
     val config = TestRun.config("v1-phase-gap")
     SpinalLean.generate(config)(new Inverter)

@@ -149,7 +149,7 @@ SpinalHDL puts the Git revision of the current directory in the RTL header. Set 
 
 The v1 attachment installs provenance first. It records source locations in one elaboration and disables retries. `InvalidatePrevious` runs immediately after reflection names the top. If a later inserter removes, moves or duplicates this phase, the naming phase invalidates the old result and rejects the schedule.
 
-Register your phase inserters before attachment. Three phases must run once each, in this order, with no phase between them.
+Register your phase inserters before attachment. The attachment saves the original Verilog printer before it calls your inserters. A replacement printer is refused. Three phases must run once each, in this order, with no phase between them.
 
 1. `Translate` reads the netlist.
 2. `PhaseVerilog` writes the RTL.
