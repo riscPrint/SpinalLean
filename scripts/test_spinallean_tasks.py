@@ -63,6 +63,15 @@ class Contracts(unittest.TestCase):
                 self.assertIn("SpinalLean/backend/inventory.tsv", task.write)
                 self.assertIn(plan.TEST + "ConstructSpec.scala", task.write)
 
+    def test_s1b_needs_the_s1f_module_it_imports(self):
+        # S1b's rtl.py imports faults.py from the S1f area and uses its pins, pairs and table.
+        group, _, _ = plan.load()
+        source = (plan.ROOT / "SpinalLean/integration/sub-v2/rtl/rtl.py").read_text()
+        self.assertIn('HERE.parent / "faults"', source)
+        self.assertIn("import faults", source)
+        self.assertIn("SpinalLean/integration/sub-v2/faults/", group["S1f"].write)
+        self.assertIn("S1f", group["S1b"].needs)
+
     def test_relocated_compiler_ownership(self):
         group, _, _ = plan.load()
         core = "core/src/main/scala/spinal/core/internals/lean/"
